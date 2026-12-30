@@ -115,7 +115,12 @@
       if (p.tw > 0) { blend(BP.spin, 1); rate = 22; }
       else if (p.flip > 0) {
         const d = p.flipKind, u = clamp(1 - p.flip / (d >= 5 ? p.fd : p.fn || .42), 0, 1), e = u - Math.sin(TAU * u) * .11, a = e * TAU, open = 1 - smooth((u - .72) / .28); tumble = true; bq.identity();
-        if (d === 5) { // cartwheel: turn side on, hands down, over and round
+        if (d === 7) { // Heel Click: a hop, both legs thrown out to one side, heels knocked together, and back under the body. The chest keeps facing the way it goes.
+          tumble = false; const s = p.fs || 1, back = 1 - smooth((u - .62) / .34), out = smooth(u / .34) * back, meet = smooth((u - .12) / .32) * back, tap = Math.max(0, 1 - Math.abs(u - .46) / .05) * .03 - (u > .46 && u < .62 ? Math.sin((u - .46) / .16 * Math.PI) * .07 : 0), l = s > 0 ? 8 : 14, r = s > 0 ? 14 : 8;
+          const at = (o, w, x, y, z, yaw, nod, rl) => { bt[o] = lerp(bt[o], s * x, w); bt[o + 1] = lerp(bt[o + 1], y, w); bt[o + 2] = lerp(bt[o + 2], z, w); bt[o + 3] = lerp(bt[o + 3], s * yaw, w); bt[o + 4] = lerp(bt[o + 4], nod, w); bt[o + 5] = lerp(bt[o + 5], s * rl, w); };
+          at(l, out, .6 - tap * .4, .84 - tap, -.02, .42, .1, -.82); at(r, meet, .43, .61, -.02, -.42, .1, -.82);
+          const f = s > 0 ? 20 : 23, g = s > 0 ? 23 : 20; bt[f] = s * .24; bt[f + 1] = lerp(-.1, .5, out); bt[f + 2] = .02; bt[g] = -s * .52; bt[g + 1] = lerp(-.05, .2, out); bt[g + 2] = .1; bt[0] = 1.02; bt[3] = .1; bt[4] = s * .3 * out; bt[7] = -.02; rate = 46; }
+        else if (d === 5) { // cartwheel: turn side on, hands down, over and round
           const h = smooth(u / .16) * (1 - smooth((u - .84) / .16)), c = clamp((u - .06) / .88, 0, 1), g = groundY(p.x, wrap(p.z)); blend(BP.star, 1); rate = 24; yawNow = 1.57 * h; bq.setFromAxisAngle(ZA, (c - Math.sin(TAU * c) * .05) * TAU); up = -Math.max(0, p.y - g) * Math.sin(Math.PI * u) ** 2 * .82; bt[6] = -.5 * h; }
         else if (d === 0 && !(p.fn > .65)) { tumble = false; const w = Math.sin(Math.PI * smooth(u)) * 1.35, c = Math.cos(w), s = Math.sin(w); for (const f of [8, 14]) { const x = bt[f], z = bt[f + 2]; bt[f] = x * c + z * s; bt[f + 2] = -x * s + z * c - Math.abs(w) * .06; bt[f + 3] += w; bt[f + 1] += .1 * Math.abs(w); } bt[5] = -w * .55; bt[6] = w * .4; bt[20] = .5; bt[21] = .1; bt[22] = -.2 * w; bt[23] = -.5; bt[24] = .1; bt[25] = .3 * w; rate = 26; }
         else {

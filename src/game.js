@@ -4,7 +4,8 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module
 
 /* ---------- tuning ---------- */
 const T = {
-  run: 120, runMax: 240, gemTime: 5, cruise: 13.5, accel: 10, coast: 1.5, push: 5.5, pushMax: 31.3, pushCd: .38, steer: 2.3, ffSpeed: 1.5,
+  run: 120, runMax: 240, gemTime: 5, cruise: 13.5, accel: 10, coast: 1.5, push: 5.5, pushMax: 31.3, pushCd: .38, steer: 2.3, ffSpeed: 1.5, ffMin: 21, ffKick: 8, ffPush: 36, // Fast Forward: times this, at least this fast, at least this much more, and how hard it keeps pushing
+ 
   gAir: 25.5, gRamp: 10.8, jumpMin: 5.6, jumpMax: 13.5, chargeTime: .8, fingerWind: .1, chord: .2, turnTime: .54, airTop: 46.7, hopR: 5.75, fingerHop: 6.8, popMin: 1.6, popMax: 8.6, spin: 7.1,
   skid: 1.1, grindSwitch: .28, grindKick: .4, slowDur: 7, pauseDur: 6, forwardDur: 7, slowScale: .28, rewindBack: 3, rewindMax: 7, rewindRate: 2.4, bailWindow: 1.5, maxCharges: 10, soloWait: .11, cheeseDur: 10, cheeseBack: 40, smashBack: 25,
   repeat: [1, .9, .75, .5, .25],
@@ -442,7 +443,7 @@ let down = {}, hit = {}, rel = {};
 // Fixed, and never offered for an action: arrows (move), Esc and P (pause), N (skip lesson), Enter (choose in menus).
 const KEYS0 = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', jump: 'Space', flip: 'KeyJ', grab: 'KeyL', grind: 'KeyI', manual: 'KeyK', shift: 'ShiftLeft', rewind: 'KeyR', power: 'KeyT', slow: 'KeyQ', pause: 'KeyE', forward: 'KeyF' };
 const PAD0 = { jump: 0, grab: 1, flip: 2, grind: 3, power: 4, manual: 7, shift: 6, rewind: 5, start: 9 };
-const ACTS = { up: 'Skate up', left: 'Skate left', down: 'Skate down', right: 'Skate right', jump: 'Ollie', flip: 'Push and flip', grab: 'Fingerflip and grab (with revert: Varial Fingerflip)', grind: 'Ground revert, grind and jump between rails', manual: 'Manual', shift: 'Revert and upper deck', rewind: 'Rewind', slow: 'Slow', pause: 'Pause time', forward: 'Fast Forward', power: 'Stop time and pick a power', start: 'Pause menu' };
+const ACTS = { up: 'Skate up', left: 'Skate left', down: 'Skate down', right: 'Skate right', jump: 'Ollie', flip: 'Push and flip', grab: 'Fingerflip and grab (with revert: Varial Fingerflip)', grind: 'Ground revert, grind and jump between rails', manual: 'Manual (with revert: Pop Shove-it)', shift: 'Revert and upper deck', rewind: 'Rewind', slow: 'Slow', pause: 'Pause time', forward: 'Fast Forward', power: 'Stop time and pick a power', start: 'Pause menu' };
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const canon = c => c === 'ShiftRight' ? 'ShiftLeft' : c, keyOk = c => /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal)|Space|ShiftLeft|Minus|Equal|Bracket(Left|Right)|Semicolon|Quote|Comma|Period|Slash|Backslash|Backquote|IntlBackslash)$/.test(c) && c !== 'KeyP' && c !== 'KeyN';
 const inOk = v => Number.isInteger(v) ? v >= 0 && v < 40 : !!v && [v.a, v.base, v.s].every(Number.isFinite), stdOk = v => Number.isInteger(v) && v >= 0 && v < 17 && ![8, 9, 12, 13, 14, 15].includes(v);
@@ -570,7 +571,7 @@ function padUI() {
   $('padst').textContent = padBlocked ? 'This page is not allowed to read controllers here.' : padObj ? `Connected: ${padObj.id.replace(/\(.*$/, '').trim() || 'controller'}. Press a button to see what it does.` : 'Press any button on your controller to connect it.';
 }
 /* the controls table: every button and key can be set on its own */
-const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
+const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual. Hold it and press ground revert: a Pop Shove-it'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
 function drawControls() {
   const f = document.activeElement?.dataset, cell = (d, a) => `<button class="bk${bind && bind.d === d && bind.a === a ? ' wait' : ''}" data-d="${d}" data-a="${a}" aria-label="${act(a)}, ${d === 'pad' ? 'controller' : 'keyboard'}: ${esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}. Change">${bind && bind.d === d && bind.a === a ? '...' : esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}</button>`;
   $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>`).join('');
@@ -628,7 +629,7 @@ const GPOSE = [[0, 0, 0, 0], [0, .34, 0, .13], [0, -.34, 0, .13], [.42, .2, -.12
 const BLADE = {
   Kickflip: 'Shifty', Impossible: 'Front Flip', 'Tail Shove-it': 'Backflip', Heelflip: 'Flatspin', 'Whisker Flip': 'Misty Flip',
   'Cheese Grab': 'Safety Grab', 'Nose Grab': 'Rocket Air', 'Tail Grab': 'Japan Air', Melon: 'Mute Grab', Indy: 'Liu Kang',
-  Fingerflip: 'Cartwheel', 'Varial Fingerflip': 'Barani', 'Ground Revert': 'Cess Slide', Manual: 'Heel Manual', 'Nose Manual': 'Toe Manual',
+  Fingerflip: 'Cartwheel', 'Varial Fingerflip': 'Barani', 'Ground Revert': 'Cess Slide', 'Pop Shove-it': 'Heel Click', Manual: 'Heel Manual', 'Nose Manual': 'Toe Manual',
   '50-50': 'Frontside Grind', Nosegrind: 'Makio', '5-0': 'Soul Grind', Smith: 'Mizou', Feeble: 'Acid Soul', Boardslide: 'Royale', Noseslide: 'Unity', Tailslide: 'Torque Soul', Crooked: 'Backslide',
   'Dark 50-50': 'Backside Grind', 'Dark Nosegrind': 'Fishbrain', 'Dark 5-0': 'Topside Soul', 'Dark Smith': 'Sweatstance', 'Dark Feeble': 'Topside Acid', Darkslide: 'Backside Royale', 'Dark Noseslide': 'Savannah', 'Dark Tailslide': 'Soyale', 'Dark Crooked': 'Fastslide',
   'Rock to Fakie': 'Frontside Stall', 'Tail Stall': 'Soul Stall', 'Axle Stall': 'Acid Stall', 'Rock and Roll': 'Makio Stall', 'Nose Stall': 'Mizou Stall', Disaster: 'Royale Stall', 'Frontside Smith': 'Unity Stall', Blunt: 'Fishbrain Stall',
@@ -636,7 +637,7 @@ const BLADE = {
 };
 const tn = (n, turning) => !blades() ? n : turning && n === 'Ground Revert' ? 'Manual Spin' : n.startsWith('Coping ') ? 'Coping ' + tn(n.slice(7)) : BLADE[n] || n.replace(/^(\d+) Ollie$/, '$1 Spin');
 // the same sentences for a rat on rollerblades: jumps instead of ollies, pushes instead of kicks, and the names of its own tricks
-const RW = [[/flip the board on a rail/, 'turn the grind over on a rail'], [/Varial Fingerflip/g, 'Barani'], [/Fingerflip/g, 'Cartwheel'], [/fingerflip/g, 'cartwheel'], [/Ground Revert/g, 'Cess Slide'], [/Ground revert/g, 'Cess slide'], [/ground revert/g, 'cess slide'], [/Nose Manual/g, 'Toe Manual'], [/nose manual/g, 'toe manual'],
+const RW = [[/flip the board on a rail/, 'turn the grind over on a rail'], [/Varial Fingerflip/g, 'Barani'], [/Fingerflip/g, 'Cartwheel'], [/fingerflip/g, 'cartwheel'], [/Ground Revert/g, 'Cess Slide'], [/Ground revert/g, 'Cess slide'], [/ground revert/g, 'cess slide'], [/Pop Shove-it/g, 'Heel Click'], [/Nose Manual/g, 'Toe Manual'], [/nose manual/g, 'toe manual'],
   [/an ollie/g, 'a jump'], [/Ollie/g, 'Jump'], [/ollie/g, 'jump'], [/\bKick\b/g, 'Push'], [/\bkicks\b/g, 'pushes'], [/\bkick\b/g, 'push'], [/(on|off) your board/g, '$1 your feet']];
 const rt = s => blades() ? RW.reduce((t, [a, b]) => t.replace(a, b), s) : s, act = a => rt(ACTS[a]);
 const inCombo = () => S.combo || (S.combo = { pts: 0, mult: 0, names: [], t: 0, pow: {} });
@@ -693,8 +694,21 @@ function usePower(k) {
   if (!(S.big > 0)) S.ch[k]--; // free while the cheese lasts
   S.pw[k] = T[k + 'Dur'] * (S.rush >= 1 ? 2 : 1);
   if (S.combo && !S.combo.pow[k]) { S.combo.pow[k] = 1; S.combo.mult += 1; S.combo.names.push(PNAME[k]); }
-  if (k === 'forward') { const p = S.p; for (const v of ['vs', 'vx', 'vz', 'rv']) p[v] *= T.ffSpeed; }
+  if (k === 'forward') shove();
   emit('power', { power: k });
+}
+// Fast Forward always shoves the rat forward, whatever it is doing: rolling, standing still, in the air, on a rail or balancing on the edge of the half pipe
+const ffUp = v => Math.max(v * T.ffSpeed, v + T.ffKick, T.ffMin);
+const openTo = (x, z, y, a) => { for (let d = .8; d < 8; d += .8) if (solidH(x + Math.sin(a) * d, wrap(z + Math.cos(a) * d)) > y + .5) return false; return true; };
+function shove() {
+  const p = S.p; p.skid = p.slide = 0;
+  if (p.st === 'grind') { p.rv = ffUp(p.rv); return; }
+  if (p.st === 'lip') { dropIn(p.lg); p.vs = -p.lg * T.ffMin; p.vz *= T.ffSpeed; return; }
+  if (p.hop) { p.hop.v = ffUp(p.hop.v); return; }
+  if (p.vert) { p.vz *= T.ffSpeed; if (p.vy > 0) p.vy = Math.min(T.airTop, Math.max(p.vy * 1.3, p.vy + 5)); return; } // above the half pipe: higher. The push goes on as soon as the wheels touch
+  const v = p.st === 'air' ? 'vx' : 'vs', sp = Math.hypot(p[v], p.vz), mv = moveIn(); let a = Math.atan2(p[v], p.vz);
+  if (sp < 4 && !S.bs) { if (mv.m > .3) a = mv.a; if (Math.abs(p.x) < W) for (const d of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) if (openTo(p.x, p.z, p.y, a + d)) { a += d; break; } } // from a standstill: where the stick points, or where the rat is facing, but never straight into a wall
+  const n = ffUp(sp); p[v] = Math.sin(a) * n; p.vz = Math.cos(a) * n;
 }
 
 /* ---------- bails and rewind ---------- */
@@ -795,6 +809,21 @@ function fingerflip() {
   p.flipKind = va ? 6 : 5; p.flip = p.fd = 2 * T.fingerHop / (T.gAir * (S.pw.slow > 0 ? .5 : 1)) * .88; p.grabLock = down.grab ? 1 : 0;
   if (va) { trick('Varial Fingerflip', 300, again ? 0 : 1); c.vfing = 1; delete hit.grind; } else { trick('Fingerflip', 150, again ? 0 : 1); c.fing = 1; } emit('ollie'); emit('flip'); // more in the same combo add points, not multiplier
 }
+// The manual button and the ground revert together, in either order: the board pops and turns half way round under the rat, who keeps facing the way it goes.
+// On rollerblades both heels are knocked together out to one side. A manual or a revert that only just started belongs to the press and is taken back;
+// a manual that was already rolling is popped out of, and the combo goes on.
+function popPress(p) {
+  const now = k => hit[k] !== undefined && S.t - hit[k] < T.chord, young = p.manual > 0 && S.t - p.ms < T.chord;
+  if (p.gt > 0) { if (!(S.t - p.gs < T.chord && now('manual'))) return false; undoRevert(); return true; }
+  if (!now('grind') || !(down.manual || now('manual') || young)) return false;
+  if (young && p.um && S.combo) { const c = S.combo, u = p.um; c.pts = u.pts; c.mult = u.mult; c.names.length = u.n; S.reps = { ...u.reps }; } p.um = null; return true;
+}
+function popShove() {
+  const p = S.p, lift = Math.max(0, p.up) * .6, y = p.y, c = inCombo(), again = c.psh;
+  takeOff(0, false); p.vx = p.vs; p.vy = T.fingerHop + lift; p.y = y + .05; p.nose = 0; p.fs = Math.abs(turnIn()) > .3 ? Math.sign(turnIn()) : 1; p.clk = 0;
+  p.flipKind = 7; p.flip = p.fd = 2 * T.fingerHop / (T.gAir * (S.pw.slow > 0 ? .5 : 1)) * .88; delete hit.grind; delete hit.manual;
+  trick('Pop Shove-it', 200, again ? 0 : 1); c.psh = 1; emit('ollie'); emit('flip');
+}
 // the revert was only the first half of a two-button press: take it back as if it had never started
 // both buttons of the invert, in either order
 const both = p => { const near = k => down[k] || (hit[k] !== undefined && S.t - hit[k] < T.chord), fresh = k => hit[k] !== undefined && S.t - hit[k] < T.chord; return near('grab') && near('grind') && (fresh('grab') || fresh('grind')) && !(down.grab && p.grabLock && !fresh('grab') && !(p.st === 'air' && p.flip > 0 && p.flipKind >= 5)); };
@@ -813,7 +842,7 @@ function groundRevert() {
   else if (fresh2) p.link = .9; // spinning on the spot can't hold a combo open for ever
 }
 function startManual() {
-  const p = S.p; p.manual = 1; p.nose = 0; p.b = 0; p.bv = (Math.random() - .5) * .5; p.link = 0; p.needRevert = 0; trick('Manual', 100);
+  const p = S.p, c = inCombo(); p.um = { pts: c.pts, mult: c.mult, n: c.names.length, reps: { ...S.reps } }; p.ms = S.t; p.manual = 1; p.nose = 0; p.b = 0; p.bv = (Math.random() - .5) * .5; p.link = 0; p.needRevert = 0; trick('Manual', 100);
 }
 function balance(dt, neg, pos, use) {
   if (S.big > 0 || easy) { S.p.b *= 1 - 8 * dt; S.p.bv = 0; return false; }
@@ -948,7 +977,7 @@ function mount(pick, vx, post) {
   if (p.st === 'ground') { p.manual = 0; p.link = 0; p.needRevert = 0; p.skid = 0; p.push = 0; p.slide = 0; p.charge = 0; }
   p.flip = 0; p.grab = 0; p.fd = 0; p.ff = 0; p.twn = 0; p.wired = 0; p.lap = 0;
   const g = GRINDS[dirIdx()];
-  Object.assign(p, { st: 'grind', rail: pick.i, rd: pick.d, rdir: pick.dir, rv: clamp(Math.hypot(vx, p.vz), r.jet ? 14 : 9, T.pushMax * ffK()), b: 0, bv: (Math.random() - .5) * .5, vert: 0, spin: 0, gk: dirIdx() });
+  Object.assign(p, { st: 'grind', rail: pick.i, rd: pick.d, rdir: pick.dir, rv: clamp(Math.hypot(vx, p.vz), S.pw.forward > 0 ? T.ffMin : r.jet ? 14 : 9, T.pushMax * ffK()), b: 0, bv: (Math.random() - .5) * .5, vert: 0, spin: 0, gk: dirIdx() });
   if (r.wire) { p.wired = post ? 0 : 1; const c = inCombo(), id = post ? 'post' : 'wire'; trick(post ? 'Light Post' : 'Live Wire', post ? 400 : 500, c[id] ? 0 : 1); c[id] = 1; }
   else trick(r.jet ? 'Frozen Water Grind' : r.coping ? `Coping ${g[0]}` : g[0], r.jet ? 1000 : g[1]);
   S.combo.gk = { ...S.combo.gk, [p.gk]: 1 }; p.sw = 0; p.dark = 0; delete hit.grab;
@@ -1021,6 +1050,7 @@ function stepGround(dt) {
       sp = sp < want ? Math.min(want, sp + T.accel * k * dt) : Math.max(want, sp - (p.push > 0 ? 0 : 2.2) * dt);
     }
   } else if (z0 !== 'ramp' && !(p.push > 0)) sp = Math.max(0, sp - T.coast * dt); // no slowing down in the middle of a kick, so steady kicks hold 70
+  if (S.pw.forward > 0 && !S.bs && !(p.slide > 0) && sp < T.ffMin && (z0 !== 'ramp' || p.vs * f.g < 0)) sp = Math.min(T.ffMin, sp + T.ffPush * dt); // Fast Forward keeps pushing until it runs out, with or without the stick
   if (z0 !== 'ramp' && !p.manual && !(p.skid > 0) && !down.jump && p.push <= 0 && !(p.gt > .08) && took('flip', p.gs !== undefined && hit.flip >= p.gs ? .6 : .2)) { sp = Math.max(sp, Math.min(sp + T.push, (S.bs ? 25 : T.pushMax) * k)); p.push = T.pushCd; emit('push'); }
   if (z0 !== 'ramp') sp = Math.max(sp, .05);
   p.vs = Math.sin(a) * sp; p.vz = Math.cos(a) * sp;
@@ -1070,6 +1100,7 @@ function stepGround(dt) {
   // Press the revert button with it, in either order, and the board turns end for end as it flips: a Varial Fingerflip.
   if (p.ff > 0) { p.ff -= dt; if (took('grind', .2)) p.vf = 1; if (p.vf && ((z0 === 'ramp' && p.vs * f.g > 0) || rampAhead(p))) plan(p); else if (z0 === 'ramp' || zone(p.s) === 'ramp') p.ff = p.vf = 0; else if (p.ff <= 0) return fingerflip(); }
   else if (z0 !== 'ramp' && zone(p.s) !== 'ramp' && !(p.skid > 0) && !down.jump && took('grab', .14)) { p.ff = T.fingerWind; p.vf = 0; if (p.gt > 0 && S.t - p.gs < T.chord) { undoRevert(); p.vf = 1; } }
+  if (z0 !== 'ramp' && zone(p.s) !== 'ramp' && !(p.skid > 0) && !(p.ff > 0) && !p.needRevert && !down.jump && popPress(p)) return popShove();
   if (p.gt > 0) p.gt -= dt;
   else if (z0 !== 'ramp' && zone(p.s) !== 'ramp' && !(p.skid > 0) && !(p.ff > 0) && !p.needRevert && !down.jump && took('grind', .3)) groundRevert();
   if (z0 !== 'ramp') p.pop = 0;
@@ -1108,7 +1139,7 @@ function stepAir(dt) {
   if (!turn && Math.abs(p.spin) > .15) { const n = Math.round(p.spin / Math.PI) * Math.PI; if (Math.abs(p.spin - n) < .7) p.spin += clamp(n - p.spin, -4 * dt, 4 * dt); }
   // tricks
   if (p.tw > 0) { /* busy spinning */ }
-  else if (p.flip > 0) { p.flip -= dt; if (p.flip <= 0) p.flip = 0; }
+  else if (p.flip > 0) { p.flip -= dt; if (p.flip <= 0) p.flip = 0; if (p.flipKind === 7 && !p.clk && p.flip < p.fd * .54) { p.clk = 1; emit('click'); } }
   else if (p.grab <= 0 && p.air > .04 && took('flip', .2)) {
     p.flip = blades() ? clamp((p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - (p.vert ? R : groundY(p.x, p.z)))))) / g * .92, .3, .6) : .42; p.flipKind = dirIdx();
     if (down.grab && S.rush >= 1) { p.flip = .7; trick('Signature: Cheese Roll', 1500); S.rush = .5; } else trick(...FLIPS[p.flipKind]); p.fn = p.flip;
@@ -1320,7 +1351,7 @@ function bossEnd(won) {
   openMenu(won ? 'You got away!' : 'Caught!', won ? `${BOSS} did not fit under the bridge. ${S.score.toLocaleString('en-US')} points in ${mmss(b.time)}${top ? ', your best yet' : ''}.${first ? ' You won the Police cap: find it under Customize rat.' : ''}` : `${BOSS} got you ${feet(BFIN - S.p.z)} feet from the bottom, with ${S.score.toLocaleString('en-US')} points. Save a time power for when he sprints.`, won ? 'Run it again' : 'Try again');
 }
 function beginBoss() {
-  if (inCity()) { warm = null; talk = null; } setMap('boss'); S = fresh(); hist = []; rw = null; for (const o of [hit, rel, down]) for (const k in o) delete o[k];
+  if (inCity()) { warm = null; talk = null; } setMap('boss'); renew(); hist = []; rw = null; for (const o of [hit, rel, down]) for (const k in o) delete o[k];
   Object.assign(S.p, { x: 0, s: 0, z: BSTART, vs: 0, vz: 15 }); view.a = 0; view.free = 0; shown = ['Boss', '', 'Keep skating']; resume(); emit('bossstart');
 }
 /* what the chase puts on the screen */
@@ -1458,12 +1489,12 @@ function lessonList(on) {
   $('llist').innerHTML = h + '</div>'; $('llist').querySelectorAll('button').forEach(b => b.onclick = () => startLesson(+b.dataset.i));
   let first = tut ? tut.i : LESSONS.findIndex(l => !learnt[l.id]); if (first < 0) first = 0; $('llist').querySelector(`[data-i="${first}"]`).focus();
 }
-function begin() { S = fresh(); hist = []; view.a = 0; view.free = 0; for (const o of [hit, rel, down]) for (const k in o) delete o[k]; resume(); emit('start'); }
+function begin() { renew(); hist = []; view.a = 0; view.free = 0; for (const o of [hit, rel, down]) for (const k in o) delete o[k]; resume(); emit('start'); }
 function resume() { endBind(); if (duo) { for (const i of [1, 0]) { sw(i); phase = 'play'; for (const o of [down, hit]) for (const k in o) delete o[k]; delete rel.jump; padWas = { ...HELD }; padSkip = true; } pane = null; } phase = 'play'; for (const k in down) delete down[k]; delete rel.jump; $('menu').classList.add('in'); document.body.classList.add('playing'); document.activeElement?.blur(); }
 function finish() {
   const isBest = S.score > best; if (isBest) { best = S.score; store(); }
   const n = GOALS.filter(g => done[g[0]]).length;
-  openMenu(S.score.toLocaleString('en-US'), `${isBest ? `New best score${RAT.name ? ', ' + RAT.name.trim() : ''}! ` : ''}${n} of ${GOALS.length} goals done.${goalsOn().some(g => !done[g[0]]) ? ' Next up: ' + goalsOn().find(g => !done[g[0]])[1].toLowerCase() + '.' : n < GOALS.length ? ' Switch the obstacles back on for the rest.' : ' You cleared the drain.'}`, 'Skate again');
+  openMenu(S.score.toLocaleString('en-US'), `${isBest ? `New best score${RAT.name ? ', ' + RAT.name.trim() : ''}! ` : ''}${n} of ${GOALS.length} goals done.${goalsOn().some(g => !done[g[0]]) ? ' Next up: ' + goalsOn().find(g => !done[g[0]])[1].toLowerCase() + '.' : n < GOALS.length ? ' Switch the obstacles back on for the rest.' : ' You cleared the drain.'}${S.top ? ` Best combo: ${S.top.toLocaleString('en-US')}.` : ''}`, 'Skate again');
 }
 $('play').onclick = () => { audio(); if (tut || $('play').textContent === 'Keep skating') resume(); else if (duo) beginDuo(); else if (inBoss()) beginBoss(); else begin(); };
 $('bossb').onclick = () => { audio(); beginBoss(); };
@@ -1493,8 +1524,9 @@ const LESSONS = [
   { id: 'grab', ch: 'Basics', t: 'Grab tricks', at: FLAT, d: () => `Ollie high, then hold ${kb('grab')} in the air. Holding longer scores more. ${using === 'pad' ? 'Hold the stick up, down, left or right' : `Hold ${dk('up')}, ${dk('left')}, ${dk('down')} or ${dk('right')}`} as you press it to add to the trick: each direction is its own grab.`, tasks: [['Do a grab', oneOf(GRABS)], ['Add a directional input to your trick', withDir(GRABS)]] },
   { id: 'spin', ch: 'Basics', t: 'Spins', at: FLAT, d: () => `Ollie high and hold ${using === 'pad' ? 'the stick left or right' : `${dk('left')} or ${dk('right')}`} to spin. Landing sideways skids you to a stop.`, tasks: [['Land a 180 or more', e => ev('land')(e) && !!S.combo?.names.some(n => /^(180|360|540|720)/.test(n))]] },
   { id: 'finger', ch: 'Basics', t: 'Fingerflip', at: FLAT, d: () => `Press ${kb('grab')} while rolling on flat ground.`, tasks: [['Do a Fingerflip', did('Fingerflip')]] },
-  { id: 'turn', ch: 'Basics', t: 'Ground revert', at: FLAT, d: () => `Press ${kb('grind')} while rolling on flat ground to slide the board around. The rat then steps around to face forward. It links into manuals and other tricks. Do one in a manual and it swaps between Manual and Nose Manual.`, tasks: [['Do a Ground Revert', did('Ground Revert')], ['Link one into a manual', () => !!S.p.manual && !!S.combo?.gr], ['Ground Revert during a manual', e => did('Ground Revert')(e) && !!S.p.manual]] },
+  { id: 'turn', ch: 'Basics', t: 'Ground revert', at: FLAT, d: () => `Press ${kb('grind')} while rolling on flat ground to slide the board around. The rat then steps around to face forward. It links into manuals and other tricks. In a manual, let go of ${kb('manual')} first, then a ground revert swaps between Manual and Nose Manual.`, tasks: [['Do a Ground Revert', did('Ground Revert')], ['Link one into a manual', () => !!S.p.manual && !!S.combo?.gr], ['Ground Revert during a manual', e => did('Ground Revert')(e) && !!S.p.manual]] },
   { id: 'varial', ch: 'Basics', t: 'Varial Fingerflip', at: FLAT, d: () => `Press ${kb('grind')} and ${kb('grab')} together while rolling on flat ground. It mixes a shove-it with a kickflip: the board turns end for end while it flips over once.`, tasks: [['Do a Varial Fingerflip', did('Varial Fingerflip')]] },
+  { id: 'popshove', ch: 'Basics', t: 'Pop Shove-it', at: FLAT, d: () => `Press ${kb('manual')} and ${kb('grind')} together while rolling on flat ground. The board pops up and turns half way round under the rat, who keeps facing forward. It also gets you out of a manual without ending the combo.`, tasks: [['Do a Pop Shove-it', did('Pop Shove-it')], ['Pop out of a manual with one', (e, m) => { if (!e) { if (S.p.manual > 0 && S.p.st === 'ground' && S.t - S.p.ms > .3) m.t = S.t; return false; } return did('Pop Shove-it')(e) && S.t - (m.t ?? -9) < .2; }]] },
   { id: 'manual', ch: 'Combos', t: 'Manuals', at: FLAT, d: () => `Press ${kb('manual')} to ride on the back wheels${easy ? '. On Easy the rat balances by itself' : `, and push ${using === 'pad' ? 'the stick up or down' : `${dk('up')} or ${dk('down')}`} to balance`}. Press again for the front wheels, and a third time to put all four down.`, tasks: [['Manual', did('Manual')], ['Nose Manual', did('Nose Manual')], ['Put all four wheels down', (e, m) => { if (did('Nose Manual')(e)) m.n = 1; return m.n && ev('bank')(e); }]] },
   { id: 'combo', ch: 'Combos', t: 'Combos', at: FLAT, d: () => `Every trick you link raises the multiplier. Do a trick in the air, press ${kb('manual')} as you land to keep the combo alive, then ollie into another.`, tasks: [['Link three tricks', () => S.combo?.names.length > 2], ['Land and bank a combo of three', (e, m) => { if (!e && S.combo) m.n = S.combo.names.length; const ok = ev('bank')(e) && m.n > 2; if (ev('bank')(e) || ev('bail')(e)) m.n = 0; return ok; }]] },
   { id: 'rewind', ch: 'Combos', t: 'Rewind', at: FLAT, d: () => `Hold ${kb('rewind')} at any time to run back up to 7 seconds. You lose the points from that time. After a fall, a quick tap puts you back on your board.`, tasks: [['Rewind at least 2 seconds', e => ev('rewound')(e) && e.sec > 1.9]] },
@@ -1510,7 +1542,7 @@ const LESSONS = [
   { id: 'gems', ch: 'Time powers', t: 'Gems', at: { z: 3, x: 0, vz: 10 }, end: p => dz(p.z, 54) > 0 && p.st === 'ground' && !S.combo, set: () => GEMS.forEach((g, i) => { if (i < 5) S.gem[i] = 0; }), d: () => `Grind the rail through the gems. Three of one kind become a time power when you land the combo. Four of a kind give two. You can store ${T.maxCharges}.`, tasks: [['Collect three matching gems', () => POWERS.some(k => S.tray.filter(g => g === k).length > 2)], ['Land to bank the power', ev('charge')]] },
   { id: 'slow', ch: 'Time powers', t: 'Slow', at: { z: 172, x: 0, vz: 13.5 }, end: p => dz(p.z, FAN.z) > 8, set: () => { S.ch.slow = 1; }, d: () => `Hold ${kb('power')} by itself to stop time and see your powers. ${kb('slow')} slows the world for 7 seconds. You float longer and balance more easily. Use it on the box ahead, then ride between the fan blades.`, tasks: [['Use Slow', e => ev('power')(e) && e.power === 'slow'], ['Slip through the fan', did('Fan Slip')]] },
   { id: 'pause', ch: 'Time powers', t: 'Pause', at: { z: 63, x: -5, vz: 5 }, end: p => dz(p.z, 82) > 0 && p.st === 'ground', set: () => { S.ch.pause = 1; }, d: () => `${kb('pause')} freezes the world and the run clock for 6 seconds. Frozen water is a rail: pause, then ollie at the jet ahead.`, tasks: [['Use Pause', e => ev('power')(e) && e.power === 'pause'], ['Grind the frozen water', did('Frozen Water Grind')]] },
-  { id: 'forward', ch: 'Time powers', t: 'Fast Forward', at: FLAT, set: () => { S.ch.forward = 1; }, end: () => !(S.pw.forward > 0) && !S.ch.forward, d: () => `${kb('forward')} makes you half again as fast for 7 seconds, for longer jumps. In a run the clock also burns twice as fast. Kick while it lasts.`, tasks: [['Use Fast Forward', e => ev('power')(e) && e.power === 'forward'], ['Go faster than 65 mph', () => S.pw.forward > 0 && speedNow(S.p) > 29.1]] },
+  { id: 'forward', ch: 'Time powers', t: 'Fast Forward', at: FLAT, set: () => { S.ch.forward = 1; }, end: () => !(S.pw.forward > 0) && !S.ch.forward, d: () => `${kb('forward')} shoots you forward and keeps pushing for 7 seconds, even from a standstill. You are half again as fast, so jumps go further. In a run the clock also burns twice as fast. Kick while it lasts.`, tasks: [['Use Fast Forward', e => ev('power')(e) && e.power === 'forward'], ['Go faster than 65 mph', () => S.pw.forward > 0 && speedNow(S.p) > 29.1]] },
   { id: 'cheese', ch: 'Time powers', t: 'Special cheese', at: { z: 6, x: -5.5, vz: 11 }, set: () => { S.chz[0] = 0; }, end: p => (S.chz[0] > 0 ? !(S.big > 0) : dz(p.z, 26) > 0 && p.st === 'ground'), d: () => `Ride up the light post to the cheese on the wire. For 10 seconds you can't fall, the balance meter is gone, and ${kb('slow')}, ${kb('pause')} and ${kb('forward')} are free.`, tasks: [['Grab the cheese', ev('cheese')], ['Use a power for free', e => ev('power')(e) && S.big > 0]] },
   { id: 'cats', ch: 'Obstacles', t: 'Robot cats', at: { z: 100, x: -5, vz: 9 }, end: p => dz(p.z, 126) > 0 && p.st === 'ground', set: () => { S.cat[1].down = 0; }, d: () => 'Rolling into a robot cat knocks you off your board. Ollie and come down on it instead.', tasks: [['Land on the cat', ev('bop')]] },
   { id: 'traps', ch: 'Obstacles', t: 'Rat traps', at: { z: 12, x: 6.5, vz: 9 }, end: p => dz(p.z, 40) > 0 && p.st === 'ground', set: () => { S.trap[0].t = 0; }, d: () => `Rolling over a rat trap snaps it shut on you. Ollie over it with ${kb('jump')}.`, tasks: [['Jump over the trap', () => S.p.st === 'air' && Math.abs(dz(S.p.z, TRAPS[0].z)) < .6 && Math.abs(S.p.x - TRAPS[0].x) < 1.3]] },
@@ -1521,8 +1553,9 @@ const LESSONS = [
 const LBL = {
   flip: { t: 'Air tricks', d: () => `Jump, then press ${kb('flip')} in the air. ${using === 'pad' ? 'Hold the stick up, down, left or right' : `Hold ${dk('up')}, ${dk('left')}, ${dk('down')} or ${dk('right')}`} as you press it to add to the trick: up is a Front Flip, down is a Backflip, and the sides have their own.`, n: ['Do an air trick'] },
   finger: { t: 'Cartwheel', n: ['Do a Cartwheel'] },
-  turn: { t: 'Cess slide', d: () => `Press ${kb('grind')} while rolling on flat ground to throw both skates sideways and slide. It links into manuals and other tricks. Do one in a manual and the rat spins around once, from heels to toes or back.`, n: ['Do a Cess Slide', 'Link one into a manual', 'Spin around during a manual'] },
+  turn: { t: 'Cess slide', d: () => `Press ${kb('grind')} while rolling on flat ground to throw both skates sideways and slide. It links into manuals and other tricks. In a manual, let go of ${kb('manual')} first, then it spins the rat around once, from heels to toes or back.`, n: ['Do a Cess Slide', 'Link one into a manual', 'Spin around during a manual'] },
   varial: { t: 'Barani', d: () => `Press ${kb('grind')} and ${kb('grab')} together while rolling on flat ground. It is a front flip with half a turn in it: the rat comes down backwards and turns out of it.`, n: ['Do a Barani'] },
+  popshove: { d: () => `Press ${kb('manual')} and ${kb('grind')} together while rolling on flat ground. The rat hops, kicks both legs out to one side and knocks the heels together. It also gets you out of a manual without ending the combo.`, n: ['Do a Heel Click', 'Hop out of a manual with one'] },
   manual: { d: () => `Press ${kb('manual')} to roll on your heels${easy ? '. On Easy the rat balances by itself' : `, and push ${using === 'pad' ? 'the stick up or down' : `${dk('up')} or ${dk('down')}`} to balance`}. Press again for your toes, and a third time to put all the wheels down.`, n: ['Heel Manual', 'Toe Manual', 'Put all the wheels down'] },
   dark: { d: () => `On the rail, press ${kb('grab')} to turn the grind over. Every grind has a second one that comes at the rail from the other side. Hold ${kb('jump')} and let go to hop, and come down on the rail again.`, n: ['Turn the grind over', 'Hop and land back on the rail'] },
 };
@@ -1726,7 +1759,7 @@ function cityEnds(p) { // the ends of the island
 }
 function tryTalk() { if (S.bt || S.won || S.combo || S.p.st !== 'ground') return false; const face = q => { view.a = Math.atan2(q.at[0] - S.p.x, q.at[1] - S.p.z); view.free = 0; }; if (nearWiz()) { if (!took('grind', .25)) return false; face(WIZ); meetWiz(); return true; } const i = spotNear(); if (i < 0 || !took('grind', .25)) return false; face(TURFS[i]); meet(i); return true; }
 function beginStory() {
-  setMap('city'); warm = warm0 = null; talk = null; place = 0; S = fresh(); hist = []; for (const o of [hit, rel, down]) for (const k in o) delete o[k];
+  setMap('city'); warm = warm0 = null; talk = null; place = 0; renew(); hist = []; for (const o of [hit, rel, down]) for (const k in o) delete o[k];
   Object.assign(S.p, { x: 30, s: 30, z: 45, vs: .4, vz: 7 }); view.a = .1; view.free = 0; $('goals').firstElementChild.textContent = CITY; shown = [CITY, '', 'Keep skating']; resume(); emit('place'); seen.v = seen.v || 0;
   if (!story.met) meet(0); else say(CITY, owned() === TURFS.length ? 'Your city' : `${owned()} of ${TURFS.length} turfs are yours`, 2);
 }
@@ -1815,7 +1848,7 @@ const SFX = {
   yarn: () => { tone(200, 520, .16, 'sine', .14); tone(520, 180, .2, 'sine', .12, .16); }, lunge: () => { tone(700, 1300, .12, 'square', .06); tone(1300, 500, .16, 'square', .06, .12); }, stumble: () => { burst(380, .22, .6); tone(340, 120, .22, 'square', .07); }, knock: e => { burst(e.k === 'cone' ? 1500 : 650, .14, .5); tone(420, 160, .12, 'square', .05); }, dodge: () => tone(600, 1200, .1, 'triangle', .07),
   bonk: () => { burst(200, .3, .7); tone(500, 90, .35, 'square', .1); }, caught: () => { burst(160, .5, .8); [392, 330, 262, 196].forEach((f, i) => tone(f, f * .97, .24, 'square', .08, .15 + i * .2)); }, escape: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .18, 'square', .06, i * .08)),
   robocrash: () => { burst(90, 1, 1); burst(900, .6, .7); tone(220, 30, 1, 'sawtooth', .16); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, f, .32, 'square', .06, .7 + i * .11)); }, bossstart: () => { tone(110, 110, .3, 'sawtooth', .1); tone(110, 110, .3, 'sawtooth', .1, .36); tone(165, 165, .6, 'sawtooth', .1, .72); }, ready: () => [784, 1175].forEach((f, i) => tone(f, f, .16, 'square', .05, .08 + i * .08)),
-  ollie: () => burst(1500, .09, .35), land: () => burst(500, .14, .4), flip: () => tone(300, 620, .1, 'triangle', .08), skid: () => burst(1100, .55, .4), switch: () => { tone(420, 760, .08, 'triangle', .08); burst(3200, .08, .3); }, grind: () => burst(2600, .2, .3),
+  ollie: () => burst(1500, .09, .35), land: () => burst(500, .14, .4), flip: () => tone(300, 620, .1, 'triangle', .08), click: () => { if (blades()) { burst(3600, .04, .6); tone(1500, 900, .05, 'square', .07); burst(2600, .05, .45); } else burst(900, .07, .3); }, skid: () => burst(1100, .55, .4), switch: () => { tone(420, 760, .08, 'triangle', .08); burst(3200, .08, .3); }, grind: () => burst(2600, .2, .3),
   smash: () => { burst(900, .3, .7); burst(2600, .18, .5); tone(260, 60, .3, 'square', .08); }, snap: () => { burst(3400, .05, .7); tone(1200, 300, .06, 'square', .08); },
   zap: () => { tone(1800, 200, .16, 'sawtooth', .05); burst(5200, .14, .25); }, cheese: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f * 1.01, .22, 'square', .06, i * .07)), cheeseEnd: () => tone(900, 260, .4, 'triangle', .1),
   thud: () => burst(180, .16, .6), siren: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 950 : 640, i % 2 ? 640 : 950, .24, 'triangle', .07, i * .24); }, slice: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, f, .16, 'square', .06, i * .07)), claim: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, .3, 'square', .07, i * .11)),
@@ -1825,7 +1858,7 @@ const SFX = {
   tick: () => { tone(988, 990, .07, 'square', .05); tone(1480, 1482, .12, 'square', .05, .07); },
   push: () => burst(700, .16, .35), turn: () => burst(1300, .24, .4), rewound: () => tone(700, 300, .12, 'triangle', .08),
   gem: () => { tone(880, 890, .08, 'triangle', .14); tone(1320, 1330, .14, 'triangle', .14, .07); }, bank: () => { [523, 659, 784].forEach((f, i) => tone(f, f, .14, 'triangle', .1, i * .06)); },
-  charge: () => [659, 880, 1175].forEach((f, i) => tone(f, f, .18, 'square', .05, .15 + i * .07)), power: () => tone(900, 110, .5, 'sawtooth', .08), powerEnd: () => tone(140, 700, .25, 'sawtooth', .05),
+  charge: () => [659, 880, 1175].forEach((f, i) => tone(f, f, .18, 'square', .05, .15 + i * .07)), power: e => { tone(900, 110, .5, 'sawtooth', .08); if (e?.power === 'forward') { burst(700, .5, .55); tone(130, 760, .4, 'sawtooth', .07); } }, powerEnd: () => tone(140, 700, .25, 'sawtooth', .05),
   bail: () => { burst(260, .35, .6); tone(420, 90, .4, 'square', .06); }, rewind: () => tone(200, 1400, .75, 'sawtooth', .05), bop: () => { tone(700, 180, .18, 'square', .09); burst(900, .12, .3); },
   goal: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .2, 'square', .06, i * .09)), freeze: () => { tone(900, 220, .22, 'triangle', .09); burst(1800, .12, .15); }, unfreeze: () => tone(260, 820, .16, 'triangle', .07), nope: () => tone(160, 120, .12, 'square', .05), splash: () => burst(800, .5, .4),
 };
@@ -1870,13 +1903,19 @@ function fiveShow(n) {
   el.style.setProperty('--c', c); el.classList.remove('go'); $('flash').classList.remove('go'); void el.offsetWidth; $('flash').style.setProperty('--c', c); el.classList.add('go'); $('flash').classList.add('go'); const s = $('cs'); s.classList.remove('hit'); void s.offsetWidth; s.classList.add('hit');
 }
 function fiveHud(dt) { if (fiveT > 0 && (fiveT -= dt) <= 0) { $('five').classList.remove('go'); $('flash').classList.remove('go'); } const n = S.combo?.five || 0, el = $('combo'); if (el.dataset.f !== String(n)) { el.dataset.f = n; el.classList.toggle('lit', n > 0); if (n) el.style.setProperty('--c', FIVEC[fiveK(n * 5)]); } }
+// the best combo since you started playing. It sits in the saved moments, so a rewound combo doesn't count, and it outlives a restart
+function topHud() {
+  const el = $('tc'), v = S.top || 0, was = +(el.dataset.v || 0); if (v === was && el.dataset.v) return;
+  el.dataset.v = v; el.textContent = v.toLocaleString('en-US'); const w = $('topw'); w.classList.remove('new'); if (v > was && phase === 'play') { void w.offsetWidth; w.classList.add('new'); }
+}
+const renew = () => { const top = S.top || 0; S = fresh(); S.top = top; };
 function hud(dt) {
   const p = S.p, c = S.combo;
   $('sc').textContent = Math.round(S.score).toLocaleString('en-US'); $('best').textContent = Math.max(best, 0).toLocaleString('en-US');
   const t = Math.ceil(duo ? duo.clock : S.clock); $('ck').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; $('clock').classList.toggle('low', t <= 10);
   [...$('tray').children].forEach((el, i) => { const v = S.tray[i] || ''; if (el.dataset.v !== v) { el.dataset.v = v; el.className = v; el.innerHTML = v ? icon(v) : ''; } });
-  for (const [k, id] of [['slow', 'Slow'], ['pause', 'Pause'], ['forward', 'Forward']]) { $('k' + id).textContent = key(k); $('n' + id).textContent = S.pw[k] > 0 ? S.pw[k].toFixed(1) + 's' : S.big > 0 ? 'Free' : S.ch[k]; $('p' + id).classList.toggle('off', !S.ch[k] && !(S.pw[k] > 0) && !(S.big > 0)); }
-  $('nAll').textContent = `${chargeCount()} of ${T.maxCharges}`; (pane ? pane.el : document.body).classList.toggle('still', frozen);
+  for (const [k, id] of [['slow', 'Slow'], ['pause', 'Pause'], ['forward', 'Forward']]) { const run = S.pw[k] > 0; $('n' + id).textContent = run ? S.pw[k].toFixed(1) : S.big > 0 ? '∞' : S.ch[k]; $('p' + id).classList.toggle('off', !run && !S.ch[k] && !(S.big > 0)); $('p' + id).classList.toggle('run', run); }
+  topHud(); (pane ? pane.el : document.body).classList.toggle('still', frozen);
   if (frozen) {
     for (const k of POWERS) {
       const el = $('pk_' + k), run = S.pw[k] > 0, set = (q, v) => { const e = el.querySelector(q); if (e.textContent !== v) e.textContent = v; };
@@ -2560,19 +2599,19 @@ function build(THREE) {
     // camera
     dir.set(Math.sin(view.a), 0, Math.cos(view.a));
     if (menu) { const a = Math.PI + turn + Math.sin(vis * .5) * (cus ? .22 : .5) + (onB ? 0 : .35); dir.set(Math.sin(a), 0, Math.cos(a)); }
-    const feet = onB && rig.blade, close = cus && ['Fur', 'Hat', 'Glasses'].includes(tname), mD = feet ? 4 : close ? 4.6 : cus ? 6.6 : 7, mY = feet ? .62 : close ? 1.95 : 1.25, side = innerWidth > 760 ? Math.tan(cam.fov * Math.PI / 360) * cam.aspect * mD * (onB ? .4 : .46) : 0;
+    const feet = onB && rig.blade, close = cus && ['Fur', 'Hat', 'Glasses'].includes(tname), slim = innerWidth <= 760, mD = Math.max(feet ? 4 : close ? 4.6 : cus ? 6.6 : 7, slim && cus ? (feet || close ? 3.4 : onB ? 5.8 : 4.6) / (.728 * cam.aspect) : 0), mY = feet ? .62 : close ? 1.95 : 1.25, side = slim && !cus ? 0 : Math.tan(cam.fov * Math.PI / 360) * cam.aspect * mD * (slim ? .56 : onB ? .4 : .46); // in the closet the options are always on the left and the rat on the right; in a slim window the camera steps back so the whole rat fits in its part
     const fx = rag ? rag.p[0].x : p.x, fy = rag ? Math.max(p.y, rag.p[0].y - .6) : p.y, fz = rag ? rag.p[0].z : p.z; // the camera follows the falling rat, not the spot it gets up from
     const spd = phase === 'play' && !rag ? speedNow(p) : 0; rush = lerp(rush, clamp((spd - 15.5) / (T.pushMax - 15.5), 0, 1.5), 1 - Math.exp(-dt * (spd > 15.5 ? 5 : 8))); punch = Math.max(0, punch - dt * 3.2); const k1 = Math.min(1, rush), low = camV && !menu, sh = low && !rag ? .55 : 0, back = low ? 4.5 + (calm ? 0 : k1 * .5) : 7.6 + (calm ? 0 : k1 * .9);
     speedLines(dt, k1); if (k1 > .25 && phase === 'play' && p.st !== 'lip' && Math.random() < k1) puff(p.x + (Math.random() - .5) * 1.6, p.y + Math.random() * 1.6, p.z, 1, '#ffffff', 1.5, .3);
     F.set(fx - dir.x * (menu ? mD : back), fy + (menu ? mY + .35 : low ? 1.75 - (calm ? 0 : k1 * .25) : 3.5 - (calm ? 0 : k1 * .8)), fz - dir.z * (menu ? mD : back)); F.x -= dir.z * sh; F.z += dir.x * sh; F.x = clamp(F.x, -XD + 1.2, XD - 1.2); { const gy = groundY(F.x, wrap(F.z)); F.y = Math.max(F.y, (inCity() && gy > fy + 3 ? fy : gy) + (low ? .75 : 1.4)); }
     const npc = inCity() && talk && !menu ? talk.who === WIZ.name ? wizard?.g.position : talk.who === WHEAT && wheat?.g.visible ? wheat.g.position : null : null, chat = npc && Math.hypot(npc.x - fx, npc.z - fz) < 9; if (chat) { const a = Math.atan2(npc.x - fx, npc.z - fz), sx = Math.sin(a), sz = Math.cos(a); F.set(fx - sx * 2.6 - sz * 2.7, fy + 2.5, fz - sz * 2.6 + sx * 2.7); }
-    const fast = chat ? 6 : low ? 16 : phase === 'rewind' ? 12 : 9; camP.lerp(F, 1 - Math.exp(-dt * fast)); if (menu) { U.set(fx + dir.z * side, fy + mY, fz - dir.x * side); F.x += dir.z * side; F.z -= dir.x * side; if (cus && !side) U.y -= mD * (feet ? .3 : .17); camP.lerp(F, 1 - Math.exp(-dt * 6)); } else U.set(fx + dir.x * (rag ? 1 : 3) - dir.z * sh, fy + (low ? 1.45 : 1.3), fz + dir.z * (rag ? 1 : 3) + dir.x * sh); if (chat) U.set(lerp(fx, npc.x, .8), fy + .95, lerp(fz, npc.z, .8)); look.lerp(U, 1 - Math.exp(-dt * (chat ? 7 : 14)));
+    const fast = chat ? 6 : low ? 16 : phase === 'rewind' ? 12 : 9; camP.lerp(F, 1 - Math.exp(-dt * fast)); if (menu) { U.set(fx + dir.z * side, fy + mY, fz - dir.x * side); F.x += dir.z * side; F.z -= dir.x * side; camP.lerp(F, 1 - Math.exp(-dt * 6)); } else U.set(fx + dir.x * (rag ? 1 : 3) - dir.z * sh, fy + (low ? 1.45 : 1.3), fz + dir.z * (rag ? 1 : 3) + dir.x * sh); if (chat) U.set(lerp(fx, npc.x, .8), fy + .95, lerp(fz, npc.z, .8)); look.lerp(U, 1 - Math.exp(-dt * (chat ? 7 : 14)));
     if (inBoss() && !menu) bossCam(dt, fx, fy, fz, k1); if (inCity() && !menu) clearCam(fx, fy + 1.3, fz); shake = Math.max(0, shake - dt * 2); cam.position.copy(camP); cam.position.x += Math.sin(vis * 70) * shake * .2; cam.position.y += Math.cos(vis * 63) * shake * .2; if (!calm && k1 > .3) { const j = (k1 - .3) * .045 + Math.max(0, rush - 1) * .05; cam.position.x += Math.sin(vis * 47) * j; cam.position.y += Math.sin(vis * 59 + 1) * j; } if (inBoss()) { cam.position.y -= (cam.position.z - p.z) * BSLOPE; U.copy(look); U.y -= (U.z - p.z) * BSLOPE; cam.lookAt(U); } else cam.lookAt(look);
     { const tr = dt > 0 ? angDiff(view.a, wasA) / dt : 0; wasA = view.a; roll2 = lerp(roll2, calm ? 0 : clamp(tr * .05, -.09, .09) * k1, 1 - Math.exp(-dt * 6)); cam.rotateZ(roll2); } window.__shotCam?.(cam, p);
     const wantF = menu ? 40 : (inBoss() ? 58 : low ? 72 : 68) + (S.pw.slow > 0 ? -8 : 0) + (calm ? k1 * 8 : clamp(rush, 0, 1.4) * 20 + punch * 5); if (Math.abs(cam.fov - wantF) > .1) { cam.fov = lerp(cam.fov, wantF, 1 - Math.exp(-dt * 7)); cam.updateProjectionMatrix(); }
     sky.position.copy(cam.position); const sx = inCity() ? p.x : 0; sun.target.position.set(sx, 0, p.z + 6); sun.position.set(sx + 22, 46, p.z + (menu ? 30 : -22));
     if (inBoss()) { sun.target.position.set(0, 0, p.z - (menu ? 0 : 12)); sun.position.set(20, 48, p.z + 22); tiltOn(p.z); }
   }
-  return { scene, relief, get ease() { return ease; }, hopRing, draw, draw2, eye, mate, split, rigs, views, wear: q => rig.wear(q), at: bossAt, get mitt() { return mitt; }, get camPos() { return camP; }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles }), get wheat() { return wheat; }, get rag() { return rig.rag; }, get fx() { return { rush, punch, fov: cam.fov, lines: vw.mesh.visible, streaks: vw.mt.opacity }; }, react(e) { const p = S.p; if (e.type === 'five') fiveFx(e.n); if (inBoss()) bossFx(e); if (e.type === 'land' || e.type === 'push') puff(p.x, p.y + .1, p.z, 6, '#efe4d2', 3, 1.4); if (e.type === 'bail') shake = 1; if (e.type === 'push') punch = 1; if (e.type === 'smash') { const z = nearZ(e.z, p.z); if (e.kind === 'fan') { shatter(e.x, e.y, z, 30, [red, dark, fanM], .8, 12); shake = 1; } else { shatter(e.x, e.y, z, e.kind === 'cat' ? 20 : 9, e.kind === 'cat' ? [steel, dark, red] : [trapM, dark], .4, 8); shake = .5; } puff(e.x, e.y + .4, z, e.kind === 'fan' ? 60 : 24, '#ffe45c', 12, 8); } if (e.type === 'slice') puff(e.x, e.y, e.z, 40, '#ffcb3d', 8, 6); if (e.type === 'claim') { for (let i = 0; i < 5; i++) puff(p.x, p.y + 1 + i * .5, p.z, 30, ['#ffc21a', '#0f8a8a', '#ee4b2b', '#ffffff', '#1f8fff'][i], 14, 11); shake = .6; } if (e.type === 'thud') shake = Math.max(shake, .25); if (e.type === 'bop') { puff(e.x, 1.2, nearZ(e.z, p.z), 26, '#ffcf4a', 8, 6); shake = .5; } if (e.type === 'gem') puff(p.x, p.y + 1, p.z, 12, COLORS[e.power], 6, 4); if (e.type === 'place') { const a = view.a; camP.set(p.x - Math.sin(a) * 7.6, p.y + 3.5, p.z - Math.cos(a) * 7.6); look.set(p.x + Math.sin(a) * 3, p.y + 1.3, p.z + Math.cos(a) * 3); lastZ = p.z; rig.settle(p); } if (e.type === 'start') { dir.set(0, 0, 1); camP.set(0, 5, -8); look.set(0, 1, 6); lastZ = S.p.z; } } };
+  return { scene, relief, get ease() { return ease; }, hopRing, draw, draw2, eye, mate, split, rigs, views, wear: q => rig.wear(q), at: bossAt, get mitt() { return mitt; }, get camPos() { return camP; }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles }), get wheat() { return wheat; }, get rag() { return rig.rag; }, get fx() { return { rush, punch, fov: cam.fov, lines: vw.mesh.visible, streaks: vw.mt.opacity }; }, react(e) { const p = S.p; if (e.type === 'five') fiveFx(e.n); if (inBoss()) bossFx(e); if (e.type === 'land' || e.type === 'push') puff(p.x, p.y + .1, p.z, 6, '#efe4d2', 3, 1.4); if (e.type === 'bail') shake = 1; if (e.type === 'push') punch = 1; if (e.type === 'power' && e.power === 'forward') { punch = 1.7; for (const d of [.5, 1.2, 2]) puff(p.x - Math.sin(view.a) * d, p.y + .3, p.z - Math.cos(view.a) * d, 9, d > 1 ? '#ffb04d' : '#fff6e4', 5, 2.2); } if (e.type === 'smash') { const z = nearZ(e.z, p.z); if (e.kind === 'fan') { shatter(e.x, e.y, z, 30, [red, dark, fanM], .8, 12); shake = 1; } else { shatter(e.x, e.y, z, e.kind === 'cat' ? 20 : 9, e.kind === 'cat' ? [steel, dark, red] : [trapM, dark], .4, 8); shake = .5; } puff(e.x, e.y + .4, z, e.kind === 'fan' ? 60 : 24, '#ffe45c', 12, 8); } if (e.type === 'slice') puff(e.x, e.y, e.z, 40, '#ffcb3d', 8, 6); if (e.type === 'claim') { for (let i = 0; i < 5; i++) puff(p.x, p.y + 1 + i * .5, p.z, 30, ['#ffc21a', '#0f8a8a', '#ee4b2b', '#ffffff', '#1f8fff'][i], 14, 11); shake = .6; } if (e.type === 'thud') shake = Math.max(shake, .25); if (e.type === 'bop') { puff(e.x, 1.2, nearZ(e.z, p.z), 26, '#ffcf4a', 8, 6); shake = .5; } if (e.type === 'gem') puff(p.x, p.y + 1, p.z, 12, COLORS[e.power], 6, 4); if (e.type === 'place') { const a = view.a; camP.set(p.x - Math.sin(a) * 7.6, p.y + 3.5, p.z - Math.cos(a) * 7.6); look.set(p.x + Math.sin(a) * 3, p.y + 1.3, p.z + Math.cos(a) * 3); lastZ = p.z; rig.settle(p); } if (e.type === 'start') { dir.set(0, 0, 1); camP.set(0, 5, -8); look.set(0, 1, 6); lastZ = S.p.z; } } };
 }
 padUI(); boot();
