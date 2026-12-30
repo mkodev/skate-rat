@@ -142,12 +142,13 @@
   const RLINK = [[0, 1, .726, .726], [0, 2, .726, .726], [1, 2, .72, .72], [3, 1, .5, .72], [3, 2, .5, .72], [3, 0, .95, 1.17], [4, 1, .5, .56], [5, 2, .5, .56], [6, 0, .52, .62], [7, 0, .52, .62], [6, 7, .28, 1.05], [4, 0, .4, 9], [5, 0, .4, 9], [4, 5, .3, 9], [6, 3, 1.25, 9], [7, 3, 1.25, 9], [6, 1, .85, 9], [6, 2, .85, 9], [7, 1, .85, 9], [7, 2, .85, 9]];
   const floorAt = (x, z) => groundY(clamp(x, -XD + .5, XD - .5), wrap(z));
   function ragStart(p) {
+    let sd = (p.br || 1) + 1; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 4; i++) rnd(); // the same fall looks the same in a recording
     rat.position.set(p.x, p.y, p.z); rat.updateWorldMatrix(true, true);
     const pts = [...RREST.map(q => torso.localToWorld(new V(...q))), ...[armL, armR].map(l => l.g.localToWorld(new V(0, -.55, 0))), ...(blade ? kick.map(k => k.foot.getWorldPosition(new V())) : [legF, legB].map(l => l.g.localToWorld(new V(0, -.55, 0))))];
-    const back = 1, vx = p.vs * .75, vz = p.vz * .85, sp = Math.hypot(vx, vz) || 1, fx = vx / sp, fz = vz / sp, toss = clamp(sp * .35, 1.5, 5), side = (Math.random() - .5) * 3, up = 2.6 + Math.random() * 1.4;
+    const back = 1, vx = p.vs * .75, vz = p.vz * .85, sp = Math.hypot(vx, vz) || 1, fx = vx / sp, fz = vz / sp, toss = clamp(sp * .35, 1.5, 5), side = (rnd() - .5) * 3, up = 2.6 + rnd() * 1.4;
     // the top half is thrown further than the feet, so the rat goes over instead of sliding upright
-    rag = { t: 0, acc: 0, p: pts, q: pts.map((v, i) => { const top = i === 0 ? 0 : i < 6 ? 1 : -1, w = toss * top, sx = 1; return new V(vx * sx + fx * w - fz * side * top + (Math.random() - .5), Math.max(p.vy, 0) + up + (i > 5 ? 1.5 : 0), vz * sx + fz * w + fx * side * top + (Math.random() - .5)).multiplyScalar(-1 / 120).add(v); }),
-      b: board.getWorldPosition(new V()), bq: board.getWorldQuaternion(new THREE.Quaternion()), bv: new V(vx * 1.1 + fz * 2.5, 3.5 + Math.random() * 2, vz * 1.1 - fx * 2.5), bw: new V(4 + Math.random() * 6, (Math.random() - .5) * 8, 5 + Math.random() * 7) };
+    rag = { t: 0, acc: 0, p: pts, q: pts.map((v, i) => { const top = i === 0 ? 0 : i < 6 ? 1 : -1, w = toss * top, sx = 1; return new V(vx * sx + fx * w - fz * side * top + (rnd() - .5), Math.max(p.vy, 0) + up + (i > 5 ? 1.5 : 0), vz * sx + fz * w + fx * side * top + (rnd() - .5)).multiplyScalar(-1 / 120).add(v); }),
+      b: board.getWorldPosition(new V()), bq: board.getWorldQuaternion(new THREE.Quaternion()), bv: new V(vx * 1.1 + fz * 2.5, 3.5 + rnd() * 2, vz * 1.1 - fx * 2.5), bw: new V(4 + rnd() * 6, (rnd() - .5) * 8, 5 + rnd() * 7) };
   }
   function ragStep(p) {
     const h = 1 / 120, g = 24 * h * h, P = rag.p, Q = rag.q; rag.t += h;
@@ -365,6 +366,7 @@
   }
   // stand where the viewer sees this rat: the drain is a loop, so it may be one lap away
   function at(p, z) { const o = nearZ(p.z, z) - p.z; rat.position.z = baseZ + o; for (const e of [...fiveR, ...fiveS]) if (e.visible) e.position.z += o - tz; tz = o; }
+  const calmDown = () => { fvT = 9; for (const e of [...fiveR, ...fiveS]) e.visible = false; };
   const show = v => { rat.visible = v; if (!v) for (const e of [...fiveR, ...fiveS]) e.visible = false; };
-  return { rat, wear, pose, at, five, show, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin }; } };
+  return { rat, wear, pose, at, five, show, calmDown, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin }; } };
   }

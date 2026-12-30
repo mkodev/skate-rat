@@ -308,6 +308,7 @@ function railAt(r, d) {
 
 /* ---------- game state ---------- */
 let S, hist = [], phase = 'menu', best = 0, done = {};
+let rec = null, film = null, bus = null;   // the recording being made, the one being watched, and where all sound goes through
 try { best = +localStorage.getItem('skaterat.best') || 0; done = JSON.parse(localStorage.getItem('skaterat.goals') || '{}'); } catch {}
 /* ---------- the player's rat: name, clothes and board ---------- */
 const COLS = [['Cheese', '#ffc21a'], ['Orange', '#ff8a1f'], ['Red', '#ee4b2b'], ['Pink', '#ff7fb0'], ['Purple', '#7b4fc9'], ['Denim', '#2e6f9e'], ['Blue', '#1f6fe0'], ['Sky', '#6cc8f0'], ['Teal', '#0f8a8a'], ['Green', '#3fa34d'], ['Lime', '#b7dc3a'], ['White', '#fff6e4'], ['Gray', '#8b8f98'], ['Black', '#2b2833'], ['Gold', '#d9a520'], ['Coral', '#ff7f66'], ['Mint', '#a8e6c4'], ['Lavender', '#c3aef0'], ['Navy', '#23386b'], ['Brown', '#7a4a2b']];
@@ -342,7 +343,7 @@ const blades = () => RAT.ride === 'Rollerblades', ratName = r => r.name.trim() |
 // obstacles the player can switch off. Lessons always have them, because some lessons are about them.
 const OBST = [['cats', 'Robot cats and cops'], ['traps', 'Rat traps'], ['fan', 'The fan']], obst = { cats: 1, traps: 1, fan: 1 };
 try { const v = JSON.parse(localStorage.getItem('skaterat.obst') || 'null'); if (v) for (const [k] of OBST) if (v[k] === 0) obst[k] = 0; } catch {}
-const has = k => k === 'fan' && !inDrain() ? false : !!tut || !!obst[k];
+const has = k => film ? !!film.has[k] : k === 'fan' && !inDrain() ? false : !!tut || !!obst[k];
 function setObst(k, on) {
   obst[k] = on ? 1 : 0; try { localStorage.setItem('skaterat.obst', JSON.stringify(obst)); } catch {}
   if (!on) return; // coming back in the middle of a run: a moment's grace, so nothing appears on top of the rat
@@ -435,7 +436,7 @@ S = fresh();
 
 let view = { a: 0, free: 0 };     // camera heading; the stick steers relative to it
 let events = [];              // consumed by the renderer and sound each frame
-const emit = (type, data) => events.push({ type, ...data });
+const emit = (type, data) => { events.push({ type, ...data }); if (rec) recNote(type, data); };
 
 /* ---------- input ---------- */
 let down = {}, hit = {}, rel = {};
@@ -465,14 +466,16 @@ const actOf = c => KMAP[canon(c)];
 let frozen = false, picked = {}; // time stands still while the power button is held
 let stickX = 0, stickY = 0, lookX = 0;      // controller stick, right and up positive
 const press = k => {
+  if (k === 'jump' && down.power) k = 'rec'; // with the power button held, jump starts and stops a recording
   if (!down[k]) {
     if (down.power && !frozen && OTHERS.includes(k)) solo = false;
     hit[k] = S.t; // only the manual button starts a manual, never the stick
   }
   down[k] = true;
-}, release = k => { if (down[k]) rel[k] = S.t; down[k] = false; };
+}, release = k => { if (k === 'jump' && down.rec) k = 'rec'; if (down[k]) rel[k] = S.t; down[k] = false; };
 addEventListener('keydown', e => {
   if (bind) { e.preventDefault(); if (e.code === 'Escape') endBind('Nothing changed.'); else if (bind.d === 'keys' && !e.repeat) bindKey(e); return; }
+  if (film) return filmKey(e, true);
   if (duo && phase !== 'menu') return keyDuo(e);
   if (card === 'two' && phase === 'menu' && e.code === 'Space' && !e.repeat && takeSeat('keys')) return void e.preventDefault();
   const typing = e.target?.tagName === 'INPUT'; const k = typing ? null : actOf(e.code); if (k || typing) device('keys');
@@ -480,12 +483,12 @@ addEventListener('keydown', e => {
     const a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
     if (a && !(typing && a[0])) { e.preventDefault(); moveFocus(...a); }
     if (typing && e.code === 'Enter') { e.preventDefault(); $('tabs').querySelector('.on').focus(); }
-    if (e.code === 'Escape' && card && (atHome() || card === 'custom')) closeCard();
+    if (e.code === 'Escape' && card && (atHome() || card === 'custom' || card === 'tapes')) closeCard();
   }
   if (phase === 'talk') { if (e.code === 'Enter' || e.code === 'Escape' || k === 'jump' || k === 'flip' || k === 'grind') { e.preventDefault(); if (!e.repeat) nextTalk(e.code === 'Escape'); } return; }
   if (phase === 'play' || phase === 'rewind') { if (k) { e.preventDefault(); if (!e.repeat) press(k); } if (e.code === 'KeyN' && tut && !e.repeat) skipLesson(); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) openMenu('Paused', 'Take a breath. Your run is waiting.', 'Keep skating'); }
 });
-addEventListener('keyup', e => { const k = actOf(e.code), i = duo ? duo.dev.indexOf('keys') : -1; if (k) { if (i >= 0) as(i, () => release(k)); else if (!duo) release(k); } });
+addEventListener('keyup', e => { if (film) return filmKey(e, false); const k = actOf(e.code), i = duo ? duo.dev.indexOf('keys') : -1; if (k) { if (i >= 0) as(i, () => release(k)); else if (!duo) release(k); } });
 addEventListener('blur', () => { if (duo) { if (phase !== 'menu' && duo.dev.includes('keys')) openMenu('Paused', 'Take a breath, both of you.', 'Keep skating'); return; } for (const k in down) down[k] = false; if (phase === 'play' && using === 'keys') openMenu('Paused', 'Take a breath. Your run is waiting.', 'Keep skating'); });
 const took = (k, buf = .14) => { if (hit[k] !== undefined && S.t - hit[k] <= buf) { delete hit[k]; return true; } return false; };
 // analog when the stick is in use, digital otherwise: + is left / + is up
@@ -506,7 +509,7 @@ const dead = v => { const a = Math.abs(v); return a < .18 ? 0 : Math.sign(v) * M
 let padObj = null, padSkip = false, padOwn = {}; // 1: pressed as a trick, 2: pressed as a time power
 // controller in the menus: step to the nearest button in that direction
 function moveFocus(x, y) {
-  const all = [...$('menu').querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent), cur = document.activeElement, from = all.includes(cur) ? cur.getBoundingClientRect() : null;
+  const all = [...$(!film ? 'menu' : film.ask ? 'fmask' : 'film').querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent && !(film && b.id === 'fmname')), cur = document.activeElement, from = all.includes(cur) ? cur.getBoundingClientRect() : null;
   if (!from) return void all[0]?.focus();
   if (x) { const b = all[all.indexOf(cur) + x]; if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } return; } // sideways walks through them in reading order
   const cx = r => r.left + r.width / 2, cy = r => r.top + r.height / 2; let best2 = null, bd = 1e9;
@@ -516,7 +519,7 @@ function moveFocus(x, y) {
 function pollPad() {
   if (bind && performance.now() > bind.till) endBind('Nothing changed.');
   if (duo && phase !== 'menu') return pollDuo();
-  const all = pads(); if (card === 'two') checkSeats(all); if (!all.length) { if (padObj) { padObj = null; if (bind?.d === 'pad') endBind(); stickX = stickY = lookX = 0; for (const k in padWas) if (padWas[k]) release(k); padWas = {}; padUI(); if (phase === 'play' && using === 'pad') openMenu('Paused', 'Your controller disconnected.', 'Keep skating'); } return; }
+  const all = pads(); if (card === 'two') checkSeats(all); if (!all.length) { if (film) film.pad = null; if (padObj) { padObj = null; if (bind?.d === 'pad') endBind(); stickX = stickY = lookX = 0; for (const k in padWas) if (padWas[k]) release(k); padWas = {}; padUI(); if (phase === 'play' && using === 'pad') openMenu('Paused', 'Your controller disconnected.', 'Keep skating'); } return; }
   // the pad touched last wins, so a ghost device in slot 0 can't block the real one
   const live = all.find(g => g.buttons.some(b => b.pressed) || Math.abs(g.axes[0]) > .5 || Math.abs(g.axes[1]) > .5);
   const g = all.find(q => q.index === (live || padObj || all[0]).index) || all[0];
@@ -527,15 +530,16 @@ function pollPad() {
   readPad(g);
 }
 function readPad(g) {
+  if (film) return filmPad(g);
   const now = {}; let x = g.axes[0] || 0, y = g.axes[1] || 0;
   if (g.mapping === 'standard') { const b = i => g.buttons[i]?.pressed ? 1 : 0; x = b(15) - b(14) || x; y = b(13) - b(12) || y; }
   else if (g.axes.length > 9 && Math.abs(g.axes[9]) <= 1.01) { const h = Math.round((g.axes[9] + 1) * 3.5); x = [0, 1, 1, 1, 0, -1, -1, -1][h] || x; y = [-1, -1, 0, 1, 1, 1, 0, -1][h] || y; }
   stickX = dead(x); stickY = -dead(y); lookX = g.mapping === 'standard' ? dead(g.axes[2] || 0) : 0;
   now.left = stickX < -.5; now.right = stickX > .5; now.up = stickY > .55; now.down = stickY < -.55;
   const mod = readIn(g, PAD.power), st = {}; for (const a of ['jump', 'flip', 'grab', 'grind', 'manual', 'shift', 'rewind', 'start']) st[a] = readIn(g, PAD[a]);
-  for (const a of ['flip', 'grind', 'grab']) padOwn[a] = !st[a] ? 0 : padOwn[a] || (mod ? 2 : 1);
+  for (const a of ['flip', 'grind', 'grab', 'jump']) padOwn[a] = !st[a] ? 0 : padOwn[a] || (mod ? 2 : 1);
   now.power = mod; now.slow = padOwn.flip === 2; now.pause = padOwn.grind === 2; now.forward = padOwn.grab === 2; now.start = st.start;
-  now.jump = st.jump; now.flip = padOwn.flip === 1; now.grind = padOwn.grind === 1; now.grab = padOwn.grab === 1; now.manual = st.manual; now.shift = st.shift; now.rewind = st.rewind;
+  now.jump = padOwn.jump === 1; now.rec = padOwn.jump === 2; now.flip = padOwn.flip === 1; now.grind = padOwn.grind === 1; now.grab = padOwn.grab === 1; now.manual = st.manual; now.shift = st.shift; now.rewind = st.rewind;
   // menus always answer to the same buttons, whatever the actions are set to: A picks, B goes back, LB and RB switch tabs
   const raw = i => !!g.buttons[i]?.pressed; now.m_ok = raw(0); now.m_back = raw(1); now.m_l = raw(4); now.m_r = raw(5);
   if (phase === 'menu') {
@@ -547,7 +551,7 @@ function readPad(g) {
     }
     if (card === 'controls') showPressed(st, g);
     if (card === 'two' && ((now.m_ok && !padWas.m_ok) || (now.start && !padWas.start))) { if (takeSeat(g.index)) { padWas = now; return; } if (now.start) { padWas = now; if (!$('dgo').disabled) $('dgo').click(); return; } }
-    if (now.m_back && !padWas.m_back && atHome() && (card === 'lessons' || card === 'obst' || card === 'two')) { padWas = now; return closeCard(); }
+    if (now.m_back && !padWas.m_back && (card === 'tapes' || (atHome() && (card === 'lessons' || card === 'obst' || card === 'two')))) { padWas = now; return closeCard(); }
     if (now.start && !padWas.start) { padWas = now; if (!$('play').disabled) $('play').click(); return; }
     if (now.m_ok && !padWas.m_ok) { padWas = now; const f = document.activeElement; if (f && f.tagName === 'BUTTON' && $('menu').contains(f)) f.click(); else if (!$('play').disabled) $('play').click(); return; }
     for (const [k, x, y] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) if (now[k] && !padWas[k]) moveFocus(x, y);
@@ -574,7 +578,7 @@ function padUI() {
 const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual. Hold it and press ground revert: a Pop Shove-it'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
 function drawControls() {
   const f = document.activeElement?.dataset, cell = (d, a) => `<button class="bk${bind && bind.d === d && bind.a === a ? ' wait' : ''}" data-d="${d}" data-a="${a}" aria-label="${act(a)}, ${d === 'pad' ? 'controller' : 'keyboard'}: ${esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}. Change">${bind && bind.d === d && bind.a === a ? '...' : esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}</button>`;
-  $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>`).join('');
+  $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>${p?.[0] === 'power' ? `<tr><td><kbd>${esc(btn('power'))}</kbd> + <kbd>${esc(btn('jump'))}</kbd></td><td><kbd>${esc(kname(KEYS.power))}</kbd> + <kbd>${esc(kname(KEYS.jump))}</kbd></td><td>Start and stop a recording. Anything you rewind is left out of it. Watch it and make clips under Recordings</td></tr>` : ''}`).join('');
   $('ctab').querySelectorAll('button').forEach(b => b.onclick = () => startBind(b.dataset.d, b.dataset.a));
   if (f?.a) $('ctab').querySelector(`[data-d="${f.d}"][data-a="${f.a}"]`)?.focus();
 }
@@ -675,9 +679,10 @@ function takeGem(type) {
   if (inBoss()) { if (chargeCount() < T.maxCharges) S.ch[type]++; S.score += 100; emit('gem', { power: type }); emit('ready', { power: type }); return; } S.tray.push(type); if (S.tray.length > 4) S.tray.shift(); emit('gem', { power: type }); }
 const canUse = k => (S.ch[k] > 0 || S.big > 0) && !(S.pw[k] > 0);
 // Pressed together with any other button, the power button only does its combo and time keeps running.
-const OTHERS = ['jump', 'flip', 'grab', 'grind', 'manual', 'shift', 'rewind', 'slow', 'pause', 'forward']; let holdT = -1, solo = true;
+const OTHERS = ['jump', 'flip', 'grab', 'grind', 'manual', 'shift', 'rewind', 'slow', 'pause', 'forward', 'rec']; let holdT = -1, solo = true;
 // Holding the power button by itself stops everything: the rat, the city, both clocks and running powers. Only the three powers answer.
 function freeze(dt) {
+  if (hit.rec !== undefined) { delete hit.rec; if (phase === 'play') recToggle(); }
   const held = phase === 'play' && !!down.power && S.p.st !== 'bail';
   if (!held) { holdT = -1; solo = true; } else if (!frozen) { holdT = holdT < 0 ? 0 : holdT + dt; if (OTHERS.some(k => down[k])) solo = false; }
   const on = held && (frozen || (solo && holdT >= T.soloWait));
@@ -715,7 +720,7 @@ function shove() {
 function bail(why) {
   const p = S.p; if (p.st === 'bail' || p.safe > 0 || S.big > 0) return false;
   if (p.st !== 'ground') { p.vs = p.vx; }
-  p.st = 'bail'; p.bt = 0; p.vert = 0; p.manual = 0; p.why = why; delete hit.rewind;
+  p.st = 'bail'; p.br = 1 + Math.floor(Math.random() * 1e6); p.bt = 0; p.vert = 0; p.manual = 0; p.why = why; delete hit.rewind;
   if (p.vy > 3) p.vy = 3;
   p.bf = Math.sign(p.vz || 1); if (/wall|housing|fan|cat/.test(why)) { p.vs *= -.35; p.vz *= -.35; p.vy = 0; } // knocked back off whatever was hit
   emit('bail', { why }); return true;
@@ -744,7 +749,7 @@ function endRewind() {
   S = back(structuredClone(hist[i])); hist.length = i + 1; rw = null; phase = 'play';
   if (duo) duo.took = duo.took.filter(q => { if (q.who !== duo.i || q.t <= S.t) return true; q.from[q.n] = 0; return false; }); // gems picked up in that time come back
   Object.assign(S.p, { b: 0, bv: 0, safe: .7, charge: 0 }); for (const o of [hit, rel]) for (const k in o) delete o[k];
-  emit('rewound', { lost, sec });
+  tick = 0; recCut(); emit('rewound', { lost, sec });
 }
 function giveUp() {
   const p = S.p, c = S.tray; if (S.bs?.caught) return bossEnd(false);
@@ -1402,11 +1407,12 @@ function step(dt) {
   if (rel.jump !== undefined && S.t - rel.jump > .12) delete rel.jump;
   if (!(S.pw.pause > 0) && !tut && !duo && inDrain()) S.clock -= dt * (S.pw.forward > 0 ? 2 : 1);
   S.rush = Math.max(0, S.rush - dt * .012);
-  if (S.p.st !== 'bail' && ++tick % 4 === 0) { hist.push(snap()); if (hist.length > T.rewindMax * SNAPS) hist.shift(); }
+  if (++tick % 4 === 0) { if (S.p.st !== 'bail') { hist.push(snap()); if (hist.length > T.rewindMax * SNAPS) hist.shift(); } if (rec) recFrame(); }
   if (S.clock <= 0) { S.clock = 0; if (!S.combo && S.p.st !== 'bail') finish(); }
 }
 
 //@include duo.js
+//@include film.js
 /* ---------- menus ---------- */
 let sound = true;
 const HOME = 'Free Skate', homeText = () => `${RAT.name ? `Skating as ${RAT.name}. ` : ''}Win New Rat City one turf at a time, trick through the storm drain, or outrun a giant robot cat.`;
@@ -1418,20 +1424,21 @@ function openMenu(title, lead, btn) {
   if (tut) [title, lead, btn] = ['Tutorial', `Lesson ${tut.i + 1} of ${LESSONS.length}: ${lt(LESSONS[tut.i])}.`, 'Keep practicing'];
   else { if (inCity() && !duo && title === 'Paused') { title = CITY; lead = pauseLead(); } if (inBoss() && title === 'Paused') lead = `${BOSS} is waiting. ${feet(BFIN - S.p.z)} feet to go.`; shown = [title, lead, btn]; }
   phase = 'menu'; $('mt').textContent = title; $('mt').className = /\S{9}/.test(title) ? 'long' : ''; $('ml').textContent = lead; $('play').textContent = btn; $('menu').classList.remove('in'); document.body.classList.remove('playing');
-  endBind();
+  if (btn !== 'Keep skating' && !tut && recEnd()) $('ml').textContent += ' Your recording is saved under Recordings.'; endBind();
   $('again').hidden = btn !== 'Keep skating' || (inCity() && !duo); $('skip').hidden = $('leave').hidden = !tut; lessonList(false);
   $(shown[2] === HOME && !tut ? 'storyb' : 'play').focus();
 }
 // the card beside the menu: '' (just the rat), 'controls', 'lessons' or 'custom'
 function showCard(c) {
-  endBind(); const home = atHome(); card = c; if (c === 'controls') { drawControls(); padUI(); } $('rstc').hidden = $('camb').hidden = home; $('padreset').hidden = !home; $('lessons').hidden = c !== 'lessons'; $('controls').hidden = c !== 'controls'; $('obst').hidden = c !== 'obst'; $('two').hidden = c !== 'two'; $('res').hidden = c !== 'res'; $('duob').hidden = !home; $('tutb').hidden = $('who').hidden = !!duo; $('obsb').hidden = !!tut; $('obsb').textContent = !home && c === 'obst' ? 'Controls' : 'Obstacles'; if (c === 'obst') drawObst(); $('custom').hidden = c !== 'custom'; $('main').hidden = c === 'custom';
+  endBind(); const home = atHome(); card = c; if (c === 'controls') { drawControls(); padUI(); } $('rstc').hidden = $('camb').hidden = home; $('padreset').hidden = !home; $('lessons').hidden = c !== 'lessons'; $('controls').hidden = c !== 'controls'; $('obst').hidden = c !== 'obst'; $('two').hidden = c !== 'two'; $('res').hidden = c !== 'res'; $('tapes').hidden = c !== 'tapes'; $('tapb').textContent = !home && c === 'tapes' ? 'Controls' : 'Recordings'; $('duob').hidden = !home; $('tutb').hidden = $('who').hidden = !!duo; $('obsb').hidden = !!tut; $('obsb').textContent = !home && c === 'obst' ? 'Controls' : 'Obstacles'; if (c === 'obst') drawObst(); $('custom').hidden = c !== 'custom'; $('main').hidden = c === 'custom';
   $('menu').dataset.scr = c === 'custom' ? 'custom' : home ? 'home' : 'pause'; $('tutb').textContent = home ? 'Tutorial' : c === 'lessons' ? 'Controls' : tut ? 'All lessons' : 'Tutorial'; $('tutb').className = home ? 'mb' : 'alt';
   $('storyb').hidden = $('bossb').hidden = $('ctlb').hidden = !home; if (storyUp) drawReplay(); $('custb').className = home ? 'mb r' : 'alt'; $('homeb').hidden = home || !!tut; $('tag').textContent = RAT.name; $('tag').hidden = !RAT.name || !(c === 'custom' || (home && c === ''));
 }
 function goHome() {
+  const kept = recEnd();
   if (duo) { quitDuo(); setMap('drain'); } else if (inBoss()) setMap('drain'); else if (inCity()) { setMap('drain'); warm = null; $('goals').firstElementChild.textContent = 'Storm drain goals'; } else if (S.score > best) { best = S.score; store(); }
   S = fresh(); hist = []; view.a = 0; view.free = 0; for (const o of [hit, rel, down]) for (const k in o) delete o[k];
-  openMenu('Skate Rat', homeText(), HOME); emit('place');
+  openMenu('Skate Rat', homeText() + (kept ? ' Your recording is saved under Recordings.' : ''), HOME); emit('place');
 }
 /* the customize screen */
 const RNAMES = ['Gouda', 'Nibbles', 'Cheddar', 'Brie', 'Skidmark', 'Whiskers', 'Ratatat', 'Grindy', 'Squeak', 'Munster', 'Scurry', 'Kickrat', 'Ollie', 'Feta'];
@@ -1459,7 +1466,7 @@ try { camV = localStorage.getItem('skaterat.cam') === '1' ? 1 : 0; } catch {}
 function setCam(v) { camV = v; try { localStorage.setItem('skaterat.cam', String(v)); } catch {} $('camb').textContent = `Camera: ${CAMS[v]}`; }
 $('camb').onclick = () => { audio(); setCam(camV ? 0 : 1); }; setCam(camV);
 function openObst() { audio(); if (card === 'obst') return void showCard(atHome() ? '' : 'controls'); showCard('obst'); $('olist').querySelector('button').focus(); }
-const closeCard = () => { if (card === 'custom') return closeCustom(); const b = $(card === 'lessons' ? 'tutb' : card === 'obst' ? 'obsb' : card === 'two' ? 'duob' : 'ctlb'); showCard(''); b.focus(); };
+const closeCard = () => { if (card === 'custom') return closeCustom(); const b = $(card === 'lessons' ? 'tutb' : card === 'obst' ? 'obsb' : card === 'two' ? 'duob' : card === 'tapes' ? 'tapb' : 'ctlb'); showCard(atHome() ? '' : 'controls'); b.focus(); };
 function closeCustom() {
   RAT.name = RAT.name.trim(); setRat({}); if (fit?.duo) { setMap(fit.map); duo = fit.duo; fit = null; take(duo.ps[0]); duoOn(); for (const i of [1, 0]) as(i, () => emit('place')); showCard('controls'); return void $('custb').focus(); } if (fit) { S = fit.S; hist = fit.hist; view.a = fit.a; setMap(fit.map); fit = null; emit('place'); showCard('controls'); return void $('custb').focus(); }
   shown[1] = homeText(); $('ml').textContent = shown[1]; showCard(''); $('custb').focus();
@@ -1490,7 +1497,7 @@ function lessonList(on) {
   let first = tut ? tut.i : LESSONS.findIndex(l => !learnt[l.id]); if (first < 0) first = 0; $('llist').querySelector(`[data-i="${first}"]`).focus();
 }
 function begin() { renew(); hist = []; view.a = 0; view.free = 0; for (const o of [hit, rel, down]) for (const k in o) delete o[k]; resume(); emit('start'); }
-function resume() { endBind(); if (duo) { for (const i of [1, 0]) { sw(i); phase = 'play'; for (const o of [down, hit]) for (const k in o) delete o[k]; delete rel.jump; padWas = { ...HELD }; padSkip = true; } pane = null; } phase = 'play'; for (const k in down) delete down[k]; delete rel.jump; $('menu').classList.add('in'); document.body.classList.add('playing'); document.activeElement?.blur(); }
+function resume() { endBind(); if (duo) { for (const i of [1, 0]) { sw(i); phase = 'play'; for (const o of [down, hit]) for (const k in o) delete o[k]; delete rel.jump; padWas = { ...HELD }; padSkip = true; recLook(); } pane = null; } else recLook(); phase = 'play'; for (const k in down) delete down[k]; delete rel.jump; $('menu').classList.add('in'); document.body.classList.add('playing'); document.activeElement?.blur(); }
 function finish() {
   const isBest = S.score > best; if (isBest) { best = S.score; store(); }
   const n = GOALS.filter(g => done[g[0]]).length;
@@ -1561,7 +1568,7 @@ const LBL = {
 };
 const lt = l => blades() && LBL[l.id]?.t || rt(l.t);
 function startLesson(i) {
-  if (!tut) { tut = { keep: { S, hist, a: view.a, shown, map: MAP } }; setMap('drain'); document.body.classList.add('tut'); }
+  recEnd(); if (!tut) { tut = { keep: { S, hist, a: view.a, shown, map: MAP } }; setMap('drain'); document.body.classList.add('tut'); }
   Object.assign(tut, { i, done: LESSONS[i].tasks.map(() => 0), mem: LESSONS[i].tasks.map(() => ({})), wait: 0 }); audio(); placeRat(); resume();
 }
 function placeRat() {
@@ -1584,7 +1591,7 @@ function tutStep(dt) {
 function nextLesson() { if (tut.i + 1 < LESSONS.length) startLesson(tut.i + 1); else leaveTut(true); }
 function skipLesson() { if (tut) nextLesson(); }
 function leaveTut(all) {
-  if (!tut) return;
+  if (!tut) return; recEnd();
   const k = tut.keep; if (phase === 'rewind') { rw = null; } tut = null; setMap(k.map); document.body.classList.remove('tut'); S = k.S; hist = k.hist; view.a = k.a; phase = 'menu';
   for (const o of [hit, rel, down]) for (const q in o) delete o[q];
   openMenu(k.shown[0], all ? `That's the whole tutorial. ${k.shown[2] === 'Keep skating' ? 'Your run is waiting.' : 'Time to skate for real.'}` : k.shown[1], k.shown[2]); if (all) shown = k.shown; emit('place');
@@ -1821,17 +1828,17 @@ let ac, roll, noiseBuf;
 function audio() {
   if (ac) { ac.resume(); return; }
   try {
-    ac = new AudioContext(); noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf; src.loop = true; f.type = 'bandpass'; f.frequency.value = 420; g.gain.value = 0; src.connect(f).connect(g).connect(ac.destination); src.start(); roll = g.gain && { gain: g.gain, freq: f.frequency };
-  } catch { ac = null; }
+    ac = new AudioContext(); bus = ac.createGain(); bus.connect(ac.destination); noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf; src.loop = true; f.type = 'bandpass'; f.frequency.value = 420; g.gain.value = 0; src.connect(f).connect(g).connect(bus); src.start(); roll = g.gain && { gain: g.gain, freq: f.frequency };
+  } catch { ac = bus = null; }
 }
 function tone(f0, f1, dur, type = 'square', vol = .07, at = 0) {
   if (!ac || !sound) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(bus); o.start(t); o.stop(t + dur);
 }
 function burst(freq, dur, vol = .2) {
   if (!ac || !sound) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
-  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + dur);
+  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(f).connect(g).connect(bus); s.start(t); s.stop(t + dur);
 }
 // combo steps: a drum hit, a quick run up the scale and a held chord, each step higher than the last, with a cheer on top
 function fiveSound(n) {
@@ -1841,6 +1848,7 @@ function fiveSound(n) {
   if (n >= 10) setTimeout(() => burst(1500, .55, .16 + k * .03), 90); if (n >= 15) { tone(base / 2, base / 2, .6, 'sawtooth', .06, at); setTimeout(() => burst(3200, .4, .2), 60); }
 }
 const SFX = {
+  recOn: () => { tone(740, 744, .09, 'square', .05); tone(1110, 1116, .15, 'square', .05, .1); }, recOff: () => { tone(1110, 1104, .09, 'square', .05); tone(740, 736, .17, 'square', .05, .1); },
   five: e => fiveSound(e.n),
   leap: () => { tone(90, 60, .9, 'sawtooth', .07); burst(220, .7, .22); }, roar: () => { tone(170, 90, 1.1, 'sawtooth', .12); tone(260, 120, .9, 'square', .06, .05); tone(520, 210, .5, 'sawtooth', .04, .1); burst(300, .9, .4); }, rage: () => { tone(120, 260, .5, 'sawtooth', .12); tone(260, 100, .9, 'sawtooth', .12, .45); burst(260, 1, .4); for (let i = 0; i < 4; i++) tone(i % 2 ? 950 : 640, i % 2 ? 640 : 950, .2, 'triangle', .07, .3 + i * .2); },
   stomp: e => { const v = clamp(1 - (e.gap ?? 30) / 60, .12, 1); burst(70, .22, .5 * v + .06); tone(70, 34, .2, 'sine', .3 * v); }, slam: () => { burst(90, .5, .9); tone(90, 28, .5, 'sine', .35); }, crush: e => { const v = clamp(1 - (e.gap ?? 30) / 70, .1, .7); burst(700, .25, .5 * v); tone(300, 80, .2, 'square', .06 * v); },
@@ -1908,14 +1916,14 @@ function topHud() {
   const el = $('tc'), v = S.top || 0, was = +(el.dataset.v || 0); if (v === was && el.dataset.v) return;
   el.dataset.v = v; el.textContent = v.toLocaleString('en-US'); const w = $('topw'); w.classList.remove('new'); if (v > was && phase === 'play') { void w.offsetWidth; w.classList.add('new'); }
 }
-const renew = () => { const top = S.top || 0; S = fresh(); S.top = top; };
+const renew = () => { recEnd(); const top = S.top || 0; S = fresh(); S.top = top; };
 function hud(dt) {
   const p = S.p, c = S.combo;
   $('sc').textContent = Math.round(S.score).toLocaleString('en-US'); $('best').textContent = Math.max(best, 0).toLocaleString('en-US');
   const t = Math.ceil(duo ? duo.clock : S.clock); $('ck').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; $('clock').classList.toggle('low', t <= 10);
   [...$('tray').children].forEach((el, i) => { const v = S.tray[i] || ''; if (el.dataset.v !== v) { el.dataset.v = v; el.className = v; el.innerHTML = v ? icon(v) : ''; } });
   for (const [k, id] of [['slow', 'Slow'], ['pause', 'Pause'], ['forward', 'Forward']]) { const run = S.pw[k] > 0; $('n' + id).textContent = run ? S.pw[k].toFixed(1) : S.big > 0 ? '∞' : S.ch[k]; $('p' + id).classList.toggle('off', !run && !S.ch[k] && !(S.big > 0)); $('p' + id).classList.toggle('run', run); }
-  topHud(); (pane ? pane.el : document.body).classList.toggle('still', frozen);
+  topHud(); recHud(dt); (pane ? pane.el : document.body).classList.toggle('still', frozen);
   if (frozen) {
     for (const k of POWERS) {
       const el = $('pk_' + k), run = S.pw[k] > 0, set = (q, v) => { const e = el.querySelector(q); if (e.textContent !== v) e.textContent = v; };
@@ -1933,7 +1941,7 @@ function hud(dt) {
   $('spd').textContent = Math.round(dial * 2.237); $('spf').setAttribute('stroke-dasharray', `${(f * 100).toFixed(1)} 200`); $('spf').setAttribute('stroke', ff ? '#ff8a1f' : dial > T.cruise + .6 ? '#ffc21a' : '#0f8a8a');
   $('spn').setAttribute('transform', `rotate(${(f * 180).toFixed(1)} 60 60)`); $('speed').classList.toggle('ff', ff);
   if (popv) { popv.t += dt; const k = clamp((popv.t - .12) / .55, 0, 1); $('pp').textContent = popv.pts ? '+' + Math.round(popv.pts * (1 - (1 - k) ** 3)).toLocaleString('en-US') : ''; if (popv.t > 1.7) { popv = null; $('pop').classList.remove('go'); } }
-  const bal = p.st === 'grind' || p.st === 'lip' || (p.st === 'ground' && p.manual); $('bal').style.display = bal && !(S.big > 0) && !easy ? 'block' : 'none'; $('bal').classList.toggle('v', !!p.manual && p.st === 'ground');
+  const bal = p.st === 'grind' || p.st === 'lip' || (p.st === 'ground' && p.manual); const met = bal && !(S.big > 0) && !easy; $('bal').style.display = met ? 'block' : 'none'; $('bal').classList.toggle('v', !!p.manual && p.st === 'ground');
   $('bi').style.left = 50 - p.b * 48 * flipIn() + '%';
   fiveHud(dt); if (duo) duoHud(); else { bossHud(); storyHud(); } if (!inCity() || duo) $('clock').style.display = ''; if (inDrain() && !duo) $('gl').innerHTML = goalsOn().map(g => `<li class="${done[g[0]] ? 'done' : ''}">${g[1]}</li>`).join('');
   const pw = S.pw.pause > 0 ? '#1f8fff' : S.pw.slow > 0 ? '#ffc21a' : S.pw.forward > 0 ? '#ff8a1f' : S.big > 0 ? '#ffe45c' : null; $('power').style.opacity = phase === 'rewind' ? 1 : pw ? 1 : 0;
@@ -1941,6 +1949,7 @@ function hud(dt) {
   if (p.st === 'bail' && phase === 'play') { $('m1').textContent = p.why; $('m2').textContent = `Press ${key('rewind')} to rewind, or hold for more`; msgT = .1; }
   else if (phase === 'rewind') { $('m1').textContent = 'Rewinding'; $('m2').textContent = `${(rw.t - S.t).toFixed(1)} s`; msgT = .1; }
   else if ((msgT -= dt) <= 0) { $('m1').textContent = ''; $('m2').textContent = ''; }
+  if (msgT <= 0 || phase !== 'play') $('msg').classList.remove('up'); else if (met) $('msg').classList.add('up'); // words never cover the balance meter
   $('jump').style.display = down.jump && p.st !== 'bail' && phase === 'play' ? 'block' : 'none'; $('ji').style.width = clamp(p.charge / T.chargeTime, 0, 1) * 100 + '%';
   let h = '';
   const near = (z, a, b) => { const d = dz(z, p.z); return d > a && d < b && Math.cos(view.a) > 0; };
@@ -1961,7 +1970,7 @@ function hud(dt) {
     else if (!seen.lip && !S.combo && p.st === 'ground' && zone(p.s) === 'ramp') h = `Press ${key('grab')} at the top edge to do a lip trick, and hold it to stay there`;
     else if (p.vert && !seen.v) h = `Press ${key('grab')} in the air for a 360, and press ${key('shift')} as you land to revert`;
   }
-  $('hint').textContent = rt(h); $('hint').style.display = h ? 'block' : 'none'; $('hint').style.top = S.big > 0 && !S.bs ? '146px' : '';
+  if (!h) h = recTip(dt); $('hint').textContent = rt(h); $('hint').style.display = h && !(msgT > 0 && innerHeight < 640) ? 'block' : 'none'; $('hint').style.top = S.big > 0 && !S.bs ? '146px' : '';
 }
 
 /* ---------- picture ---------- */
@@ -1977,15 +1986,15 @@ async function boot() {
     const dt = clamp((now - last) / 1000, 0, .05); last = now; advance(dt);
   };
   const advance = dt => {
-    pollPad(); if (duo) return void (acc = duoFrame(dt, acc)); const still = freeze(dt);
+    pollPad(); if (film) return filmFrame(dt); if (duo) return void (acc = duoFrame(dt, acc)); const still = freeze(dt);
     acc += dt;
     while (acc >= 1 / 120) { acc -= 1 / 120; if (still) continue; if (phase === 'play') step(1 / 120); else if (phase === 'rewind') stepRewind(1 / 120); }
     for (let i = 0; i < events.length; i++) { const e = events[i]; SFX[e.type]?.(e); react(e); R3.react(e); if (tut) lessonSees(e); else if (inCity()) { storySees(e); if (e.type === 'rewound' && e.lost > 0) addRep(-e.lost / 25); } } events.length = 0;
     if (still) ; else if (tut && phase === 'play') tutStep(dt); else if (inCity() && phase === 'play') storySees(null, dt);
     if (roll) { const p = S.p, on = phase === 'play' && sound && !still; roll.gain.value = !on ? 0 : p.st === 'grind' ? .1 : p.st === 'ground' ? .04 * Math.min(1, Math.hypot(p.vs, p.vz) / 12) : 0; roll.freq.value = p.st === 'grind' ? 2400 : 420; }
-    if (!window.__quiet) { hud(dt); R3.draw(still ? 0 : dt); }
+    if (!window.__quiet) { hud(dt); R3.draw(still ? 0 : dt); recPic(); }
   };
-  window.__game = { get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
+  window.__game = { get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
   requestAnimationFrame(frame);
 }
 function react(e) {
@@ -2022,7 +2031,9 @@ function build(THREE) {
   const grad = new THREE.DataTexture(new Uint8Array([110, 180, 255]), 3, 1, THREE.RedFormat); grad.needsUpdate = true;
   const mat = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...o });
   const tex = (w, h, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-  const size = () => { ren.setSize(innerWidth, innerHeight, false); for (const c of views.length ? views.map(v => v.cam) : [cam]) { c.aspect = innerWidth / (two ? 2 : 1) / innerHeight; c.updateProjectionMatrix(); } }; addEventListener('resize', size); size();
+  let px = Math.min(devicePixelRatio, 1.75); const size = () => {
+    if (film) filmBox(); const b = film?.box, o = film?.out, w = b ? b.w : innerWidth, h = b ? b.h : innerHeight, q = n => b ? `${n}px` : ''; Object.assign(cv.style, { left: q(b?.x), top: q(b?.y), width: q(w), height: q(h), right: b ? 'auto' : '', bottom: b ? 'auto' : '' }); ren.setPixelRatio(o ? 1 : px); ren.setSize(o ? VW : w, o ? VH : h, false);
+    for (const c of views.length ? views.map(v => v.cam) : [cam]) { c.aspect = w / (two ? 2 : 1) / h; c.updateProjectionMatrix(); } }; addEventListener('resize', size); size();
   // sky
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, map: tex(8, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#2f9fb5'); q.addColorStop(.3, '#8fd0c4'); q.addColorStop(.47, '#fde3b0'); q.addColorStop(.52, '#f7c79a'); g.fillStyle = q; g.fillRect(0, 0, w, h); }) })); scene.add(sky);
   scene.add(new THREE.HemisphereLight('#fff1d6', '#9c7f86', 1.5));
@@ -2542,11 +2553,11 @@ function build(THREE) {
   }
   function drawCity(dt) {
     const p = S.p, k = JSON.stringify(story.own) + RATS[who].name; if (k !== ownKey) { ownKey = k; cityOwn(); }
-    if (duo) { for (const o of [wheat.g, marker, wizard.g, wizard.mark, ...sliceM]) o.visible = false; } else { wizard.g.visible = true;
-    const i = S.bt ? S.bt.i : S.won ? S.won.i : warm && warm.i !== 'wiz' ? warm.i : wheatAt(), show = i >= 0; wheat.g.visible = show && !(S.bt && story.own[TURFS[i].id]); marker.visible = wheat.g.visible && !S.bt && !talk;
+    if (duo || film?.take.two) { for (const o of [wheat.g, marker, wizard.g, wizard.mark, ...sliceM]) o.visible = false; } else { wizard.g.visible = true;
+    const i = film ? S.wh ?? -1 : wheatNow(), show = i >= 0; wheat.g.visible = show && !(S.bt && story.own[TURFS[i].id]); marker.visible = wheat.g.visible && !S.bt && !talk && !film;
     if (show) { const [x, z, a] = TURFS[i].at; wheat.g.position.set(x, 0, z); const d = Math.hypot(p.x - x, p.z - z), want = d < 26 ? Math.atan2(p.x - x, p.z - z) : a; wheat.g.rotation.y += angDiff(want, wheat.g.rotation.y) * (1 - Math.exp(-dt * 5)); const b = Math.sin(vis * (talk ? 7 : 3)); wheat.top.position.y = 1.25 + b * .025; wheat.hd.rotation.set(talk ? Math.sin(vis * 8) * .09 : 0, 0, b * .05); wheat.arms[1].rotation.x = -.75 - (talk ? .5 + Math.sin(vis * 5) * .35 : 0); marker.position.set(x, 4.7 + Math.sin(vis * 4) * .2, z); marker.rotation.y = vis * 2; }
     { const q = wizard, [x, z, a] = WIZ.at, d = Math.hypot(p.x - x, p.z - z), me = talk?.who === WIZ.name; q.g.rotation.y += angDiff(d < 22 ? Math.atan2(p.x - x, p.z - z) : a, q.g.rotation.y) * (1 - Math.exp(-dt * 5)); q.g.position.y = .02 + Math.max(0, Math.sin(vis * 1.6)) * .06; q.hd.rotation.set(me ? Math.sin(vis * 7) * .08 : 0, 0, Math.sin(vis * 1.6) * .05); q.arm.rotation.set(me ? -1.5 + Math.sin(vis * 5) * .4 : -.45, 0, -.35);
-      q.orb.forEach((m, n) => { const o = vis * 1.5 + n * TAU / 3; m.position.set(.86 + Math.sin(o) * .72, 2.8 + Math.sin(vis * 2 + n * 2) * .12, .38 + Math.cos(o) * .72); m.rotation.y = -q.g.rotation.y + Math.atan2(cam.position.x - x, cam.position.z - z) + Math.sin(o) * .3; }); q.mark.visible = !story.wiz && !S.bt && !talk && warm?.i !== 'wiz'; q.mark.position.set(x, 5.1 + Math.sin(vis * 4) * .2, z); q.mark.rotation.y = vis * 2; if (phase === 'play' && d < 40 && Math.random() < .12) puff(x + (Math.random() - .5) * 2, 1 + Math.random() * 2.5, z + (Math.random() - .5) * 2, 1, ['#ffc21a', '#1f8fff', '#ff8a1f'][Math.floor(Math.random() * 3)], .6, 1.4); }
+      q.orb.forEach((m, n) => { const o = vis * 1.5 + n * TAU / 3; m.position.set(.86 + Math.sin(o) * .72, 2.8 + Math.sin(vis * 2 + n * 2) * .12, .38 + Math.cos(o) * .72); m.rotation.y = -q.g.rotation.y + Math.atan2(cam.position.x - x, cam.position.z - z) + Math.sin(o) * .3; }); q.mark.visible = !story.wiz && !S.bt && !talk && warm?.i !== 'wiz' && !film; q.mark.position.set(x, 5.1 + Math.sin(vis * 4) * .2, z); q.mark.rotation.y = vis * 2; if (phase === 'play' && d < 40 && Math.random() < .12) puff(x + (Math.random() - .5) * 2, 1 + Math.random() * 2.5, z + (Math.random() - .5) * 2, 1, ['#ffc21a', '#1f8fff', '#ff8a1f'][Math.floor(Math.random() * 3)], .6, 1.4); }
     sliceM.forEach((m, n) => { m.visible = !story.slices.includes(n); m.rotation.y = vis * 1.7 + n; m.position.y = SLICES[n].y + Math.sin(vis * 2.4 + n) * .14; }); }
     copM.forEach((c, n) => { const q = S.cops[n], up = !(q.down > 0), ch = q.st === 'chase', t = S.wt; c.g.visible = has('cats') && (up || !q.broke); c.g.position.set(q.x, q.y, q.z); c.g.rotation.y = q.a - Math.PI / 2; c.g.scale.y = up ? 1 : Math.max(.12, q.down < .5 ? 1 - q.down * 1.7 : .12); c.legs.forEach((l, j) => l.rotation.z = up ? Math.sin(t * (ch ? 24 : 9) + (j % 3 ? Math.PI : 0)) * (ch ? .85 : .5) : 0); c.key.rotation.y = t * (ch ? 14 : 5); const on = Math.floor(vis * 7) % 2; c.lamps[0].visible = !ch || !on; c.lamps[1].visible = !ch || !!on; });
     if (phase === 'play') for (const [x, z] of sets.city.steam) if (Math.random() < .5) puff(x, 2.6, z, 1, '#ffffff', 1.4, 4.5);
@@ -2569,21 +2580,22 @@ function build(THREE) {
   }
   // split screen draws everything twice. If that is too much for this computer, give up some sharpness and in the end the shadows, not the speed
   let lag = 0, lagN = -90, ease = 0;
-  const eased = n => { ease = n; lag = 0; lagN = -30; ren.setPixelRatio(Math.min(devicePixelRatio, 1.75) * [1, .8, .62, .62][n]); sun.castShadow = n < 3; size(); };
+  const eased = n => { ease = n; lag = 0; lagN = -30; px = Math.min(devicePixelRatio, 1.75) * [1, .8, .62, .62][n]; sun.castShadow = n < 3; size(); };
   function relief(dt) { if (lagN++ < 0) return; lag += dt; if (lagN < 90) return; const slow = lag / lagN > .024; lag = lagN = 0; if (slow && ease < 3) eased(ease + 1); }
   const eye = i => { lookThrough(i); rig = rigs[i]; }, mateV = new V();
   // where the other rat is on this half of the screen: across, down, in front or not, metres away
   function mate() { const c = views[duo.i].cam, o = duo.ps[1 - duo.i].S.p, p = S.p, z = nearZ(o.z, p.z), h = Math.tan(c.fov * Math.PI / 360); mateV.set(o.x, o.y + 2.55, z).applyMatrix4(c.matrixWorldInverse); const k = 1 / Math.max(.5, Math.abs(mateV.z)); return [.5 + mateV.x * k / h / c.aspect / 2, .5 - mateV.y * k / h / 2, mateV.z < -.5, Math.hypot(o.x - p.x, o.y - p.y, z - p.z)]; }
   function split(on) {
-    if (on && rigs.length < 2) { rigs.push(makeRat()); newView(newCam()); } two = on; eased(0); if (on) lagN = -90; if (rigs[1]) rigs[1].show(on); for (const v of views) v.mesh.visible = false;
+    if (on) { if (rigs.length < 2) rigs.push(makeRat()); if (views.length < 2) newView(newCam()); } two = on; eased(0); if (on) lagN = -90; if (rigs[1]) rigs[1].show(on); for (const v of views) v.mesh.visible = false;
     if (on) duo.rats.forEach((n, i) => rigs[i].wear(RATS[n])); else { eye(0); rig.wear(RAT); }
   }
   // everything one player sees: the world around their rat, then their camera. dw moves the world and is 0 for the second player, who shares it
   function view1(dt, dw = dt) {
     const p = S.p, t = S.wt, rag = rig.rag, { menu, cus, tname, onB } = stage();
+    if (film) { camP.fromArray(film.eye); cam.position.copy(camP); lastZ = p.z; }
     // when the loop wraps, move the camera with the rat so the seam never shows
     const jump = p.z - lastZ; if (Math.abs(jump) > L / 2) { const o = Math.sign(jump) * L; camP.z += o; look.z += o; } lastZ = p.z;
-    { const h = phase === 'play' ? (p.hop || (p.st === 'grind' || p.st === 'lip' ? findHop() : null)) : null; hopRing.visible = !!h; if (h) { hopRing.position.set(h.x1, h.y1 + .75, h.z0 + h.dz); const z = nearZ(wrap(h.z0 + h.dz), p.z); hopRing.position.z = z; hopRing.material = sparkM[Math.floor(vis * 11) % 2]; hopRing.material.rotation = Math.sin(vis * 5) * .15; hopRing.scale.setScalar(2.1 + Math.sin(vis * 16) * .16); } }
+    { const h = phase === 'play' && !film ? (p.hop || (p.st === 'grind' || p.st === 'lip' ? findHop() : null)) : null; hopRing.visible = !!h; if (h) { hopRing.position.set(h.x1, h.y1 + .75, h.z0 + h.dz); const z = nearZ(wrap(h.z0 + h.dz), p.z); hopRing.position.z = z; hopRing.material = sparkM[Math.floor(vis * 11) % 2]; hopRing.material.rotation = Math.sin(vis * 5) * .15; hopRing.scale.setScalar(2.1 + Math.sin(vis * 16) * .16); } }
     for (const [o, z] of live) o.position.z = nearZ(z, p.z);
     gemM.forEach((m, i) => { const g = GEMS[i]; m.visible = !(S.gem[i] > 0) && Math.hypot(g.x - camP.x, g.y - camP.y, nearZ(g.z, p.z) - camP.z) > 3; faceCam(m, i); /* a gem you already passed must not fill the screen */ m.position.y = GEMS[i].y + Math.sin(vis * 2.5 + i) * .12; });
     cheeseM.forEach((m, i) => { m.visible = !(S.chz[i] > 0); faceCam(m, i); m.position.y = CHEESE[i].y + .25 + Math.sin(vis * 3 + i) * .15; }); glowM.opacity = .3 + .25 * Math.random();
@@ -2596,6 +2608,7 @@ function build(THREE) {
     if (inCity()) drawCity(dw); if (inBoss()) drawBoss(dt); drawPigeons(dw);
     if (dw > 0 && !frozen && phase === 'play' && Math.random() < .7) for (const r of RAILS) if (r.jet) { const z = nearZ(r.pts[0][2], p.z); if (Math.abs(z - p.z) < 70) { const e = r.pts[Math.floor(Math.random() * r.pts.length)]; puff(e[0], e[1] - .3, z + e[2] - r.pts[0][2], 1, '#dffcf6', 3, 2); } }
     for (let i = 0; i < PN; i++) { const v = pv[i]; if (v.l > 0) { v.l -= dw; v.y -= 9 * dw; pp[i * 3] += v.x * dw; pp[i * 3 + 1] += v.y * dw; pp[i * 3 + 2] = nearZ(pp[i * 3 + 2] + v.z * dw, p.z); if (v.l <= 0) pp[i * 3 + 1] = -99; } } pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
+    if (film) return filmCam(p);
     // camera
     dir.set(Math.sin(view.a), 0, Math.cos(view.a));
     if (menu) { const a = Math.PI + turn + Math.sin(vis * .5) * (cus ? .22 : .5) + (onB ? 0 : .35); dir.set(Math.sin(a), 0, Math.cos(a)); }
@@ -2612,6 +2625,15 @@ function build(THREE) {
     sky.position.copy(cam.position); const sx = inCity() ? p.x : 0; sun.target.position.set(sx, 0, p.z + 6); sun.position.set(sx + 22, 46, p.z + (menu ? 30 : -22));
     if (inBoss()) { sun.target.position.set(0, 0, p.z - (menu ? 0 : 12)); sun.position.set(20, 48, p.z + 22); tiltOn(p.z); }
   }
-  return { scene, relief, get ease() { return ease; }, hopRing, draw, draw2, eye, mate, split, rigs, views, wear: q => rig.wear(q), at: bossAt, get mitt() { return mitt; }, get camPos() { return camP; }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles }), get wheat() { return wheat; }, get rag() { return rig.rag; }, get fx() { return { rush, punch, fov: cam.fov, lines: vw.mesh.visible, streaks: vw.mt.opacity }; }, react(e) { const p = S.p; if (e.type === 'five') fiveFx(e.n); if (inBoss()) bossFx(e); if (e.type === 'land' || e.type === 'push') puff(p.x, p.y + .1, p.z, 6, '#efe4d2', 3, 1.4); if (e.type === 'bail') shake = 1; if (e.type === 'push') punch = 1; if (e.type === 'power' && e.power === 'forward') { punch = 1.7; for (const d of [.5, 1.2, 2]) puff(p.x - Math.sin(view.a) * d, p.y + .3, p.z - Math.cos(view.a) * d, 9, d > 1 ? '#ffb04d' : '#fff6e4', 5, 2.2); } if (e.type === 'smash') { const z = nearZ(e.z, p.z); if (e.kind === 'fan') { shatter(e.x, e.y, z, 30, [red, dark, fanM], .8, 12); shake = 1; } else { shatter(e.x, e.y, z, e.kind === 'cat' ? 20 : 9, e.kind === 'cat' ? [steel, dark, red] : [trapM, dark], .4, 8); shake = .5; } puff(e.x, e.y + .4, z, e.kind === 'fan' ? 60 : 24, '#ffe45c', 12, 8); } if (e.type === 'slice') puff(e.x, e.y, e.z, 40, '#ffcb3d', 8, 6); if (e.type === 'claim') { for (let i = 0; i < 5; i++) puff(p.x, p.y + 1 + i * .5, p.z, 30, ['#ffc21a', '#0f8a8a', '#ee4b2b', '#ffffff', '#1f8fff'][i], 14, 11); shake = .6; } if (e.type === 'thud') shake = Math.max(shake, .25); if (e.type === 'bop') { puff(e.x, 1.2, nearZ(e.z, p.z), 26, '#ffcf4a', 8, 6); shake = .5; } if (e.type === 'gem') puff(p.x, p.y + 1, p.z, 12, COLORS[e.power], 6, 4); if (e.type === 'place') { const a = view.a; camP.set(p.x - Math.sin(a) * 7.6, p.y + 3.5, p.z - Math.cos(a) * 7.6); look.set(p.x + Math.sin(a) * 3, p.y + 1.3, p.z + Math.cos(a) * 3); lastZ = p.z; rig.settle(p); } if (e.type === 'start') { dir.set(0, 0, 1); camP.set(0, 5, -8); look.set(0, 1, 6); lastZ = S.p.z; } } };
+  /* ---------- a recording being watched: every rat takes the pose it had, seen through the camera of the clip ---------- */
+  function filmCam(p) {
+    const e = film.eye, sx = inCity() ? p.x : 0; vw.mesh.visible = false; U.set(e[3], e[4], e[5]); if (inBoss()) { cam.position.y -= (e[2] - p.z) * BSLOPE; U.y -= (e[5] - p.z) * BSLOPE; } cam.lookAt(U); if (cam.fov !== e[6]) { cam.fov = e[6]; cam.updateProjectionMatrix(); }
+    sky.position.copy(cam.position); sun.target.position.set(sx, 0, p.z + 6); sun.position.set(sx + 22, 46, p.z - 22); if (inBoss()) { sun.target.position.set(0, 0, p.z - 12); sun.position.set(20, 48, p.z + 22); tiltOn(p.z); }
+  }
+  function actors(dt) { film.F.forEach((s, i) => { S = s; RAT = film.looks[i] || RAT; view.a = s.va || 0; rigs[i].pose(dt, s.p); }); const i = film.clip.star; S = film.F[i]; RAT = film.looks[i] || RAT; view.a = S.va || 0; rig = rigs[i]; }
+  function drawFilm(dt) { useMap(); lookThrough(0); vis += dt; actors(dt); view1(dt); film.F.forEach((s, i) => rigs[i].at(s.p, S.p.z)); if (!window.__norender) ren.render(scene, cam); if (inBoss()) tiltOff(); }
+  function cast(looks) { while (rigs.length < looks.length) rigs.push(makeRat()); rigs.forEach((r, i) => { r.show(i < looks.length); if (looks[i]) r.wear(looks[i]); }); lookThrough(0); rig = rigs[0]; }
+  function clean() { for (const v of pv) v.l = 0; pp.fill(-99); for (const b of bits) { b.l = 0; b.e.visible = false; } for (const r of rigs) r.calmDown(); shake = punch = rush = 0; }
+  return { canvas: cv, actors, drawFilm, cast, clean, fit: size, turn: i => { rig = rigs[i]; }, scene, relief, get ease() { return ease; }, hopRing, draw, draw2, eye, mate, split, rigs, views, wear: q => rig.wear(q), at: bossAt, get mitt() { return mitt; }, get camPos() { return camP; }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles }), get wheat() { return wheat; }, get rag() { return rig.rag; }, get fx() { return { rush, punch, fov: cam.fov, lines: vw.mesh.visible, streaks: vw.mt.opacity }; }, react(e) { const p = S.p; if (e.type === 'five') fiveFx(e.n); if (inBoss()) bossFx(e); if (e.type === 'land' || e.type === 'push') puff(p.x, p.y + .1, p.z, 6, '#efe4d2', 3, 1.4); if (e.type === 'bail') shake = 1; if (e.type === 'push') punch = 1; if (e.type === 'power' && e.power === 'forward') { punch = 1.7; for (const d of [.5, 1.2, 2]) puff(p.x - Math.sin(view.a) * d, p.y + .3, p.z - Math.cos(view.a) * d, 9, d > 1 ? '#ffb04d' : '#fff6e4', 5, 2.2); } if (e.type === 'smash') { const z = nearZ(e.z, p.z); if (e.kind === 'fan') { shatter(e.x, e.y, z, 30, [red, dark, fanM], .8, 12); shake = 1; } else { shatter(e.x, e.y, z, e.kind === 'cat' ? 20 : 9, e.kind === 'cat' ? [steel, dark, red] : [trapM, dark], .4, 8); shake = .5; } puff(e.x, e.y + .4, z, e.kind === 'fan' ? 60 : 24, '#ffe45c', 12, 8); } if (e.type === 'slice') puff(e.x, e.y, e.z, 40, '#ffcb3d', 8, 6); if (e.type === 'claim') { for (let i = 0; i < 5; i++) puff(p.x, p.y + 1 + i * .5, p.z, 30, ['#ffc21a', '#0f8a8a', '#ee4b2b', '#ffffff', '#1f8fff'][i], 14, 11); shake = .6; } if (e.type === 'thud') shake = Math.max(shake, .25); if (e.type === 'bop') { puff(e.x, 1.2, nearZ(e.z, p.z), 26, '#ffcf4a', 8, 6); shake = .5; } if (e.type === 'gem') puff(p.x, p.y + 1, p.z, 12, COLORS[e.power], 6, 4); if (e.type === 'place') { const a = view.a; camP.set(p.x - Math.sin(a) * 7.6, p.y + 3.5, p.z - Math.cos(a) * 7.6); look.set(p.x + Math.sin(a) * 3, p.y + 1.3, p.z + Math.cos(a) * 3); lastZ = p.z; rig.settle(p); } if (e.type === 'start') { dir.set(0, 0, 1); camP.set(0, 5, -8); look.set(0, 1, 6); lastZ = S.p.z; } } };
 }
 padUI(); boot();

@@ -2,8 +2,8 @@
    Both rats skate in the same level, each with an own half of the screen, controls, score, combo and time powers.
    Rewind takes back only the rat that asked for it; Pause and Slow work on the level, so both notice them. */
 const DUOTIME = 120, OVERTIME = 15, HELD = Object.fromEntries([...OTHERS, 'power', 'start'].map(k => [k, true])); // HELD: buttons still down from a menu don't count until they are let go
-const mine = () => ({ S, hist, phase, rw, view, events, down, hit, rel, frozen, picked, holdT, solo, stickX, stickY, lookX, PAD, padObj, padWas, padSkip, padOwn, using, RAT, tick, msgT, dial, popv, wordN, fiveT });
-const take = q => { ({ S, hist, phase, rw, view, events, down, hit, rel, frozen, picked, holdT, solo, stickX, stickY, lookX, PAD, padObj, padWas, padSkip, padOwn, using, RAT, tick, msgT, dial, popv, wordN, fiveT } = q); };
+const mine = () => ({ S, hist, phase, rw, view, events, down, hit, rel, frozen, picked, holdT, solo, stickX, stickY, lookX, PAD, padObj, padWas, padSkip, padOwn, using, RAT, tick, msgT, dial, popv, wordN, fiveT, rec });
+const take = q => { ({ S, hist, phase, rw, view, events, down, hit, rel, frozen, picked, holdT, solo, stickX, stickY, lookX, PAD, padObj, padWas, padSkip, padOwn, using, RAT, tick, msgT, dial, popv, wordN, fiveT, rec } = q); };
 function sw(i) { if (duo.i !== i) { duo.ps[duo.i] = mine(); duo.i = i; take(duo.ps[i]); } pane = panes[i]; }
 // do something for one player. Outside the frame everything belongs to player 1 and the ordinary page
 function as(i, f) { sw(i); const v = f(); if (duo) sw(0); pane = null; return v; }
@@ -22,11 +22,11 @@ function makePanes() {
 function duoOn() { makePanes(); document.body.classList.add('duo'); document.body.classList.toggle('free', duo.game === 'free'); R3.split(true); }
 function quitDuo() { if (duo.i) sw(0); pane = null; duo = null; own = true; RAT = RATS[who]; document.body.classList.remove('duo', 'free'); R3.split(false); }
 function beginDuo() {
-  audio(); const old = duo, dev = old ? old.dev : [...seats], game = old ? old.game : duoSet.game, rats = old ? old.rats : [duoSet.first, 1 - duoSet.first], wins = old ? old.wins : [0, 0], ps = [];
+  audio(); recEnd(); const old = duo, dev = old ? old.dev : [...seats], game = old ? old.game : duoSet.game, rats = old ? old.rats : [duoSet.first, 1 - duoSet.first], wins = old ? old.wins : [0, 0], ps = [];
   if (old) { if (old.i) sw(0); duo = null; } else setMap(duoSet.place); warm = warm0 = null; talk = null; pane = null; const base = fresh(), city = inCity();
   for (const i of [0, 1]) {
     const g = i ? -1 : 1, x = city ? 30 + g * 1.7 : g * 2.2; S = i ? { ...fresh(), ...worldOf(base) } : base; Object.assign(S.p, { x, s: x }, city ? { z: 45, vs: .4, vz: 7 } : {}); // player 1 starts on the left, like on the screen
-    hist = []; phase = 'play'; rw = null; view = { a: city ? .1 : 0, free: 0 }; events = []; down = {}; hit = {}; rel = {}; frozen = false; picked = {}; holdT = -1; solo = true; stickX = stickY = lookX = 0; padObj = null; padWas = {}; padSkip = true; padOwn = {}; using = dev[i] === 'keys' ? 'keys' : 'pad'; RAT = RATS[rats[i]]; tick = i * 2; msgT = 0; dial = 0; popv = null; wordN = i * 2; fiveT = 0;
+    hist = []; phase = 'play'; rw = null; view = { a: city ? .1 : 0, free: 0 }; events = []; down = {}; hit = {}; rel = {}; frozen = false; picked = {}; holdT = -1; solo = true; stickX = stickY = lookX = 0; padObj = null; padWas = {}; padSkip = true; padOwn = {}; using = dev[i] === 'keys' ? 'keys' : 'pad'; RAT = RATS[rats[i]]; tick = i * 2; rec = null; msgT = 0; dial = 0; popv = null; wordN = i * 2; fiveT = 0;
     emit('place'); ps.push(mine());
   }
   duo = { i: 0, ps, dev, game, rats, wins, took: [], clock: DUOTIME, over: 0, done: [0, 0], final: [0, 0] }; take(ps[0]); duoOn(); shown = ['Two players', '', 'Keep skating']; resume();
@@ -91,7 +91,7 @@ function duoFrame(dt, acc) {
     const p = S.p, v = phase !== 'play' || still[i] ? 0 : p.st === 'grind' ? .1 : p.st === 'ground' ? .04 * Math.min(1, Math.hypot(p.vs, p.vz) / 12) : 0; if (v > vol) { vol = v; fr = p.st === 'grind' ? 2400 : 420; }
   }
   if (roll) { roll.gain.value = sound ? vol : 0; roll.freq.value = fr; }
-  if (!window.__quiet) { for (const i of [0, 1]) { sw(i); hud(dt); } R3.draw2(dt, still); R3.relief(dt); }
+  if (!window.__quiet) { for (const i of [0, 1]) { sw(i); hud(dt); } R3.draw2(dt, still); for (const i of [0, 1]) { sw(i); recPic(); } R3.relief(dt); }
   sw(0); pane = null; return acc;
 }
 /* the display: a name over the other rat, or an arrow at the edge while it is out of sight */
