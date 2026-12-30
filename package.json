@@ -1,0 +1,16 @@
+{
+  "name": "skate-rat",
+  "version": "1.0.0",
+  "description": "Skate Rat browser prototype",
+  "scripts": {
+    "build": "mkdir -p out site && python3 mk.py",
+    "pack": "npm run build && python3 pack.py"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/bowlby-one": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  },
+  "private": true
+}

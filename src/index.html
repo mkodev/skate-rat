@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skate Rat prototype</title>
+<meta name="claude:search" content="A playable 3D skateboarding game prototype. A rat skates a looping storm drain, grinds rails and links tricks into combos, and grabs gems that become Pause, Slow and Fast Forward time powers when a combo lands. Bright late-afternoon cartoon look, played with a controller or keyboard. In the style of arcade trick skating games with time control.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Bowlby+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#23202b;--paper:#fff6e4;--red:#ee4b2b;--blue:#1f8fff;--yellow:#ffc21a;--teal:#0f8a8a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#f5b98a;color:var(--ink);font:500 18px/1.35 "Barlow Condensed","Arial Narrow",Arial,sans-serif;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,.num{font-family:"Bowlby One","Arial Black",sans-serif;font-weight:400;line-height:1}
+.hud{position:fixed;pointer-events:none;z-index:2}
+body:not(.playing) .hud{visibility:hidden}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:8px 12px;box-shadow:4px 4px 0 var(--ink)}
+#score{left:16px;top:16px}#score .num{font-size:28px}
+#clock{left:50%;top:16px;transform:translateX(-50%);text-align:center}#clock .num{font-size:30px}
+#clock.low{background:var(--red);color:#fff}
+#goals{right:16px;top:16px;width:236px}
+#goals ul{list-style:none;margin:4px 0 0;padding:0}#goals li{font-size:16px;padding-left:20px;position:relative}
+#goals li::before{content:"";position:absolute;left:0;top:5px;width:11px;height:11px;border:2px solid var(--ink);border-radius:3px}
+#goals li.done::before{background:var(--teal)}#goals li.done{opacity:.6}
+#kit{left:16px;bottom:16px;display:flex;gap:14px;align-items:flex-end}
+#tray{display:flex;gap:6px;margin-top:4px}
+#tray i{width:28px;height:28px;border-radius:7px;background:#0000001a}#tray svg,.pw svg{display:block;width:100%;height:100%}
+.pw{display:flex;gap:8px;margin-top:4px}
+.pw span{display:flex;gap:6px;align-items:center;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;font-weight:700}
+.pw span.off{opacity:.4}.pw b{width:22px;height:22px}
+#rush{height:10px;border:2px solid var(--ink);border-radius:6px;margin-top:8px;overflow:hidden;background:#0000001a}#rush i{display:block;height:100%;width:0;background:var(--red)}
+#cheese{left:50%;top:86px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#ffe45c;font-weight:700;font-size:18px;white-space:nowrap}#cheese b{width:30px;height:30px}#cheese svg{display:block;width:100%;height:100%}#cheese .bar{width:110px;height:12px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:#0000001a}#cheese .bar i{display:block;height:100%;background:var(--red)}#cheese.low{animation:kick .4s infinite}#chn{min-width:2.6em}#combo{left:50%;bottom:124px;transform:translateX(-50%);text-align:center;width:min(620px,48vw);color:#fff;text-shadow:0 2px 0 var(--ink),0 0 8px #23202bcc}
+#combo .num{font-size:34px}#combo p{margin:4px 0 0;font-size:20px;font-weight:700}
+#bal{left:50%;top:32%;width:200px;height:16px;margin-left:-100px;border:3px solid var(--ink);border-radius:10px;background:linear-gradient(90deg,var(--red),var(--yellow) 30%,var(--paper) 50%,var(--yellow) 70%,var(--red));display:none}
+#bal.v{transform:translate(150px,90px) rotate(90deg)}
+#bal i{position:absolute;left:50%;top:-8px;width:8px;height:26px;margin-left:-4px;background:var(--ink);border-radius:4px}
+#jump{left:50%;top:38%;width:130px;height:12px;margin-left:-65px;border:3px solid var(--ink);border-radius:8px;background:var(--paper);overflow:hidden;display:none}#jump i{display:block;height:100%;width:0;background:var(--teal)}
+#msg{left:50%;top:27%;transform:translateX(-50%);text-align:center;color:#fff;width:min(46vw,700px);text-shadow:0 3px 0 var(--ink),0 0 10px #23202bcc}
+#msg .num{font-size:clamp(22px,3.6vw,46px)}#msg p{margin:6px 0 0;font-size:22px;font-weight:700}
+#speed{right:16px;bottom:16px;width:150px;padding:6px 10px 4px;text-align:center}#speed svg{display:block;width:100%;overflow:visible}#speed .num{font-size:28px;margin-top:-30px;position:relative}#speed div:last-child{font-size:15px;font-weight:700;line-height:1}#speed.ff{background:#ffe0bd}#speed.kick{animation:kick .3s ease-out}
+@keyframes kick{30%{transform:scale(1.12) rotate(-2deg)}}
+#pop{left:23%;top:40%;width:clamp(210px,30vw,400px);text-align:center;opacity:0;color:#fff;--s:1;transform:translate(-50%,-50%)}#pop.low{top:60%}#pop .b svg{display:block;width:100%;overflow:visible}#pop text{font-family:"Bowlby One","Arial Black",sans-serif}#pop .num{font-size:clamp(26px,3.4vw,44px);margin-top:4px;color:var(--yellow);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}#pop p{margin:4px 0 0;font-size:22px;font-weight:700;text-shadow:0 2px 0 var(--ink),0 0 8px #23202b}
+#pop.go{animation:pop 1.7s both}#pop.go .num{animation:drop .35s .12s both}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-24deg)}9%{opacity:1;transform:translate(-50%,-50%) scale(calc(var(--s)*1.22)) rotate(-3deg)}16%,80%{opacity:1;transform:translate(-50%,-50%) scale(var(--s)) rotate(-7deg)}100%{opacity:0;transform:translate(-50%,-75%) scale(calc(var(--s)*.9)) rotate(-7deg)}}
+@keyframes drop{0%{opacity:0;transform:translateY(-26px) scale(.5)}70%{transform:translateY(4px) scale(1.15)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#pop.go{animation:fade 1.7s both}#pop.go .num,#speed.kick{animation:none}@keyframes fade{0%,100%{opacity:0}10%,85%{opacity:1}}}
+#hint{left:50%;top:92px;transform:translateX(-50%);font-size:20px;font-weight:700;display:none;text-align:center;max-width:46vw}
+#power{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .15s}
+#pick{inset:0;display:none;background:radial-gradient(circle at 50% 55%,#1b2a5a26 0 22%,#141a3cb3 75%)}body.playing.still #pick{display:block}
+body.still #goals,body.still #msg,body.still #hint,body.still #pop,body.still #combo,body.still #jump,body.still #bal{visibility:hidden}
+#pick h2{position:absolute;left:50%;top:clamp(84px,14vh,130px);transform:translateX(-50%);margin:0;color:#fff;font-size:clamp(22px,3vw,34px);white-space:nowrap;text-shadow:0 3px 0 var(--ink)}
+.pk{position:absolute;width:212px;margin-left:-106px;text-align:center;color:var(--ink);background:var(--paper);border:4px solid var(--ink);border-radius:16px;padding:8px 8px 10px;box-shadow:0 0 0 4px #fff,6px 8px 0 4px var(--ink)}
+.pk b{display:block;width:clamp(64px,12vh,92px);height:clamp(64px,12vh,92px);margin:0 auto}.pk svg{display:block;width:100%;height:100%;overflow:visible}
+.pk p{margin:4px 0 0;font:400 17px/1.3 "Bowlby One","Arial Black",sans-serif}.pk kbd{font-size:19px;padding:0 8px}.pk em{font-style:normal;font-weight:700;font-size:18px}
+.pk.off{opacity:.36}.pk.used{background:var(--yellow)}.pk.used.off{opacity:.62}.pk.no{animation:pkno .28s}
+@keyframes pkno{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}@media(prefers-reduced-motion:reduce){.pk.no{animation:none}}
+#pk_pause{left:50%;top:clamp(126px,22vh,200px)}#pk_slow{left:calc(50% - clamp(120px,24vw,290px));top:44%}#pk_forward{left:calc(50% + clamp(120px,24vw,290px));top:44%}
+#pkh{position:absolute;left:50%;bottom:134px;transform:translateX(-50%);margin:0;color:#fff;font-size:20px;font-weight:700;white-space:nowrap;text-shadow:0 2px 0 var(--ink),0 0 8px #23202b}
+@media(max-width:760px){.pk{width:128px;margin-left:-64px}.pk p{font-size:13px}.pk em{font-size:15px}#pkh{white-space:normal;width:90vw;text-align:center;bottom:20px}body.still #kit,body.still #speed{visibility:hidden}}
+@media(max-height:520px){#pkh{bottom:16px}body.still #kit,body.still #speed{visibility:hidden}#pick h2{top:20px}#pk_pause{top:56px}}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;--c:#ffc21a;box-shadow:inset 0 0 150px 40px var(--c),inset 0 0 22px 6px #fff}#flash.go{animation:flash .75s ease-out both}@keyframes flash{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
+#five{left:76%;top:54%;width:clamp(190px,25vw,340px);transform:translate(-50%,-50%);opacity:0;text-align:center;--c:#ffc21a}#five svg{display:block;width:100%;overflow:visible}#five text{font-family:"Bowlby One","Arial Black",sans-serif}#five .ry{transform-origin:150px 100px}#five p{margin:-10px 0 0;font:400 clamp(18px,2.2vw,28px)/1 "Bowlby One","Arial Black",sans-serif;color:var(--c);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;position:relative}
+#five.go{animation:five 1.5s both}#five.go .ry{animation:rays 1.5s linear both}@keyframes five{0%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(40deg)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.3) rotate(-6deg)}18%{transform:translate(-50%,-50%) scale(.94) rotate(6deg)}26%,82%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(5deg)}100%{opacity:0;transform:translate(-50%,-70%) scale(1.15) rotate(5deg)}}@keyframes rays{to{transform:rotate(70deg)}}
+#combo.lit .num{color:var(--c);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 0 18px var(--c);font-size:40px}#cs.hit{animation:hit .4s ease-out}@keyframes hit{30%{transform:scale(1.6) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){#five.go{animation:fade 1.5s both}#five.go .ry,#cs.hit{animation:none}#flash.go{animation:flashsoft .9s both}@keyframes flashsoft{0%,100%{opacity:0}30%{opacity:.35}}}
+#chase{display:none;left:50%;top:14px;transform:translateX(-50%);width:min(430px,44vw);padding:12px 18px 6px;text-align:center}body.boss #chase{display:block}#cbar{position:relative;height:14px;border:3px solid var(--ink);border-radius:8px;background:#0000001f;margin:8px 8px 10px}#cfill{position:absolute;left:0;top:0;bottom:0;background:var(--teal);border-radius:4px 0 0 4px}#cbar b{position:absolute;top:50%;width:38px;height:38px;margin:-20px 0 0 -19px}#ccat{width:46px!important;height:46px!important;margin:-25px 0 0 -23px!important}#cbar svg{display:block;width:100%;height:100%;overflow:visible}#cbar em{position:absolute;right:-9px;top:-22px;width:5px;height:36px;background:var(--ink)}#cbar em::after{content:"";position:absolute;left:5px;top:0;width:22px;height:16px;background:repeating-conic-gradient(var(--ink) 0 25%,#fff 0 50%) 0 0/11px 8px;border:2px solid var(--ink)}#cgap{font-weight:700;font-size:18px;white-space:nowrap}#chase.hot{background:var(--red);color:#fff;animation:kick .5s infinite}#chase.cold{background:#cfe8ff}
+body.boss #clock,body.boss #goals{display:none!important}body.boss #kit{bottom:auto;top:92px}body.boss .pw{flex-direction:column;gap:5px}body.boss .pw em{margin-left:auto}body.boss #kit>.card:first-child{display:none}body.boss #speed{bottom:auto;top:16px}body.boss #hint{top:104px}body.boss #cheese{top:284px;left:16px;transform:none}body.boss #msg{left:auto;right:18px;top:132px;transform:none;width:min(24vw,300px);text-align:right}body.boss #msg b,body.boss #msg h2{font-size:clamp(20px,2.4vw,34px)}body.boss #pop{top:66%;left:20%}body.boss #combo{bottom:140px}
+#warn{inset:auto 0 0 0;height:0}.wi{display:none;position:absolute;width:74px;text-align:center;transform-origin:50% 100%}.wi svg{display:block;width:74px;height:74px;overflow:visible}.wi span{display:block;margin-top:-4px;font:400 15px/1 "Bowlby One","Arial Black",sans-serif;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}body.still #warn,body.still #five{visibility:hidden}
+@media(max-width:900px),(max-height:480px){body.boss #kit .pw span{font-size:0!important;gap:8px}body.boss #kit .pw span em{font-size:17px}body.boss #kit .pw kbd{font-size:13px}body.boss #kit strong{display:none}body.boss #combo{font-size:80%;bottom:64px}body.boss #cheese{top:236px;font-size:14px}body.boss #chase{width:36vw}body.boss #five{zoom:.7}body.boss #hint{font-size:15px!important}}
+@media(max-width:900px){body.boss #kit{top:96px}body.boss #speed{width:110px}body.boss #hint{top:92px;max-width:50vw}#chase{width:40vw;padding:8px 10px 4px}#cgap{font-size:14px;white-space:normal}.wi{width:54px}.wi svg{width:54px;height:54px}.wi span{font-size:12px}}
+#menu{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;overflow:auto;background:linear-gradient(100deg,#ee4b2bf2 0 46%,#ee4b2b33 46.2%)}
+#menu.in{display:none}
+#menu>div:last-child{width:min(1080px,100%);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:28px;align-items:center}
+#menu h1{font-size:clamp(44px,8vw,84px);margin:0;color:var(--paper)}
+#menu .lead{color:#fff;font-size:21px;max-width:24em;margin:14px 0 18px}
+button{font:400 20px "Bowlby One","Arial Black",sans-serif;min-height:48px;padding:10px 24px;background:var(--yellow);color:var(--ink);border:3px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--ink);cursor:pointer}
+button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}button:disabled{opacity:.6;cursor:wait}
+button.alt{background:var(--paper);font-size:15px;margin:0 0 0 8px}#menu section:first-child{line-height:0}#menu section:first-child>*{line-height:1.3}#menu section:first-child button{margin:0 10px 12px 0}[hidden]{display:none!important}body.pad button:focus{outline:4px solid var(--blue);outline-offset:3px}#lessons h3{font-size:16px;margin:10px 0 4px;font-weight:700}#lcount{font-size:16px;font-weight:700;margin-top:4px}.lg{display:flex;flex-wrap:wrap;gap:8px}.lg button{margin:0;font:700 16px "Barlow Condensed",Arial,sans-serif;min-height:44px;padding:4px 12px;box-shadow:none;background:#fff}.lg button.ok{background:#bfe3d6}.lg button.ok::before{content:"✓ "}#tut{right:16px;top:16px;width:min(330px,38vw);display:none;font-size:17px;line-height:1.3}#tut strong{display:block;font-size:22px;margin:2px 0}#tut p{margin:0 0 6px}#tut .ln{font-size:14px;font-weight:700;opacity:.8}#tut ul{list-style:none;margin:0 0 6px;padding:0;font-weight:700}#tut li{padding-left:24px;position:relative}#tut li::before{content:"";position:absolute;left:0;top:4px;width:12px;height:12px;border:2px solid var(--ink);border-radius:3px}#tut li.done::before{background:var(--teal)}#tut li.done{opacity:.6}.tut #goals,.tut #clock{display:none}
+table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.25}th,td{text-align:left;padding:3px 10px 3px 0;vertical-align:top}td:first-child{white-space:nowrap}th{font-weight:700;border-bottom:2px solid var(--ink)}
+#padbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:6px 0 8px;padding:6px 10px;border-radius:8px;background:#0f8a8a22;font-weight:700;min-height:44px}#padbar .alt{min-height:44px;padding:4px 14px;margin:0;box-shadow:none}
+kbd{font:700 15px "Barlow Condensed",Arial,sans-serif;border:2px solid var(--ink);border-bottom-width:4px;border-radius:5px;padding:0 6px;background:#fff}
+#menu h2{font-size:20px;margin:0}
+@media(max-width:900px){#speed{width:120px;bottom:124px}}
+@media(max-width:760px){#menu{background:#ee4b2bee;place-items:start center}#menu>div:last-child{grid-template-columns:minmax(0,1fr)}#goals{width:170px}#goals li{font-size:14px}#combo{bottom:118px;width:92vw}#score .num,#clock .num{font-size:20px}}
+#nm{font-weight:700;font-size:16px;line-height:1.1}
+#menu[data-scr=home],#menu[data-scr=custom]{background:linear-gradient(100deg,#ee4b2bf2 0 46%,#ee4b2b00 46.2%)}
+#menu[data-scr=home] #main{display:flex;flex-direction:column;align-items:flex-start}#menu[data-scr=home] #main #play,#menu[data-scr=home] #main #tutb,#menu[data-scr=home] #main #custb{width:min(300px,100%);font-size:22px;min-height:58px;margin:0 0 14px}#menu[data-scr=home] #tutb,#menu[data-scr=home] #custb{background:var(--paper)}#menu[data-scr=home] #main{flex-flow:row wrap}#menu[data-scr=home] #main h1,#menu[data-scr=home] #main .lead{flex:0 0 100%}#menu[data-scr=home] #main #play,#menu[data-scr=home] #main #tutb,#menu[data-scr=home] #main #custb{flex:0 0 auto;margin-right:calc(100% - 300px)}
+#custom{position:relative;padding:14px 16px;max-height:calc(100vh - 32px)}#custom:not([hidden]){display:flex;flex-direction:column}#custom h2{font-size:24px}#tabs,.sw,#custom .ft,#custom .row{display:flex;flex-wrap:wrap;gap:8px}#tabs{margin:12px 0 4px}
+#tabs button,#opts button{margin:0;font:700 17px "Barlow Condensed",Arial,sans-serif;min-height:44px;padding:4px 12px;box-shadow:none;background:#fff}#tabs button.on,#opts .lg button[aria-pressed=true]{background:var(--yellow)}
+#opts{flex:0 1 440px;min-height:0;overflow-y:auto;margin:0 -8px;padding:0 8px 8px}.fl,#opts label{display:block;font-weight:700;margin:10px 0 4px}.sw button{width:44px;padding:0!important}.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper) inset!important;border-width:5px}
+#nmi{font:400 22px "Bowlby One","Arial Black",sans-serif;min-height:48px;width:min(280px,100%);padding:6px 12px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);user-select:text}#nmi:focus-visible,body.pad #nmi:focus{outline:4px solid var(--blue);outline-offset:3px}
+#osk{display:none;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:12px}body.pad #osk{display:grid}#osk button{padding:2px}#osk .w{grid-column:span 4}
+#custom .ft{margin-top:12px}#custom .ft button{margin:0;min-height:44px;padding:6px 14px;font-size:16px}#custom .tip{margin:10px 0 0;font-size:16px}.pt,body.pad .kt{display:none}body.pad .pt{display:inline}
+#tag{position:fixed;left:73%;bottom:5%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font:400 clamp(24px,3.6vw,46px) "Bowlby One","Arial Black",sans-serif;color:var(--yellow);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}#menu[data-scr=custom]{touch-action:none}#custom{touch-action:auto}
+@media(max-width:1100px),(max-height:680px){#tabs,#custom .ft,.sw,#opts .lg{gap:6px}#tabs button,#opts .lg button{padding:4px 9px;font-size:16px}#custom .ft button{padding:6px 10px;font-size:14px}#custom .kt{display:none}}
+@media(max-width:760px){#menu[data-scr=home]{background:linear-gradient(#ee4b2bf2 0 70%,#ee4b2b00)}#menu[data-scr=custom]{background:none;place-items:end center}#tag{display:none}#custom{max-height:54vh}}
+#controls .how{margin:0 0 4px;font-size:16px}#ctab td{padding:3px 10px 3px 0;vertical-align:middle;font-size:16px;line-height:1.2}#ctab td:nth-child(2){white-space:nowrap}
+.bk{min-height:36px;min-width:42px;margin:0 4px 0 0;padding:2px 9px;font:700 16px "Barlow Condensed",Arial,sans-serif;background:#fff;border-width:2px;border-bottom-width:4px;border-radius:7px;box-shadow:none}.bk:hover{background:#ffe9b0}.bk.wait{background:var(--yellow)}#ctab td:nth-child(2) .bk{min-width:34px;padding:2px 7px}
+#obst .how{margin:0 0 8px;font-size:17px;max-width:26em}.ob{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 0;border-top:2px solid var(--ink);font-size:20px;font-weight:700}.ob button{margin:0;min-width:84px;min-height:44px;padding:4px 14px;font:700 18px "Barlow Condensed",Arial,sans-serif;box-shadow:none;background:#fff}.ob button[aria-checked=true]{background:var(--teal);color:#fff}
+body:not(.city) #stw,body:not(.city) #st2,body:not(.city) #bts,body.city #gl{display:none}#stw{display:flex;gap:10px;margin-top:6px}#map{position:static!important;inset:auto!important;width:104px;height:214px;border:2px solid var(--ink);border-radius:6px;flex:none}#st1{font-size:17px;font-weight:700;line-height:1.35}#st1 .rk{font:400 17px/1.1 "Bowlby One","Arial Black",sans-serif;margin-bottom:6px}#st2{margin-top:8px;font-size:16px;line-height:1.25}#st2 p{margin:2px 0 0}#bts{font-weight:700;font-size:18px}body.city.tut #goals{display:none}
+#talk{left:50%;bottom:28px;transform:translateX(-50%);width:min(720px,92vw);display:none;pointer-events:auto;z-index:4;padding:14px 18px}#talk strong{font:400 22px "Bowlby One","Arial Black",sans-serif;color:#b8651b}#talk p{margin:6px 0 12px;font-size:22px;line-height:1.3;min-height:2.6em}#talk .tb{display:flex;flex-wrap:wrap;gap:10px}#talk button{font-size:17px;min-height:44px;padding:6px 16px;margin:0}
+#opts .lk{background:#e4dac8!important;color:#6b6472}#opts .lk::before{content:"";display:inline-block;width:11px;height:9px;margin-right:7px;background:#6b6472;border-radius:2px;box-shadow:0 -5px 0 -2px #e4dac8,0 -5px 0 0 #6b6472}#lkt{min-height:24px;margin-top:10px;font-weight:700}
+#menu[data-scr=home] #main #storyb,#menu[data-scr=home] #main #bossb,#menu[data-scr=home] #main #play,#menu[data-scr=home] #main #tutb,#menu[data-scr=home] #main #custb{width:min(300px,100%);font-size:22px;min-height:54px;margin:0 calc(100% - 300px) 12px 0;flex:0 0 auto}#menu[data-scr=home] #main #play,#menu[data-scr=home] #main #bossb{background:var(--paper)}#menu[data-scr=home] #main h1{font-size:clamp(40px,7vw,74px)}
+@media(max-height:700px){#menu[data-scr=home] #main #storyb,#menu[data-scr=home] #main #bossb,#menu[data-scr=home] #main #play,#menu[data-scr=home] #main #tutb,#menu[data-scr=home] #main #custb{min-height:46px;margin-bottom:8px;padding:6px 20px}#map{width:78px;height:160px}}
+body.city #score>div:last-child{display:none}@media(max-width:560px){#stw{flex-direction:column}#st1{font-size:14px}#st2{font-size:14px}#map{width:78px;height:160px}body.city #goals{max-width:150px}#st2 ul{display:none}}@media(max-height:560px){#st2 li.done,#st2 li:not(.done)~li{display:none}#map{width:49px;height:100px}}</style>
+</head>
+<body>
+<div id="power"></div>
+<div id="pick" class="hud"><h2>Time stopped</h2>
+<div class="pk" id="pk_pause"><b></b><p><kbd></kbd> Pause</p><em></em></div>
+<div class="pk" id="pk_slow"><b></b><p><kbd></kbd> Slow</p><em></em></div>
+<div class="pk" id="pk_forward"><b></b><p><kbd></kbd> Fast Forward</p><em></em></div>
+<p id="pkh"></p></div>
+<div class="hud card" id="score"><div id="nm" hidden></div><div class="num" id="sc">0</div><div>Best <span id="best">0</span></div></div>
+<div class="hud card" id="clock"><div class="num" id="ck">2:00</div><div id="bts"></div></div>
+<div class="hud card" id="goals"><strong>Storm drain goals</strong><ul id="gl"></ul><div id="stw"><canvas id="map" width="208" height="428" aria-label="City map"></canvas><div id="st1"></div></div><div id="st2"></div></div>
+<div class="hud card" id="tut"></div>
+<div class="hud card" id="hint"></div>
+<div class="hud card" id="talk" role="dialog" aria-live="polite"></div>
+<div class="hud" id="msg"><div class="num" id="m1"></div><p id="m2"></p></div>
+<div id="flash" aria-hidden="true"></div><div class="hud" id="five"></div>
+<div class="hud" id="warn"></div>
+<div class="hud card" id="chase"><div id="cbar"><i id="cfill"></i><b id="ccat"><svg viewBox="-20 -20 40 40"><path d="M-14-16L-7-9H7L14-16V6A14 12 0 0 1-14 6Z" fill="#8793ad" stroke="#23202b" stroke-width="3" stroke-linejoin="round"/><circle cx="-6" cy="0" r="3.4" fill="#ff2d2d"/><circle cx="6" cy="0" r="3.4" fill="#ff2d2d"/><path d="M-6 9H6" stroke="#23202b" stroke-width="3"/></svg></b><b id="crat"><svg viewBox="-20 -20 40 40"><circle cx="-10" cy="-9" r="7.5" fill="#8b7f86" stroke="#23202b" stroke-width="3"/><circle cx="10" cy="-9" r="7.5" fill="#8b7f86" stroke="#23202b" stroke-width="3"/><path d="M-12-4Q0-14 12-4Q10 8 0 16Q-10 8-12-4Z" fill="#8b7f86" stroke="#23202b" stroke-width="3" stroke-linejoin="round"/><circle cx="0" cy="14" r="3.4" fill="#f39a9d"/><circle cx="-5" cy="0" r="2" fill="#23202b"/><circle cx="5" cy="0" r="2" fill="#23202b"/></svg></b><em></em></div><div id="cgap"></div></div>
+<div class="hud" id="pop"></div>
+<div class="hud card" id="speed"><svg viewBox="0 0 120 66" aria-hidden="true"><g fill="none" stroke-width="13"><path d="M12 60A48 48 0 0 1 108 60" stroke="#0000001f"/><path d="M12 60A48 48 0 0 1 108 60" pathLength="100" stroke="#ff8a1f55" stroke-dasharray="0 63.9 36.1 100"/><path id="spf" d="M12 60A48 48 0 0 1 108 60" pathLength="100" stroke-dasharray="0 200"/></g><g id="spn"><path d="M34 55L3 60L34 65Z" fill="#23202b"/></g></svg><div class="num" id="spd">0</div><div>mph</div></div>
+<div class="hud card" id="cheese"><b id="icCheese"></b><span>Special Cheese</span><div class="bar"><i id="chi"></i></div><span id="chn"></span></div>
+<div class="hud" id="bal"><i id="bi"></i></div>
+<div class="hud" id="jump"><i id="ji"></i></div>
+<div class="hud" id="combo"><div class="num" id="cs"></div><p id="ct"></p></div>
+<div class="hud" id="kit"><div class="card"><strong>Gem tray</strong><div id="tray"><i></i><i></i><i></i><i></i></div></div>
+<div class="card"><strong>Time powers <span id="nAll" style="font-weight:400"></span></strong><div class="pw"><span id="pSlow"><b id="icSlow"></b><kbd id="kSlow">Q</kbd> Slow <em id="nSlow">0</em></span><span id="pPause"><b id="icPause"></b><kbd id="kPause">E</kbd> Pause <em id="nPause">0</em></span><span id="pForward"><b id="icForward"></b><kbd id="kForward">F</kbd> Fast Forward <em id="nForward">0</em></span></div><div id="rush" title="Rush meter"><i id="ri"></i></div></div></div>
+<div id="menu" data-scr="home"><div id="tag" hidden></div><div>
+<section id="main"><h1 id="mt">Skate Rat</h1><p class="lead" id="ml">Grab gems while you trick. Land the combo with three of a color to bank a time power, then use it to skate lines that shouldn't exist.</p>
+<button id="storyb">Story</button><button id="play" disabled>Loading</button><button id="bossb">Boss</button><button id="again" class="alt" hidden>Restart run</button><button id="tutb">Tutorial</button><button id="custb">Customize rat</button><button id="ctlb" class="alt">Controls</button><button id="obsb" class="alt">Obstacles</button><button id="difb" class="alt">Difficulty: Hard</button><button id="camb" class="alt" hidden>Camera: Third person</button><button id="homeb" class="alt" hidden>Main menu</button><button id="rstc" class="alt" hidden>Reset controls</button><button id="skip" class="alt" hidden>Skip lesson</button><button id="leave" class="alt" hidden>Leave tutorial</button><button id="snd" class="alt">Sound on</button></section>
+<section class="card" id="custom" hidden><h2>Customize your rat</h2><div id="tabs" role="group" aria-label="Parts"></div><div id="opts"></div><div class="ft"><button id="cdone">Done</button><button id="crand" class="alt">Surprise me</button><button id="creset" class="alt">Reset</button><button id="cturn" class="alt">Turn</button></div><p class="tip"><span class="kt">Drag the rat to turn it. Your rat is saved as you go.</span><span class="pt">LB and RB switch tabs, the right stick turns the rat, B goes back.</span></p></section>
+<section class="card" id="lessons" hidden><h2>Lessons</h2><div id="lcount"></div><div id="llist"></div></section>
+<section class="card" id="obst" hidden><h2>Obstacles</h2><p class="how">Switch off anything you don't want in the level. Lessons always have them.</p><div id="olist"></div></section><section class="card" id="controls" hidden><h2>Controls</h2><div id="padbar"><span id="padst" role="status"></span><button id="padreset" class="alt">Reset controls</button></div><p class="how">Pick a button or key below, then press the new one.</p><table><thead><tr><th>Controller</th><th>Keyboard</th><th>What it does</th></tr></thead><tbody id="ctab"></tbody></table></section>
+</div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
