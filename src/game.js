@@ -314,7 +314,7 @@ const FURS = [['Gray', '#8b7f86'], ['White', '#f1ebe2'], ['Black', '#46404c'], [
 // each field: [key, label, choices]. A choice is a style name, or [name, color].
 const TABS = [
   ['Name', []],
-  ['Fur', [['fur', 'Color', FURS], ['mark', 'Markings', ['None', 'Light snout', 'Eye patch', 'Rosy cheeks', 'Stripe', 'Freckles', 'Buck teeth', 'Whisker tuft']], ['skin', 'Ears, nose, paws and tail', SKINS]]],
+  ['Fur', [['fur', 'Color', FURS], ['mark', 'Markings: pick as many as you like', ['None', 'Light snout', 'Eye patch', 'Rosy cheeks', 'Stripe', 'Freckles', 'Buck teeth', 'Whisker tuft'], 'many'], ['skin', 'Ears, nose, paws and tail', SKINS]]],
   ['Shirt', [['shirt', 'Style', ['Hoodie', 'T-shirt', 'Jersey', 'Tank top', 'Overalls', 'Varsity jacket', 'Puffer vest', 'No shirt']], ['shirtC', 'Color', COLS], ['print', 'Print', ['No print', 'Stripes', 'Plaid', 'Cheese', 'Bolt', 'Rat skull', 'Star', 'Heart', 'Paw', 'Rewind', 'Dots', 'Camo', 'Pizza', 'Flowers', 'Flames', 'Checkers', 'Name']], ['printC', 'Print and trim color', COLS]]],
   ['Pants', [['legs', 'Style', ['Long pants', 'Shorts', 'Track pants', 'Ripped jeans', 'Kilt']], ['pantsC', 'Pants', COLS], ['shoes', 'Shoe style', ['Sneakers', 'High tops', 'Rain boots', 'Bunny slippers', 'Wheat boots']], ['shoeC', 'Shoes', COLS]]],
   ['Hat', [['hat', 'Style', ['Backwards cap', 'Cap', 'Beanie', 'Bucket hat', 'Helmet', 'Propeller cap', 'Top hat', 'Crown', 'Cheese wedge', 'Cowboy hat', 'Wizard hat', 'Viking helmet', 'Pirate hat', 'Party hat', 'Chef hat', 'Headphones', 'Mohawk', 'Halo', 'Pizza hat', 'Liberty crown', 'Sombrero', 'Space helmet', 'Frog hat', 'Traffic cone', 'Beret', 'Santa hat', 'Flower crown', 'Ninja headband', 'Cat ears', 'Police cap', 'No hat']], ['hatC', 'Color', COLS]]],
@@ -323,11 +323,13 @@ const TABS = [
   ['Board', [['art', 'Graphic', ['Plain', 'Cheese', 'Flames', 'Checkers', 'Bolt', 'Rat skull', 'Sunburst', 'Stars', 'Hearts', 'Paws', 'Time gems', 'Waves', 'Dots', 'Camo', 'Rainbow', 'Galaxy', 'Taxi', 'Subway', 'Pizza', 'Racing stripes', 'Cat eyes', 'Skyline', 'Flowers', 'Name']], ['artC', 'Graphic color', COLS], ['deckC', 'Deck', COLS]]],
   ['Wheels', [['wheelC', 'Wheels', COLS], ['truckC', 'Trucks', [['Steel', '#8d9aa0'], ...COLS]], ['gripC', 'Grip tape', COLS]]],
 ];
-const RAT0 = { name: '', fur: '#8b7f86', mark: 'None', shirt: 'Hoodie', shirtC: '#ffc21a', print: 'No print', printC: '#ee4b2b', pantsC: '#2e6f9e', shoes: 'Sneakers', shoeC: '#fff6e4', hat: 'Backwards cap', hatC: '#ee4b2b', specs: 'No glasses', specsC: '#2b2833', art: 'Cheese', artC: '#ffc21a', deckC: '#ee4b2b', wheelC: '#fff6e4', gripC: '#2b2833', skin: '#f39a9d', legs: 'Long pants', back: 'Nothing', backC: '#ee4b2b', neck: 'Nothing', neckC: '#ee4b2b', glove: 'Bare paws', gloveC: '#fff6e4', truckC: '#8d9aa0', tail: 'Plain', tailC: '#ee4b2b' };
+const RAT0 = { name: '', fur: '#8b7f86', mark: [], shirt: 'Hoodie', shirtC: '#ffc21a', print: 'No print', printC: '#ee4b2b', pantsC: '#2e6f9e', shoes: 'Sneakers', shoeC: '#fff6e4', hat: 'Backwards cap', hatC: '#ee4b2b', specs: 'No glasses', specsC: '#2b2833', art: 'Cheese', artC: '#ffc21a', deckC: '#ee4b2b', wheelC: '#fff6e4', gripC: '#2b2833', skin: '#f39a9d', legs: 'Long pants', back: 'Nothing', backC: '#ee4b2b', neck: 'Nothing', neckC: '#ee4b2b', glove: 'Bare paws', gloveC: '#fff6e4', truckC: '#8d9aa0', tail: 'Plain', tailC: '#ee4b2b' };
 const NAMEMAX = 12, cleanName = v => [...String(v).replace(/[^\p{L}\p{N} .'!-]/gu, '').replace(/ +/g, ' ').trimStart()].slice(0, NAMEMAX).join('');
 const valOf = c => Array.isArray(c) ? c[1] : c;
+// markings are a list, because a rat can have several. Rats saved with a single marking still load.
+const marksOf = v => { const l = Array.isArray(v) ? v : [v]; return TABS[1][1][1][2].slice(1).filter(n => l.includes(n)); };
 let RAT = { ...RAT0 };
-try { const v = JSON.parse(localStorage.getItem('skaterat.rat') || 'null'); if (v) { RAT.name = cleanName(v.name || ''); for (const [, fs] of TABS) for (const [k, , opts] of fs) if (opts.some(c => valOf(c) === v[k])) RAT[k] = v[k]; } } catch {}
+try { const v = JSON.parse(localStorage.getItem('skaterat.rat') || 'null'); if (v) { RAT.name = cleanName(v.name || ''); for (const [, fs] of TABS) for (const [k, , opts, many] of fs) if (many) RAT[k] = marksOf(v[k]); else if (opts.some(c => valOf(c) === v[k])) RAT[k] = v[k]; } } catch {}
 const saveRat = () => { try { localStorage.setItem('skaterat.rat', JSON.stringify(RAT)); } catch {} };
 // obstacles the player can switch off. Lessons always have them, because some lessons are about them.
 const OBST = [['cats', 'Robot cats and cops'], ['traps', 'Rat traps'], ['fan', 'The fan']], obst = { cats: 1, traps: 1, fan: 1 };
@@ -426,7 +428,7 @@ const down = {}, hit = {}, rel = {};
 // Bindings: KEYS is action -> key code, PAD (below) is action -> controller button. Each key or button belongs to one action only.
 // Fixed, and never offered for an action: arrows (move), Esc and P (pause), N (skip lesson), Enter (choose in menus).
 const KEYS0 = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', jump: 'Space', flip: 'KeyJ', grab: 'KeyL', grind: 'KeyI', manual: 'KeyK', shift: 'ShiftLeft', rewind: 'KeyR', power: 'KeyT', slow: 'KeyQ', pause: 'KeyE', forward: 'KeyF' };
-const PAD0 = { jump: 0, grab: 1, flip: 2, grind: 3, power: 4, manual: 6, shift: 7, rewind: 5, start: 9 };
+const PAD0 = { jump: 0, grab: 1, flip: 2, grind: 3, power: 4, manual: 7, shift: 6, rewind: 5, start: 9 };
 const ACTS = { up: 'Skate up', left: 'Skate left', down: 'Skate down', right: 'Skate right', jump: 'Ollie', flip: 'Push and flip', grab: 'Fingerflip and grab (with revert: Varial Fingerflip)', grind: 'Ground revert, grind and jump between rails', manual: 'Manual', shift: 'Revert and upper deck', rewind: 'Rewind', slow: 'Slow', pause: 'Pause time', forward: 'Fast Forward', power: 'Stop time and pick a power', start: 'Pause menu' };
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const canon = c => c === 'ShiftRight' ? 'ShiftLeft' : c, keyOk = c => /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal)|Space|ShiftLeft|Minus|Equal|Bracket(Left|Right)|Semicolon|Quote|Comma|Period|Slash|Backslash|Backquote|IntlBackslash)$/.test(c) && c !== 'KeyP' && c !== 'KeyN';
@@ -437,21 +439,21 @@ let BINDS = {}; try { BINDS = JSON.parse(localStorage.getItem('skaterat.controls
 // keys saved before the power picker existed keep working: the new action takes T, or the first free key
 if (BINDS.keys && typeof BINDS.keys === 'object' && !BINDS.keys.power) BINDS.keys.power = ['T', 'G', 'C', 'V', 'B', 'X', 'Z', 'H', 'Y', 'U', 'M', 'O', 'Q', 'E', 'F', 'R'].map(c => 'Key' + c).find(c => !Object.values(BINDS.keys).includes(c));
 let KEYS = sane(BINDS.keys, KEYS0, c => typeof c === 'string' && keyOk(c)), KL = BINDS.labels && typeof BINDS.labels === 'object' ? BINDS.labels : {};
+// Manual moved from LT to RT, and revert / upper deck from RT to LT. Sets saved before that follow, unless the player had moved either one.
+if (!(BINDS.v >= 2)) { for (const s of [BINDS.std, BINDS.other]) if (s && s.manual === 6 && s.shift === 7) { s.manual = 7; s.shift = 6; } BINDS.v = 2; }
 // controllers with the standard layout and the others keep separate sets, because their button numbers differ
 const PADSET = { std: sane(BINDS.std, PAD0, (v, k) => k === 'start' ? v === 9 : stdOk(v)), other: sane(BINDS.other, PAD0, inOk) };
-const saveBinds = () => { try { localStorage.setItem('skaterat.controls', JSON.stringify({ keys: KEYS, labels: KL, std: PADSET.std, other: PADSET.other })); } catch {} };
+const saveBinds = () => { try { localStorage.setItem('skaterat.controls', JSON.stringify({ v: 2, keys: KEYS, labels: KL, std: PADSET.std, other: PADSET.other })); } catch {} };
 const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const kname = c => c === 'Space' ? 'Space' : c === 'ShiftLeft' ? 'Shift' : typeof KL[c] === 'string' && KL[c] ? KL[c].slice(0, 6) : c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
 let KMAP = {}; const remapKeys = () => { KMAP = { ...ARROWS }; for (const a in KEYS) KMAP[KEYS[a]] = a; }; remapKeys();
 const actOf = c => KMAP[canon(c)];
 let frozen = false, picked = {}; // time stands still while the power button is held
-let stickX = 0, stickY = 0, lookX = 0, flick = {};      // controller stick, right and up positive
+let stickX = 0, stickY = 0, lookX = 0;      // controller stick, right and up positive
 const press = k => {
   if (!down[k]) {
     if (down.power && !frozen && OTHERS.includes(k)) solo = false;
-    hit[k] = S.t;
-    // flick up then down (or down then up) for a manual
-    if (!frozen && (k === 'up' || k === 'down')) { const o = k === 'up' ? 'down' : 'up'; if (!S.p.manual && flick[o] !== undefined && S.t - flick[o] < .3 && S.t >= flick[o]) { hit.manual = S.t; flick = {}; } else flick[k] = S.t; }
+    hit[k] = S.t; // only the manual button starts a manual, never the stick
   }
   down[k] = true;
 }, release = k => { if (down[k]) rel[k] = S.t; down[k] = false; };
@@ -1051,7 +1053,9 @@ function stepAir(dt) {
   if (!down.grab) p.grabLock = 0;
   // grab button above the half pipe: a 360 around the upright axis, timed to finish before the ramp comes back.
   // Right on the edge, going up or coming down, it does a lip trick instead.
-  if (!p.plan && both(p) && (p.vert || rampAhead(p))) { plan(p); if (p.vert && p.air < .07) return startLip(p.vert); } // from an air above the ramp the stall comes on the way down
+  // both buttons for the upside-down stall count only on the way up: rolling at the ramp (a fingerflip hop may have started already),
+  // or just leaving its edge. Never coming down from a trick.
+  if (!p.plan && (p.vert ? p.air < .07 && p.vy > 0 : p.fd > 0 && p.flipKind >= 5 && rampAhead(p)) && both(p)) { plan(p); if (p.vert) return startLip(p.vert); }
   if (p.vert && hit.grab !== undefined && S.t - hit.grab < .12 && !(p.tw > 0)) {
     let left = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - R)))) / g;
     if (p.air < .07 || left < .12) return startLip(p.vert);
@@ -1081,7 +1085,7 @@ function stepAir(dt) {
     // holding revert carries the rat over the edge onto the upper deck; a press right before landing is kept for the revert itself
     const left = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - R)))) / g;
     if (p.air > .04 && left > .25 && (down.shift || took('shift', .3))) { delete hit.shift; p.rail = RAILS.findIndex(r => r.coping === p.vert); p.railCd = .7; p.vx = p.vert * 5; p.vz *= .8; p.vert = 0; p.vy = Math.max(p.vy, 1.5); trick('Deck Transfer', 200); }
-    else { p.vy -= g * dt; p.y += p.vy * dt; p.z = wrap(p.z + p.vz * dt); if (p.y <= R && p.vy < 0) { p.y = R; if (p.plan) return startLip(p.vert); land(); } return; }
+    else { p.vy -= g * dt; p.y += p.vy * dt; p.z = wrap(p.z + p.vz * dt); if (p.y <= R && p.vy < 0) { p.y = R; p.plan = 0; land(); } return; }
   }
   if (S.bs) { const ax = (turn * p.vx < 0 ? 60 : 30) * dt; p.vx += clamp(turn * 9 - p.vx, -ax, ax); if (p.vz < 17) p.vz = Math.min(17, p.vz + 7 * dt); }
   if (!inDrain() && Math.abs(p.x) < W) { // buildings and boxes stop the rat in the air instead of knocking it down
@@ -1099,9 +1103,9 @@ function stepAir(dt) {
 const wantsLip = p => (hit.grab !== undefined && S.t - hit.grab < .45) || (down.grab && !p.grabLock);
 const nextInv = p => { S.invN = ((S.invN ?? -1) + 1) % INV.length; p.lk = NLIP + S.invN; };
 function startLip(g) {
-  const p = S.p, inv = p.plan; delete hit.grab; delete rel.jump; delete hit.flip; p.plan = 0; p.tw = 0; if (inv) delete hit.grind;
+  const p = S.p, inv = p.plan, fell = p.st === 'air' && !(p.vy > 0); delete hit.grab; delete rel.jump; delete hit.flip; p.plan = 0; p.tw = 0; if (inv) delete hit.grind;
   if (inv) nextInv(p); else p.lk = S.lipN = ((S.lipN ?? -1) + 1) % NLIP;
-  Object.assign(p, { st: 'lip', lg: g, lt: 0, l0: turnIn(), x: g * XL, y: R + .12, s: g * SL, vs: 0, vx: 0, vy: 0, vert: 0, spin: 0, flip: 0, grab: 0, manual: 0, charge: 0, pop: 0, link: 0, needRevert: 0, sw: 0, b: 0, bv: (Math.random() - .5) * .4, skid: 0 });
+  Object.assign(p, { st: 'lip', lg: g, lt: 0, fell: fell ? 1 : 0, l0: turnIn(), x: g * XL, y: R + .12, s: g * SL, vs: 0, vx: 0, vy: 0, vert: 0, spin: 0, flip: 0, grab: 0, manual: 0, charge: 0, pop: 0, link: 0, needRevert: 0, sw: 0, b: 0, bv: (Math.random() - .5) * .4, skid: 0 });
   trick(...LIPS[p.lk]); emit('grind', {}); 
 }
 function stepLip(dt) {
@@ -1112,8 +1116,8 @@ function stepLip(dt) {
   // the stick is usually still pointing up the ramp: it only counts for balance once it moves
   if (p.l0 !== null && Math.abs(turnIn() - p.l0) > .35) p.l0 = null;
   if (balance(dt, 'right', 'left', p.l0 === null || Math.abs(p.l0) < .2 ? turnIn() : 0)) { p.vx = -g * 5; p.y = R; return void bail('Slipped off the edge'); }
-  // the second button came a moment late, or there is no rail near enough to jump to: go upside down
-  if (p.lk < NLIP && down.grab && hit.grind !== undefined && S.t - hit.grind < .2 && (p.lt < .3 || !findHop())) { delete hit.grind; nextInv(p); trick(...LIPS[p.lk]); emit('switch'); }
+  // the second button came a moment late, or there is no rail near enough to jump to: go upside down. Not after an air above the ramp.
+  if (p.lk < NLIP && !p.fell && down.grab && hit.grind !== undefined && S.t - hit.grind < .2 && (p.lt < .3 || !findHop())) { delete hit.grind; nextInv(p); trick(...LIPS[p.lk]); emit('switch'); }
   if (p.lt > .12 && startHop()) return;
   const c = S.combo; if (c) c.lip = { ...c.lip, [p.lk]: 1 };
   if (rel.jump !== undefined) { const v = 4 + popV(p.charge); delete rel.jump; p.charge = 0; p.s = g * SL; takeOff(v, true); p.grabLock = down.grab ? 1 : 0; emit('ollie'); return; }
@@ -1274,7 +1278,7 @@ function bossEnd(won) {
   openMenu(won ? 'You got away!' : 'Caught!', won ? `${BOSS} did not fit under the bridge. ${S.score.toLocaleString('en-US')} points in ${mmss(b.time)}${top ? ', your best yet' : ''}.${first ? ' You won the Police cap: find it under Customize rat.' : ''}` : `${BOSS} got you ${feet(BFIN - S.p.z)} feet from the bottom, with ${S.score.toLocaleString('en-US')} points. Save a time power for when he sprints.`, won ? 'Run it again' : 'Try again');
 }
 function beginBoss() {
-  if (inCity()) { warm = null; talk = null; } setMap('boss'); S = fresh(); hist = []; rw = null; for (const o of [hit, rel, down, flick]) for (const k in o) delete o[k];
+  if (inCity()) { warm = null; talk = null; } setMap('boss'); S = fresh(); hist = []; rw = null; for (const o of [hit, rel, down]) for (const k in o) delete o[k];
   Object.assign(S.p, { x: 0, s: 0, z: BSTART, vs: 0, vz: 15 }); view.a = 0; view.free = 0; shown = ['Boss', '', 'Keep skating']; resume(); emit('bossstart');
 }
 /* what the chase puts on the screen */
@@ -1332,7 +1336,7 @@ function step(dt) {
 /* ---------- menus ---------- */
 let sound = true;
 const HOME = 'Free Skate', homeText = () => `${RAT.name ? `Skating as ${RAT.name}. ` : ''}Win New Rat City one turf at a time, trick through the storm drain, or outrun a giant robot cat.`;
-let shown = ['Skate Rat', homeText(), HOME], card = '', tab = 0, turn = 0;
+let shown = ['Skate Rat', homeText(), HOME], card = '', tab = 0, turn = 0, storyUp = false; // storyUp: the story code further down has loaded
 const atHome = () => !tut && shown[2] === HOME;
 function openMenu(title, lead, btn) {
   if (phase === 'rewind') endRewind(); if (talk) nextTalk(true);
@@ -1347,16 +1351,16 @@ function openMenu(title, lead, btn) {
 function showCard(c) {
   endBind(); const home = atHome(); card = c; if (c === 'controls') { drawControls(); padUI(); } $('rstc').hidden = $('camb').hidden = home; $('padreset').hidden = !home; $('lessons').hidden = c !== 'lessons'; $('controls').hidden = c !== 'controls'; $('obst').hidden = c !== 'obst'; $('obsb').hidden = !!tut; $('obsb').textContent = !home && c === 'obst' ? 'Controls' : 'Obstacles'; if (c === 'obst') drawObst(); $('custom').hidden = c !== 'custom'; $('main').hidden = c === 'custom';
   $('menu').dataset.scr = c === 'custom' ? 'custom' : home ? 'home' : 'pause'; $('tutb').textContent = home ? 'Tutorial' : c === 'lessons' ? 'Controls' : tut ? 'All lessons' : 'Tutorial'; $('tutb').className = home ? '' : 'alt';
-  $('storyb').hidden = $('bossb').hidden = $('ctlb').hidden = !home; $('custb').className = home ? '' : 'alt'; $('homeb').hidden = home || !!tut; $('tag').textContent = RAT.name; $('tag').hidden = !RAT.name || !(c === 'custom' || (home && c === ''));
+  $('storyb').hidden = $('bossb').hidden = $('ctlb').hidden = !home; if (storyUp) drawReplay(); $('custb').className = home ? '' : 'alt'; $('homeb').hidden = home || !!tut; $('tag').textContent = RAT.name; $('tag').hidden = !RAT.name || !(c === 'custom' || (home && c === ''));
 }
 function goHome() {
   if (inBoss()) setMap('drain'); else if (inCity()) { setMap('drain'); warm = null; $('goals').firstElementChild.textContent = 'Storm drain goals'; } else if (S.score > best) { best = S.score; store(); }
-  S = fresh(); hist = []; view.a = 0; view.free = 0; for (const o of [hit, rel, down, flick]) for (const k in o) delete o[k];
+  S = fresh(); hist = []; view.a = 0; view.free = 0; for (const o of [hit, rel, down]) for (const k in o) delete o[k];
   openMenu('Skate Rat', homeText(), HOME); emit('place');
 }
 /* the customize screen */
 const RNAMES = ['Gouda', 'Nibbles', 'Cheddar', 'Brie', 'Skidmark', 'Whiskers', 'Ratatat', 'Grindy', 'Squeak', 'Munster', 'Scurry', 'Kickrat', 'Ollie', 'Feta'];
-function setRat(o) { Object.assign(RAT, o); saveRat(); R3?.wear(RAT); $('tag').textContent = RAT.name; $('tag').hidden = !RAT.name; }
+function setRat(o) { Object.assign(RAT, o); RAT.mark = marksOf(RAT.mark); saveRat(); R3?.wear(RAT); $('tag').textContent = RAT.name; $('tag').hidden = !RAT.name; }
 let fit = null;
 function openCustom() {
   audio(); turn = 0; if (!atHome()) { fit = { S, hist, a: view.a, map: MAP }; setMap('drain'); S = fresh(); hist = []; view.a = 0; view.free = 0; emit('place'); }
@@ -1393,11 +1397,11 @@ function drawTab(keep) {
     $('osk').querySelectorAll('button').forEach(b => b.onclick = () => { const c = b.dataset.c, v = [...inp.value]; put(c === 'del' ? v.slice(0, -1).join('') : inp.value + (v.length && v.at(-1) !== ' ' ? c.toLowerCase() : c)); });
     return;
   }
-  box.innerHTML = TABS[tab][1].filter(f => !hide(f[0])).map(([k, label, opts]) => { const cur = opts.find(c => valOf(c) === RAT[k]); return `<div class="fl" id="l_${k}">${label}${Array.isArray(cur) ? `: ${cur[0]}` : ''}</div><div class="${Array.isArray(opts[0]) ? 'sw' : 'lg'}" role="group" aria-labelledby="l_${k}">${opts.map(c => { const v = valOf(c), on = RAT[k] === v; return Array.isArray(c) ? `<button data-k="${k}" data-v="${v}" style="background:${v}" title="${c[0]}" aria-label="${c[0]}" aria-pressed="${on}"></button>` : `<button data-k="${k}" data-v="${v}" aria-pressed="${on}"${lockOf(k, v) ? ` class="lk" data-l="${lockOf(k, v)}" aria-label="${v}, locked. ${lockOf(k, v)}"` : ''}>${v}</button>`; }).join('')}</div>`; }).join('') + '<div id="lkt" role="status"></div>';
-  box.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.l) { $('lkt').textContent = `${b.dataset.v} is locked. ${b.dataset.l}.`; $('lkt').scrollIntoView({ block: 'nearest' }); return; } setRat({ [b.dataset.k]: b.dataset.v }); if (/^(back|tail)/.test(b.dataset.k)) turn = 2.5; else if (b.dataset.k.startsWith('neck')) turn = 0; drawTab(b.dataset); });
+  box.innerHTML = TABS[tab][1].filter(f => !hide(f[0])).map(([k, label, opts, many]) => { const cur = opts.find(c => valOf(c) === RAT[k]); return `<div class="fl" id="l_${k}">${label}${Array.isArray(cur) ? `: ${cur[0]}` : ''}</div><div class="${Array.isArray(opts[0]) ? 'sw' : 'lg'}" role="group" aria-labelledby="l_${k}">${opts.map(c => { const v = valOf(c), on = many ? (v === 'None' ? !RAT[k].length : RAT[k].includes(v)) : RAT[k] === v; return Array.isArray(c) ? `<button data-k="${k}" data-v="${v}" style="background:${v}" title="${c[0]}" aria-label="${c[0]}" aria-pressed="${on}"></button>` : `<button data-k="${k}" data-v="${v}" aria-pressed="${on}"${lockOf(k, v) ? ` class="lk" data-l="${lockOf(k, v)}" aria-label="${v}, locked. ${lockOf(k, v)}"` : ''}>${v}</button>`; }).join('')}</div>`; }).join('') + '<div id="lkt" role="status"></div>';
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.l) { $('lkt').textContent = `${b.dataset.v} is locked. ${b.dataset.l}.`; $('lkt').scrollIntoView({ block: 'nearest' }); return; } { const { k, v } = b.dataset, l = RAT[k]; setRat({ [k]: !Array.isArray(l) ? v : v === 'None' ? [] : l.includes(v) ? l.filter(n => n !== v) : [...l, v] }); } if (/^(back|tail)/.test(b.dataset.k)) turn = 2.5; else if (b.dataset.k.startsWith('neck')) turn = 0; drawTab(b.dataset); });
   if (keep) box.querySelector(`[data-k="${keep.k}"][data-v="${keep.v}"]`)?.focus();
 }
-function surprise() { const o = {}; for (const [, fs] of TABS) for (const [k, , all] of fs) { const opts = all.filter(c => !lockOf(k, valOf(c))); o[k] = valOf(opts[Math.floor(Math.random() * opts.length)]); } setRat(o); drawTab(); }
+function surprise() { const o = {}; for (const [, fs] of TABS) for (const [k, , all, many] of fs) { if (many) { o[k] = all.slice(1).filter(() => Math.random() < .28); continue; } const opts = all.filter(c => !lockOf(k, valOf(c))); o[k] = valOf(opts[Math.floor(Math.random() * opts.length)]); } setRat(o); drawTab(); }
 // the right-hand card shows the controls or the list of lessons
 function lessonList(on) {
   showCard(on ? 'lessons' : atHome() ? '' : 'controls'); if (!on) return;
@@ -1406,7 +1410,7 @@ function lessonList(on) {
   $('llist').innerHTML = h + '</div>'; $('llist').querySelectorAll('button').forEach(b => b.onclick = () => startLesson(+b.dataset.i));
   let first = tut ? tut.i : LESSONS.findIndex(l => !learnt[l.id]); if (first < 0) first = 0; $('llist').querySelector(`[data-i="${first}"]`).focus();
 }
-function begin() { S = fresh(); hist = []; view.a = 0; view.free = 0; for (const o of [hit, rel, down, flick]) for (const k in o) delete o[k]; resume(); emit('start'); }
+function begin() { S = fresh(); hist = []; view.a = 0; view.free = 0; for (const o of [hit, rel, down]) for (const k in o) delete o[k]; resume(); emit('start'); }
 function resume() { endBind(); phase = 'play'; for (const k in down) delete down[k]; delete rel.jump; $('menu').classList.add('in'); document.body.classList.add('playing'); document.activeElement?.blur(); }
 function finish() {
   const isBest = S.score > best; if (isBest) { best = S.score; store(); }
@@ -1452,7 +1456,7 @@ const LESSONS = [
   { id: 'air', ch: 'Half pipe', t: 'Ramp airs', at: RAMP, end: offRamp, d: () => `Ride up the ramp and off the top. Press ${kb('grab')} in the air for a 360, then ${kb('shift')} just as you land for a Revert. A Revert keeps the combo going.`, tasks: [['Fly off the top', () => S.p.st === 'air' && !!S.p.vert], ['360 Air', e => e && e.type === 'trick' && / Air$/.test(e.name)], ['Revert as you land', did('Revert')]] },
   { id: 'over', ch: 'Half pipe', t: 'Over the ramp', at: RAMP, end: offRamp, d: () => `Ride up the ramp and hold ${kb('shift')}. You go over the edge and land on the upper deck. To get back, press ${kb('grab')} beside the edge to drop in.`, tasks: [['Hold on over the edge', did('Deck Transfer')], ['Drop in from the deck', did('Drop In')]] },
   { id: 'lip', ch: 'Half pipe', t: 'Edge tricks', at: { ...RAMP, vs: 13 }, end: offRamp, d: () => `Press and hold ${kb('grab')} just before the top edge to balance on it. Press ${kb('flip')} to switch between the eight edge tricks, and let go to drop back in.`, tasks: [['Do an edge trick', oneOf(LIPS)], ['Switch to another one', twoOf(LIPS)]] },
-  { id: 'invert', ch: 'Half pipe', t: 'Inverted stalls', at: { ...RAMP, vs: 13 }, end: offRamp, d: () => `Press ${kb('grab')} and ${kb('grind')} together as you ride up to stall upside down on the edge. Hold them to stay up, press ${kb('flip')} to change the stall, and let go to drop back in.`, tasks: [['Do an inverted stall', oneOf(INV)], ['Change to another one', twoOf(INV)]] },
+  { id: 'invert', ch: 'Half pipe', t: 'Inverted stalls', at: { ...RAMP, vs: 13 }, end: offRamp, d: () => `Press ${kb('grab')} and ${kb('grind')} together while you ride up the ramp to stall upside down on the edge. It only works on the way up. Hold them to stay up, press ${kb('flip')} to change the stall, and let go to drop back in.`, tasks: [['Do an inverted stall', oneOf(INV)], ['Change to another one', twoOf(INV)]] },
   { id: 'coping', ch: 'Half pipe', t: 'Grind the edge', at: { ...RAMP, vs: 13, vz: 7 }, end: p => Math.abs(dz(p.z, 28)) > 60, d: () => `Ride up the ramp at an angle, pop just off the top and hold ${kb('grind')} to grind along the edge.`, tasks: [['Grind the ramp edge', e => ev('grind')(e) && S.p.st === 'grind' && !!RAILS[S.p.rail].coping]] },
   { id: 'gems', ch: 'Time powers', t: 'Gems', at: { z: 3, x: 0, vz: 10 }, end: p => dz(p.z, 54) > 0 && p.st === 'ground' && !S.combo, set: () => GEMS.forEach((g, i) => { if (i < 5) S.gem[i] = 0; }), d: () => `Grind the rail through the gems. Three of one kind become a time power when you land the combo. Four of a kind give two. You can store ${T.maxCharges}.`, tasks: [['Collect three matching gems', () => POWERS.some(k => S.tray.filter(g => g === k).length > 2)], ['Land to bank the power', ev('charge')]] },
   { id: 'slow', ch: 'Time powers', t: 'Slow', at: { z: 172, x: 0, vz: 13.5 }, end: p => dz(p.z, FAN.z) > 8, set: () => { S.ch.slow = 1; }, d: () => `Hold ${kb('power')} by itself to stop time and see your powers. ${kb('slow')} slows the world for 7 seconds. You float longer and balance more easily. Use it on the box ahead, then ride between the fan blades.`, tasks: [['Use Slow', e => ev('power')(e) && e.power === 'slow'], ['Slip through the fan', did('Fan Slip')]] },
@@ -1471,7 +1475,7 @@ function startLesson(i) {
 function placeRat() {
   const l = LESSONS[tut.i], a = l.at; S = fresh(); hist = []; S.t = .01; S.gem = S.gem.map(() => 1e9); S.chz = S.chz.map(() => 1e9); S.cat.forEach(c => { c.down = 1e9; }); S.trap.forEach(c => { c.t = 1e9; c.how = 'none'; });
   Object.assign(S.p, { z: a.z, x: a.x, s: a.x, vz: a.vz || 0, vs: a.vs || 0 }); view.a = a.a || 0; view.free = 0; l.set?.();
-  for (const o of [hit, rel, flick]) for (const k in o) delete o[k]; tut.again = false; emit('place');
+  for (const o of [hit, rel]) for (const k in o) delete o[k]; tut.again = false; emit('place');
 }
 // called for every event, and once a frame with e = null
 function lessonSees(e, dt = 0) {
@@ -1490,7 +1494,7 @@ function skipLesson() { if (tut) nextLesson(); }
 function leaveTut(all) {
   if (!tut) return;
   const k = tut.keep; if (phase === 'rewind') { rw = null; } tut = null; setMap(k.map); document.body.classList.remove('tut'); S = k.S; hist = k.hist; view.a = k.a; phase = 'menu';
-  for (const o of [hit, rel, down, flick]) for (const q in o) delete o[q];
+  for (const o of [hit, rel, down]) for (const q in o) delete o[q];
   openMenu(k.shown[0], all ? `That's the whole tutorial. ${k.shown[2] === 'Keep skating' ? 'Your run is waiting.' : 'Time to skate for real.'}` : k.shown[1], k.shown[2]); if (all) shown = k.shown; emit('place');
 }
 let tutHtml = '';
@@ -1510,14 +1514,17 @@ const STORY0 = () => ({ met: 0, wiz: 0, warm: {}, own: {}, slices: [], rep: 0, w
 let story = STORY0();
 try { const v = JSON.parse(localStorage.getItem('skaterat.story') || 'null'); if (v && typeof v === 'object') { story.met = v.met ? 1 : 0; story.won = v.won ? 1 : 0; story.wiz = v.wiz ? 1 : 0; story.rep = Math.max(0, +v.rep || 0); for (const t of TURFS) { if (v.warm?.[t.id]) story.warm[t.id] = 1; if (+v.own?.[t.id] > 0) story.own[t.id] = Math.round(+v.own[t.id]); } if (Array.isArray(v.slices)) story.slices = [...new Set(v.slices)].filter(i => Number.isInteger(i) && i >= 0 && i < SLICES.length); } } catch {}
 const saveStory = () => { try { localStorage.setItem('skaterat.story', JSON.stringify(story)); } catch {} };
+// looks earned so far, kept apart so that starting the story over doesn't take them away
+let earned = { slices: 0, wiz: 0, boots: 0 };
+try { const v = JSON.parse(localStorage.getItem('skaterat.earned') || 'null'); if (v) earned = { slices: clamp(Math.floor(+v.slices || 0), 0, SLICES.length), wiz: v.wiz ? 1 : 0, boots: v.boots ? 1 : 0 }; } catch {}
 const owned = () => TURFS.filter(t => story.own[t.id]).length, rankOf = r => RANKS.filter(q => r >= q[0]).at(-1)[1];
 // looks that have to be earned: '' when open, otherwise what opens it
 function lockOf(k, v) {
   const i = UNLOCKS.findIndex(u => u[0] === k && u[1] === v);
-  if (i >= 0) return story.slices.length > i ? '' : `Find ${i + 1} pizza slice${i ? 's' : ''} in the Story`;
-  if (k === 'neck' && v === 'Hourglass') return story.wiz ? '' : `Finish ${WIZ.name}'s lesson in the Story`;
+  if (i >= 0) return Math.max(story.slices.length, earned.slices) > i ? '' : `Find ${i + 1} pizza slice${i ? 's' : ''} in the Story`;
+  if (k === 'neck' && v === 'Hourglass') return story.wiz || earned.wiz ? '' : `Finish ${WIZ.name}'s lesson in the Story`;
   if (k === 'hat' && v === 'Police cap') return bossed.wins ? '' : 'Escape in Boss mode';
-  return k === 'shoes' && v === 'Wheat boots' && owned() < TURFS.length ? 'Own all five turfs in the Story' : '';
+  return k === 'shoes' && v === 'Wheat boots' && !earned.boots && owned() < TURFS.length ? 'Own all five turfs in the Story' : '';
 }
 function addRep(n) { const was = rankOf(story.rep); story.rep = Math.max(0, Math.round(story.rep + n)); saveStory(); const now = rankOf(story.rep); if (n > 0 && now !== was) { say(`Rank up: ${now}`, 'Word gets around.', 2.2); emit('goal', { quiet: 1 }); } }
 const stickTip = () => using === 'pad' ? 'the stick' : 'the arrow keys';
@@ -1617,7 +1624,7 @@ function endBattle() {
 function storySees(e, dt = 0) {
   if (!warm || warm.wait > 0) return; const l = WARM[spotOf(warm.i).id](), wz = warm.i === 'wiz'; if (wz) for (let g = WG0; g < GEMS.length; g++) S.gem[g] = Math.min(S.gem[g], 3);
   l.forEach(([, f], n) => { if (!warm.done[n] && f(e, warm.mem[n], dt)) { warm.done[n] = 1; emit('tick'); } });
-  if (warm.done.every(Boolean)) { warm.wait = 1.2; if (wz) { const first = !story.wiz; story.wiz = 1; addRep(first ? 200 : 0); saveStory(); comic('TIME LORD!', 0, first ? 'Unlocked: Hourglass' : 'Lesson done', 1.1); return; } story.warm[TURFS[warm.i].id] = 1; addRep(50); comic(['NICE!', 'GOT IT!', 'RAT ON!'][warm.i % 3], 0, 'Warm-up done', .95); }
+  if (warm.done.every(Boolean)) { warm.wait = 1.2; if (wz) { const first = !story.wiz; story.wiz = 1; addRep(first ? 200 : 0); saveStory(); comic('TIME LORD!', 0, first && !earned.wiz ? 'Unlocked: Hourglass' : 'Lesson done', 1.1); return; } story.warm[TURFS[warm.i].id] = 1; addRep(50); comic(['NICE!', 'GOT IT!', 'RAT ON!'][warm.i % 3], 0, 'Warm-up done', .95); }
 }
 /* the cat cops: they walk a beat, chase what they see, and give up when they lose sight of it */
 const freshCops = () => COPS.map(k => ({ x: k.p[0], z: k.p[1], y: 0, a: 0, st: 'walk', w: 1, t: 0, cool: 0, down: 0, stuck: 0 }));
@@ -1643,11 +1650,11 @@ function stepCops(dt, w) {
 }
 function stepStory(dt) {
   const p = S.p, alive = p.st !== 'bail', cy = p.y + .8; stepCops(dt, S.pw.pause > 0 ? 0 : S.pw.slow > 0 ? T.slowScale : 1);
-  if (alive) SLICES.forEach((s, i) => { if (story.slices.includes(i) || Math.hypot(p.x - s.x, cy - s.y, p.z - s.z) > 1.7) return; story.slices.push(i); saveStory(); emit('slice', { x: s.x, y: s.y, z: s.z }); const n = story.slices.length; comic('PIZZA!', 0, `Slice ${n} of ${SLICES.length}. Unlocked: ${UNLOCKS[n - 1][2]}`, 1.1); addRep(100); });
+  if (alive) SLICES.forEach((s, i) => { if (story.slices.includes(i) || Math.hypot(p.x - s.x, cy - s.y, p.z - s.z) > 1.7) return; story.slices.push(i); saveStory(); emit('slice', { x: s.x, y: s.y, z: s.z }); const n = story.slices.length; comic('PIZZA!', 0, `Slice ${n} of ${SLICES.length}${n > earned.slices ? `. Unlocked: ${UNLOCKS[n - 1][2]}` : ''}`, 1.1); addRep(100); });
   const at = turfAt(p); if (at !== place) { place = at; if (at >= 0 && !S.bt && !(msgT > .5)) { const t = TURFS[at]; say(t.name, story.own[t.id] ? 'Your turf' : `${WHEAT}'s turf`, 1.8); } }
   if (S.won && p.st === 'ground' && !S.combo && (S.won.t -= dt) <= 0) {
     const t = TURFS[S.won.i], all = owned() === TURFS.length; S.won = null;
-    openTalk(WHEAT, all ? [...WINS[t.id], `That is all five. ${CITY} is yours, ${RAT.name.trim() ? esc(RAT.name.trim()) : 'little rat'}.`, 'Here. A pair of my boots. You earned them. They are in the closet when you customize your rat.'] : WINS[t.id], () => { if (all && !story.won) { story.won = 1; saveStory(); comic('KING RAT!', 0, 'Unlocked: Wheat boots', 1.3); emit('goal', { quiet: 1 }); } }); return;
+    openTalk(WHEAT, all ? [...WINS[t.id], `That is all five. ${CITY} is yours, ${RAT.name.trim() ? esc(RAT.name.trim()) : 'little rat'}.`, 'Here. A pair of my boots. You earned them. They are in the closet when you customize your rat.'] : WINS[t.id], () => { if (all && !story.won) { story.won = 1; saveStory(); comic('KING RAT!', 0, earned.boots ? 'The whole city is yours' : 'Unlocked: Wheat boots', 1.3); emit('goal', { quiet: 1 }); } }); return;
   }
   if (warm?.wait > 0 && (warm.wait -= dt) <= 0) warm.wait = .001;
   if (warm?.wait > 0 && warm.wait < .01 && p.st === 'ground' && !S.combo) { const i = warm.i; warm = null; if (i === 'wiz') { warm = warm0; warm0 = null; openTalk(WIZ.name, WIZ2); } else dare(i); return; }
@@ -1657,13 +1664,28 @@ function stepStory(dt) {
 }
 function tryTalk() { if (S.bt || S.won || S.combo || S.p.st !== 'ground') return false; const face = q => { view.a = Math.atan2(q.at[0] - S.p.x, q.at[1] - S.p.z); view.free = 0; }; if (nearWiz()) { if (!took('grind', .25)) return false; face(WIZ); meetWiz(); return true; } const i = spotNear(); if (i < 0 || !took('grind', .25)) return false; face(TURFS[i]); meet(i); return true; }
 function beginStory() {
-  setMap('city'); warm = warm0 = null; talk = null; place = 0; S = fresh(); hist = []; for (const o of [hit, rel, down, flick]) for (const k in o) delete o[k];
+  setMap('city'); warm = warm0 = null; talk = null; place = 0; S = fresh(); hist = []; for (const o of [hit, rel, down]) for (const k in o) delete o[k];
   Object.assign(S.p, { x: 30, s: 30, z: 45, vs: .4, vz: 7 }); view.a = .1; view.free = 0; $('goals').firstElementChild.textContent = CITY; shown = [CITY, '', 'Keep skating']; resume(); emit('place'); seen.v = seen.v || 0;
   if (!story.met) meet(0); else say(CITY, owned() === TURFS.length ? 'Your city' : `${owned()} of ${TURFS.length} turfs are yours`, 2);
 }
 const drawStoryBtn = () => { $('storyb').textContent = 'Story'; };
 function pauseLead() { return `${owned()} of ${TURFS.length} turfs, ${story.slices.length} of ${SLICES.length} pizza slices. Progress is saved as you go.`; }
-function resetStory() { story = STORY0(); saveStory(); for (const u of [...UNLOCKS, ['shoes', 'Wheat boots']]) if (RAT[u[0]] === u[1]) RAT[u[0]] = RAT0[u[0]]; }
+const storyStarted = () => !!(story.met || story.wiz || story.rep || story.slices.length || owned() || Object.keys(story.warm).length);
+// start over: turfs, reputation, slices and lessons go back to the beginning. Looks that were unlocked stay.
+function replayStory() {
+  earned = { slices: Math.max(earned.slices, story.slices.length), wiz: earned.wiz || story.wiz ? 1 : 0, boots: earned.boots || owned() === TURFS.length || story.won ? 1 : 0 };
+  try { localStorage.setItem('skaterat.earned', JSON.stringify(earned)); } catch {}
+  story = STORY0(); saveStory(); beginStory();
+}
+let sureT = 0; // the button asks once more before it clears anything
+function askReplay(b) {
+  if (b.dataset.sure) { drawReplay(); return replayStory(); }
+  b.dataset.sure = '1'; b.textContent = 'Yes, start over'; $('ml').textContent = `Start the story over? Your ${owned()} of ${TURFS.length} turfs, reputation and pizza slices go back to zero. Looks you unlocked stay yours.`;
+  clearTimeout(sureT); sureT = setTimeout(drawReplay, 9000);
+}
+function drawReplay() { const b = $('replay'); clearTimeout(sureT); if (b.dataset.sure && phase === 'menu') $('ml').textContent = inCity() ? pauseLead() : shown[1]; delete b.dataset.sure; b.textContent = 'Start story over'; b.hidden = !storyStarted() || !!tut || !(atHome() || inCity()); }
+$('replay').onclick = () => { audio(); askReplay($('replay')); }; storyUp = true; drawReplay();
+function resetStory() { earned = { slices: 0, wiz: 0, boots: 0 }; try { localStorage.removeItem('skaterat.earned'); } catch {} story = STORY0(); saveStory(); for (const u of [...UNLOCKS, ['shoes', 'Wheat boots']]) if (RAT[u[0]] === u[1]) RAT[u[0]] = RAT0[u[0]]; }
 /* what the story puts on the screen */
 let mapBase = null, mapKey = ''; const MW = 104, MH = 214, mpx = x => (97 - x) / 194 * MW, mpz = z => (CZ1 - z) / (CZ1 - CZ0) * MH;
 const targetNow = () => warm ? warm.i : S.bt ? S.bt.i : owned() && !story.wiz ? 'wiz' : TURFS.findIndex(t => !story.own[t.id]);
@@ -1862,7 +1884,7 @@ async function boot() {
     if (roll) { const p = S.p, on = phase === 'play' && sound && !still; roll.gain.value = !on ? 0 : p.st === 'grind' ? .1 : p.st === 'ground' ? .04 * Math.min(1, Math.hypot(p.vs, p.vz) / 12) : 0; roll.freq.value = p.st === 'grind' ? 2400 : 420; }
     if (!window.__quiet) { hud(dt); R3.draw(still ? 0 : dt); }
   };
-  window.__game = { get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, view, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
+  window.__game = { get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, view, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
   requestAnimationFrame(frame);
 }
 function react(e) {
@@ -2168,10 +2190,10 @@ function build(THREE) {
   const blossom = (c, x, y, k, colr) => { c.fillStyle = colr; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; c.beginPath(); c.arc(x + Math.sin(a) * k * .62, y - Math.cos(a) * k * .62, k * .5, 0, TAU); c.fill(); } c.fillStyle = lum(colr) > .75 ? '#ffc21a' : '#fff6e4'; c.beginPath(); c.arc(x, y, k * .36, 0, TAU); c.fill(); };
   function wear(q) {
     const nm = (q.name.trim() || 'RAT').toUpperCase(), bare = q.shirt === 'No shirt';
-    fur.color.set(q.fur); snout.color.set(q.mark === 'Light snout' ? shade(q.fur, .55) : q.fur); patchM.color.set(lum(q.fur) < .45 ? shade(q.fur, .6) : shade(q.fur, -.6));
+    fur.color.set(q.fur); snout.color.set(q.mark.includes('Light snout') ? shade(q.fur, .55) : q.fur); patchM.color.set(lum(q.fur) < .45 ? shade(q.fur, .6) : shade(q.fur, -.6));
     hood.color.set(q.shirtC); jean.color.set(q.pantsC); shoeM.color.set(q.shoeC); hatM.color.set(q.hatC); specM.color.set(q.specsC); visM.color.set(q.specsC); pink.color.set(q.skin); truckM.color.set(q.truckC); backM.color.set(q.backC); neckM.color.set(q.neckC); gloveM.color.set(q.gloveC); trimM.color.set(q.printC); paws.forEach(e => { e.material = q.glove === 'Gloves' ? gloveM : pink; e.visible = q.glove !== 'Boxing gloves'; }); kiltM.color.set(q.pantsC); specD.color.set(q.specsC); shellM.color.set(shade(q.backC, -.3)); glint.forEach(e => e.visible = q.glove === 'Gloves'); cuffs.forEach(e => e.visible = q.legs === 'Shorts'); legF.e.material = legB.e.material = q.legs === 'Shorts' || q.legs === 'Kilt' ? fur : jean; deckM.color.set(q.deckC); wheelM.color.set(q.wheelC); gripM.color.set(q.gripC);
     boots.forEach(e => e.visible = q.shoes === 'Wheat boots'); shoesM.forEach(e => e.visible = q.shoes === 'Sneakers');
-    for (const k in pick) for (const n in pick[k]) pick[k][n].visible = q[k] === n;
+    for (const k in pick) for (const n in pick[k]) pick[k][n].visible = Array.isArray(q[k]) ? q[k].includes(n) : q[k] === n;
     collar.visible = q.shirt === 'Hoodie' && (q.neck === 'Nothing' || q.neck === 'Cheese pendant' || q.neck === 'Chain' || q.neck === 'Gold rope' || q.neck === 'Hourglass' || q.neck === 'Medal') && q.back !== 'Cape'; armL.e.material = armR.e.material = q.shirt === 'Hoodie' ? hood : ['Jersey', 'Varsity jacket', 'Puffer vest'].includes(q.shirt) ? trimM : fur; sleeves.forEach(e => e.visible = q.shirt === 'T-shirt' || q.shirt === 'Overalls');
     { const { c, w, h } = shirtT; c.fillStyle = bare ? q.fur : q.shirtC; c.fillRect(0, 0, w, h); const x = w / 4; // the chest is a quarter of the way round, the back three quarters
       if (bare) { c.fillStyle = shade(q.fur, .5); c.beginPath(); c.ellipse(x, h * .56, 120, 170, 0, 0, TAU); c.fill(); }
