@@ -363,5 +363,6 @@
   }
   // stand where the viewer sees this rat: the drain is a loop, so it may be one lap away
   function at(p, z) { const o = nearZ(p.z, z) - p.z; rat.position.z = baseZ + o; for (const e of [...fiveR, ...fiveS]) if (e.visible) e.position.z += o - tz; tz = o; }
-  return { rat, wear, pose, at, five, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin }; } };
+  const show = v => { rat.visible = v; if (!v) for (const e of [...fiveR, ...fiveS]) e.visible = false; };
+  return { rat, wear, pose, at, five, show, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin }; } };
   }
