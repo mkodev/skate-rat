@@ -464,7 +464,7 @@ const kname = c => c === 'Space' ? 'Space' : c === 'ShiftLeft' ? 'Shift' : typeo
 let KMAP = {}; const remapKeys = () => { KMAP = { ...ARROWS }; for (const a in KEYS) KMAP[KEYS[a]] = a; }; remapKeys();
 const actOf = c => KMAP[canon(c)];
 let frozen = false, picked = {}; // time stands still while the power button is held
-let stickX = 0, stickY = 0, lookX = 0;      // controller stick, right and up positive
+let stickX = 0, stickY = 0, lookX = 0, lookY = 0, look3 = 0;      // controller stick, right and up positive
 const press = k => {
   if (k === 'jump' && down.power) k = 'rec'; // with the power button held, jump starts and stops a recording
   if (!down[k]) {
@@ -475,7 +475,7 @@ const press = k => {
 }, release = k => { if (k === 'jump' && down.rec) k = 'rec'; if (down[k]) rel[k] = S.t; down[k] = false; };
 addEventListener('keydown', e => {
   if (bind) { e.preventDefault(); if (e.code === 'Escape') endBind('Nothing changed.'); else if (bind.d === 'keys' && !e.repeat) bindKey(e); return; }
-  if (film) return filmKey(e, true);
+  if (film) return filmKey(e, true); if (!bind && camKey(e, true)) return;
   if (duo && phase !== 'menu') return keyDuo(e);
   if (card === 'two' && phase === 'menu' && e.code === 'Space' && !e.repeat && takeSeat('keys')) return void e.preventDefault();
   const typing = e.target?.tagName === 'INPUT'; const k = typing ? null : actOf(e.code); if (k || typing) device('keys');
@@ -488,8 +488,8 @@ addEventListener('keydown', e => {
   if (phase === 'talk') { if (e.code === 'Enter' || e.code === 'Escape' || k === 'jump' || k === 'flip' || k === 'grind') { e.preventDefault(); if (!e.repeat) nextTalk(e.code === 'Escape'); } return; }
   if (phase === 'play' || phase === 'rewind') { if (k) { e.preventDefault(); if (!e.repeat) press(k); } if (e.code === 'KeyN' && tut && !e.repeat) skipLesson(); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) openMenu('Paused', 'Take a breath. Your run is waiting.', 'Keep skating'); }
 });
-addEventListener('keyup', e => { if (film) return filmKey(e, false); const k = actOf(e.code), i = duo ? duo.dev.indexOf('keys') : -1; if (k) { if (i >= 0) as(i, () => release(k)); else if (!duo) release(k); } });
-addEventListener('blur', () => { if (duo) { if (phase !== 'menu' && duo.dev.includes('keys')) openMenu('Paused', 'Take a breath, both of you.', 'Keep skating'); return; } for (const k in down) down[k] = false; if (phase === 'play' && using === 'keys') openMenu('Paused', 'Take a breath. Your run is waiting.', 'Keep skating'); });
+addEventListener('keyup', e => { if (film) return filmKey(e, false); camKey(e, false); const k = actOf(e.code), i = duo ? duo.dev.indexOf('keys') : -1; if (k) { if (i >= 0) as(i, () => release(k)); else if (!duo) release(k); } });
+addEventListener('blur', () => { camHeld.Minus = camHeld.Equal = 0; if (duo) { if (phase !== 'menu' && duo.dev.includes('keys')) openMenu('Paused', 'Take a breath, both of you.', 'Keep skating'); return; } for (const k in down) down[k] = false; if (phase === 'play' && using === 'keys') openMenu('Paused', 'Take a breath. Your run is waiting.', 'Keep skating'); });
 const took = (k, buf = .14) => { if (hit[k] !== undefined && S.t - hit[k] <= buf) { delete hit[k]; return true; } return false; };
 // analog when the stick is in use, digital otherwise: + is left / + is up
 const flipIn = () => S.bs ? -1 : 1, turnIn = () => (stickX ? -stickX : (down.left ? 1 : 0) - (down.right ? 1 : 0)) * flipIn();
@@ -519,7 +519,7 @@ function moveFocus(x, y) {
 function pollPad() {
   if (bind && performance.now() > bind.till) endBind('Nothing changed.');
   if (duo && phase !== 'menu') return pollDuo();
-  const all = pads(); if (card === 'two') checkSeats(all); if (!all.length) { if (film) film.pad = null; if (padObj) { padObj = null; if (bind?.d === 'pad') endBind(); stickX = stickY = lookX = 0; for (const k in padWas) if (padWas[k]) release(k); padWas = {}; padUI(); if (phase === 'play' && using === 'pad') openMenu('Paused', 'Your controller disconnected.', 'Keep skating'); } return; }
+  const all = pads(); if (card === 'two') checkSeats(all); if (!all.length) { if (film) film.pad = null; if (padObj) { padObj = null; if (bind?.d === 'pad') endBind(); stickX = stickY = lookX = lookY = look3 = 0; for (const k in padWas) if (padWas[k]) release(k); padWas = {}; padUI(); if (phase === 'play' && using === 'pad') openMenu('Paused', 'Your controller disconnected.', 'Keep skating'); } return; }
   // the pad touched last wins, so a ghost device in slot 0 can't block the real one
   const live = all.find(g => g.buttons.some(b => b.pressed) || Math.abs(g.axes[0]) > .5 || Math.abs(g.axes[1]) > .5);
   const g = all.find(q => q.index === (live || padObj || all[0]).index) || all[0];
@@ -534,7 +534,7 @@ function readPad(g) {
   const now = {}; let x = g.axes[0] || 0, y = g.axes[1] || 0;
   if (g.mapping === 'standard') { const b = i => g.buttons[i]?.pressed ? 1 : 0; x = b(15) - b(14) || x; y = b(13) - b(12) || y; }
   else if (g.axes.length > 9 && Math.abs(g.axes[9]) <= 1.01) { const h = Math.round((g.axes[9] + 1) * 3.5); x = [0, 1, 1, 1, 0, -1, -1, -1][h] || x; y = [-1, -1, 0, 1, 1, 1, 0, -1][h] || y; }
-  stickX = dead(x); stickY = -dead(y); lookX = g.mapping === 'standard' ? dead(g.axes[2] || 0) : 0;
+  stickX = dead(x); stickY = -dead(y); { const std = g.mapping === 'standard'; lookX = std ? dead(g.axes[2] || 0) : 0; lookY = std ? -dead(g.axes[3] || 0) : 0; const c = std && !!g.buttons[11]?.pressed && !Object.values(PAD).includes(11); if (c && !look3) look3 = 1; else if (!c && look3) { if (look3 === 1 && phase === 'play') camHome(); look3 = 0; } }
   now.left = stickX < -.5; now.right = stickX > .5; now.up = stickY > .55; now.down = stickY < -.55;
   const mod = readIn(g, PAD.power), st = {}; for (const a of ['jump', 'flip', 'grab', 'grind', 'manual', 'shift', 'rewind', 'start']) st[a] = readIn(g, PAD[a]);
   for (const a of ['flip', 'grind', 'grab', 'jump']) padOwn[a] = !st[a] ? 0 : padOwn[a] || (mod ? 2 : 1);
@@ -578,7 +578,7 @@ function padUI() {
 const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual. Hold it and press ground revert: a Pop Shove-it'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
 function drawControls() {
   const f = document.activeElement?.dataset, cell = (d, a) => `<button class="bk${bind && bind.d === d && bind.a === a ? ' wait' : ''}" data-d="${d}" data-a="${a}" aria-label="${act(a)}, ${d === 'pad' ? 'controller' : 'keyboard'}: ${esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}. Change">${bind && bind.d === d && bind.a === a ? '...' : esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}</button>`;
-  $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>${p?.[0] === 'power' ? `<tr><td><kbd>${esc(btn('power'))}</kbd> + <kbd>${esc(btn('jump'))}</kbd></td><td><kbd>${esc(kname(KEYS.power))}</kbd> + <kbd>${esc(kname(KEYS.jump))}</kbd></td><td>Start and stop a recording. Anything you rewind is left out of it. Watch it and make clips under Recordings</td></tr>` : ''}`).join('');
+  $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>${p?.[0] === 'power' ? `<tr><td><kbd>${esc(btn('power'))}</kbd> + <kbd>${esc(btn('jump'))}</kbd></td><td><kbd>${esc(kname(KEYS.power))}</kbd> + <kbd>${esc(kname(KEYS.jump))}</kbd></td><td>Start and stop a recording. Anything you rewind is left out of it. Watch it and make clips under Recordings</td></tr>` : ''}`).join('') + `<tr><td><kbd>Right stick</kbd></td><td><kbd>-</kbd> <kbd>=</kbd></td><td>Camera: left and right turn it, up and down zoom. Press the stick in and move it to tilt, click it to reset. Mouse: wheel zooms, drag turns and tilts. The 0 key resets</td></tr>`;
   $('ctab').querySelectorAll('button').forEach(b => b.onclick = () => startBind(b.dataset.d, b.dataset.a));
   if (f?.a) $('ctab').querySelector(`[data-d="${f.d}"][data-a="${f.a}"]`)?.focus();
 }
@@ -598,7 +598,7 @@ function setBind(val, name) {
 }
 function bindKey(e) {
   const c = canon(e.code), lab = e.key && e.key.length === 1 && e.key !== ' ' ? e.key.toUpperCase() : '';
-  if (!keyOk(c)) { $('padst').textContent = `${c === 'KeyP' ? 'P always pauses' : c === 'KeyN' ? 'N always skips a lesson' : c === 'Enter' ? 'Enter always picks things in menus' : ARROWS[c] ? 'The arrow keys always skate' : "That key can't be used"}. Try another key for ${act(bind.a)}.`; bind.till = performance.now() + 10000; return; }
+  if (!keyOk(c) || ['Minus', 'Equal', 'Digit0'].includes(c)) { $('padst').textContent = `${c === 'KeyP' ? 'P always pauses' : c === 'KeyN' ? 'N always skips a lesson' : c === 'Enter' ? 'Enter always picks things in menus' : ['Minus', 'Equal', 'Digit0'].includes(c) ? 'That key moves the camera' : ARROWS[c] ? 'The arrow keys always skate' : "That key can't be used"}. Try another key for ${act(bind.a)}.`; bind.till = performance.now() + 10000; return; }
   if (lab) KL[c] = lab; setBind(c, kname(c));
 }
 function bindStep(g) {
@@ -772,9 +772,32 @@ const jumpV = c => lerp(S.bs ? 7.4 : T.jumpMin, T.jumpMax, clamp(c / T.chargeTim
 const ffK = () => S.pw.forward > 0 ? T.ffSpeed : 1;
 // where the stick points on the ground, relative to the camera
 function moveIn() { const l = turnIn(), u = pitchIn(), m = Math.min(1, Math.hypot(l, u)); return { m, l, u, a: view.a + Math.atan2(l, u) }; }
+/* the player's own camera: view.z is how far it is moved in or out (as a logarithm, one for each camera), view.t tilts it up or down.
+   Right stick up and down zooms, pressed in it tilts, a click puts it back. Mouse wheel and drag, or - and =, do the same. */
+const ZIN = Math.log(.4), ZIN2 = Math.log(.62), ZOUT = Math.log(2.4), camHeld = {}; let camDirty = false;
+const zoomBy = d => { view.z[camV] = clamp(view.z[camV] + d, camV ? ZIN2 : ZIN, ZOUT); camDirty = true; }, tiltBy = d => { view.t = clamp(view.t + d, -.4, 1.05); camDirty = true; };
+function camHome() { view.z[camV] = 0; view.t = 0; view.free = 0; camDirty = true; }
+function camLook(dt) {
+  const y = Math.abs(lookY) > .25 && Math.abs(lookY) > Math.abs(lookX) * .9 ? lookY : 0, k = using === 'keys' || !duo ? (camHeld.Equal ? 1 : 0) - (camHeld.Minus ? 1 : 0) : 0;
+  if (y && look3) { look3 = 2; tiltBy(y * 1.3 * dt); } else if (y || k) zoomBy(-(y || k) * 1.5 * dt);
+  else if (camDirty && !duo) { camDirty = false; seen.cam = 1; try { localStorage.setItem('skaterat.zoom', JSON.stringify([...view.z, view.t])); } catch {} }
+}
+const savedZoom = () => { try { const v = JSON.parse(localStorage.getItem('skaterat.zoom')); if (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite)) return { z: [clamp(v[0], ZIN, ZOUT), clamp(v[1], ZIN2, ZOUT)], t: clamp(v[2], -.4, 1.05) }; } catch {} return { z: [0, 0], t: 0 }; };
+// returns true when the key was a camera key; keys the player gave to an action stay with that action
+function camKey(e, on) {
+  if (!['Minus', 'Equal', 'Digit0'].includes(e.code) || actOf(e.code) || e.ctrlKey || e.metaKey) return false; if (!on) { camHeld[e.code] = 0; return false; }
+  if (phase !== 'play' || (duo && !duo.dev.includes('keys'))) return false; e.preventDefault(); if (e.code === 'Digit0') { if (!e.repeat) duo ? as(duo.dev.indexOf('keys'), camHome) : camHome(); } else camHeld[e.code] = 1; return true;
+}
+{ let drag = null; const mine2 = (x, f) => duo ? as(x > innerWidth / 2 ? 1 : 0, f) : f(), can = () => phase === 'play' && !film;
+  addEventListener('wheel', e => { if (!can() || e.ctrlKey) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 33 : 1), -150, 150); mine2(e.clientX, () => zoomBy(d * .0016)); }, { passive: false });
+  addEventListener('pointerdown', e => { if (can() && !e.target.closest?.('button,input,a')) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.clientX }; });
+  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!can()) { drag = null; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; mine2(drag.at, () => { if (!S.bs) view.a += dx * .006; view.free = 2.2; if (dy) tiltBy(dy * .005); }); });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; }); }
+function camTip(dt) { if (seen.cam || duo || tut || phase !== 'play' || S.combo || S.bs || S.t < 14 || S.p.st !== 'ground') return ''; if ((seen.camT = (seen.camT || 0) + dt) > 5) seen.cam = 1; return using === 'pad' ? 'Right stick up or down zooms the camera' : 'Mouse wheel zooms the camera, drag to look around'; }
+Object.assign(view, savedZoom());
 function stepView(dt) {
   const p = S.p, f = surf(p.s); view.free = Math.max(0, view.free - dt); if (S.bs) { view.a = view.free = 0; return; }
-  if (lookX) { view.a -= lookX * 2.8 * dt; view.free = 1.2; return; }
+  if (lookX && !(Math.abs(lookY) > Math.abs(lookX) * 1.6)) { view.a -= lookX * 2.8 * dt; view.free = 1.6; return; }
   if (view.free > 0 || p.st === 'bail' || p.vert) return;
   const t = p.tan || [0, 0, 1], vx = p.st === 'ground' ? p.vs * Math.cos(f.th) : p.st === 'grind' ? t[0] * p.rv : p.vx, vz = p.st === 'grind' ? t[2] * p.rv : p.vz, sp = Math.hypot(vx, vz);
   // skating towards the camera leaves it where it is, so holding the stick back keeps going that way
@@ -1970,7 +1993,7 @@ function hud(dt) {
     else if (!seen.lip && !S.combo && p.st === 'ground' && zone(p.s) === 'ramp') h = `Press ${key('grab')} at the top edge to do a lip trick, and hold it to stay there`;
     else if (p.vert && !seen.v) h = `Press ${key('grab')} in the air for a 360, and press ${key('shift')} as you land to revert`;
   }
-  if (!h) h = recTip(dt); $('hint').textContent = rt(h); $('hint').style.display = h && !(msgT > 0 && innerHeight < 640) ? 'block' : 'none'; $('hint').style.top = S.big > 0 && !S.bs ? '146px' : '';
+  if (!h) h = recTip(dt) || camTip(dt); $('hint').textContent = rt(h); $('hint').style.display = h && !(msgT > 0 && innerHeight < 640) ? 'block' : 'none'; $('hint').style.top = S.big > 0 && !S.bs ? '146px' : '';
 }
 
 /* ---------- picture ---------- */
@@ -2375,7 +2398,7 @@ function build(THREE) {
       for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, k = (1 + Math.cos(a)) / 2; P(new THREE.SphereGeometry(.055, 8, 6), gd, Math.sin(a) * .42, 1.12 - k * .42, Math.cos(a) * .46 + k * .22, null, null, top); } P(cyl(.17, .17, .06, 20), gd, 0, .62, .72, [Math.PI / 2, 0, 0], null, top);
       const hd = new THREE.Group(); hd.position.y = 1.42; top.add(hd); const H1 = (...a) => { const o = a.slice(0, 7); while (o.length < 7) o.push(null); return P(...o, hd); }; H1(new THREE.SphereGeometry(.42, 18, 14), f, 0, .1, 0); H1(new THREE.ConeGeometry(.3, .7, 14), f, 0, .02, .5, [Math.PI / 2, 0, 0]); H1(new THREE.SphereGeometry(.11, 10, 8), pk, 0, .02, .86); for (const s of [-1, 1]) { H1(cyl(.32, .32, .07, 18), f, s * .42, .42, -.05, [Math.PI / 2, 0, 0]); H1(cyl(.21, .21, .04, 18), pk, s * .42, .42, 0, [Math.PI / 2, 0, 0]); H1(new THREE.SphereGeometry(.1, 10, 8), white, s * .19, .2, .35); H1(new THREE.SphereGeometry(.055, 8, 6), blk, s * .19, .19, .44); H1(box(.22, .05, .05), blk, s * .19, .31, .4, [0, 0, s * -.25]); } H1(new THREE.TorusGeometry(.39, .09, 8, 24), red, 0, .33, -.03, [Math.PI / 2, 0, 0]); H1(new THREE.SphereGeometry(.41, 18, 10, 0, TAU, 0, Math.PI / 2), red, 0, .33, -.03, null, [1, .95, 1]); H1(box(.05, .05, .02), gd, .08, -.12, .7);
       const arms = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(s * .62, .95, 0); top.add(a); P(new THREE.CapsuleGeometry(.2, .45, 4, 10), jk, 0, -.3, 0, null, null, a); P(new THREE.SphereGeometry(.17, 10, 8), pk, 0, -.72, 0, null, null, a); a.rotation.set(-.75, 0, s * -.55); return a; }); const tl = new THREE.Group(); tl.position.set(0, 1.05, -.4); g.add(tl); for (let i = 0; i < 6; i++) P(new THREE.CapsuleGeometry(.07 - i * .007, .2, 3, 6), pk, Math.sin(i * .7) * .12, -i * .11, -.1 - i * .19, [1.1, 0, 0], null, tl);
-      g.scale.setScalar(1.12); cityG.add(g); wheat = { g, top, hd, arms }; }
+      g.scale.setScalar(1.12); cityG.add(g); wheat = { g, top, hd, arms, lids: makeLids(hd, f, [[-.19, .2, .35], [.19, .2, .35]], .1, 1.52) }; }
     marker = new THREE.Group(); { const c = mk(marker, new THREE.ConeGeometry(.55, 1, 4), fanM, 0, 0, 0, [Math.PI, 0, 0]); c.castShadow = false; mk(marker, new THREE.ConeGeometry(.72, 1.3, 4), new THREE.MeshBasicMaterial({ color: '#23202b', side: THREE.BackSide }), 0, .02, 0, [Math.PI, 0, 0]).castShadow = false; } cityG.add(marker);
     // Gouda the Timewise: an old white-whiskered rat in a starry robe, with three gems circling his staff
     { const g = new THREE.Group(), f = mat('#b9b2a6'), pk = mat('#e9a0a0'), rb = mat('#4b3aa8'), rd = mat('#36297f'), gd = mat('#f2c230'), wh = mat('#fbf7ee'), wd = mat('#7a4a2b'), P = (geo, m, x, y, z, r, s, to = g) => mk(to, geo, m, x, y, z, r, s), star = (x, y, z, ry, k, to = g, rx = 0) => P(flat(starPts(k), .03), gd, x, y, z, [rx, ry, 0], null, to);
@@ -2386,7 +2409,7 @@ function build(THREE) {
       H1(new THREE.ConeGeometry(.27, 1, 14), wh, 0, -.55, .36, [Math.PI - .12, 0, 0]); H1(cyl(.68, .72, .05, 28), rb, 0, .37, -.03); H1(cyl(.22, .42, .55, 20), rb, 0, .66, -.04); H1(new THREE.ConeGeometry(.225, .62, 18), rb, 0, 1.17, -.14, [-.4, 0, 0]); H1(cyl(.4, .43, .1, 20), gd, 0, .45, -.03); star(.03, .72, .3, 0, .1, hd, -.3); star(-.3, .64, -.04, -1.5, .09, hd); star(.29, .76, -.06, 1.5, .08, hd); star(0, .66, -.38, Math.PI, .11, hd);
       const staff = new THREE.Group(); staff.position.set(.86, 0, .38); g.add(staff); P(cyl(.05, .065, 2.5, 10), wd, 0, 1.25, 0, null, null, staff); for (const s of [0, Math.PI]) P(new THREE.ConeGeometry(.2, .3, 16), mat('#9fdcf0'), 0, s ? 2.66 : 2.94, 0, [s ? 0 : Math.PI, 0, 0], null, staff); for (const y of [2.5, 3.1]) P(cyl(.25, .25, .06, 18), gd, 0, y, 0, null, null, staff); for (const a of [0, 2.1, 4.2]) P(cyl(.02, .02, .6, 6), gd, Math.sin(a) * .22, 2.8, Math.cos(a) * .22, null, null, staff);
       P(new THREE.CapsuleGeometry(.17, .5, 4, 10), rb, .56, 1.32, .16, [-.5, 0, .95]); P(new THREE.SphereGeometry(.14, 10, 8), pk, .84, 1.24, .36); const arm = new THREE.Group(); arm.position.set(-.38, 1.5, .05); g.add(arm); P(new THREE.CapsuleGeometry(.17, .45, 4, 10), rb, 0, -.26, 0, null, null, arm); P(new THREE.SphereGeometry(.14, 10, 8), pk, 0, -.62, 0, null, null, arm);
-      const orb = POWERS.map(k => { const m = makeGem(k); m.scale.setScalar(.42); m.traverse(e => e.castShadow = false); g.add(m); return m; }); const mk2 = marker.clone(); cityG.add(mk2); g.position.set(WIZ.at[0], 0, WIZ.at[1]); cityG.add(g); wizard = { g, hd, arm, orb, mark: mk2 }; }
+      const orb = POWERS.map(k => { const m = makeGem(k); m.scale.setScalar(.42); m.traverse(e => e.castShadow = false); g.add(m); return m; }); const mk2 = marker.clone(); cityG.add(mk2); g.position.set(WIZ.at[0], 0, WIZ.at[1]); cityG.add(g); wizard = { g, hd, arm, orb, mark: mk2, lids: makeLids(hd, f, [[-.18, .16, .33], [.18, .16, .33]], .095, 1.5) }; }
     // pizza slices
     sliceM = SLICES.map(s => { const g = new THREE.Group(); sliceOn(g, 1.15); const rim = mk(g, new THREE.ExtrudeGeometry(new THREE.Shape([[-.95, .95], [.95, .95], [0, -1.1]].map(v => new THREE.Vector2(...v))), { depth: .34, bevelEnabled: false }), haloMat, 0, 0, -.17); rim.castShadow = false; g.position.set(s.x, s.y, s.z); cityG.add(g); return g; });
     copM = COPS.map((c, i) => { const o = catOf({ z: c.p[1] }, i, 1); return o; });
@@ -2513,7 +2536,7 @@ function build(THREE) {
     const yn = a?.k === 'yarn' && a.t >= .55; q.yarn.visible = q.thread.visible = yn; if (yn) { const h = Math.abs(Math.sin(a.t * 5)) * .9; q.yarn.position.set(a.x, 1.35 + h, a.z); q.yb.rotation.x = a.z * .75; const l = a.z - b.z - 4; q.thread.position.set((a.x + b.x) / 2, .08, b.z + 4 + l / 2); q.thread.scale.y = Math.max(.1, l); q.thread.rotation.z = Math.atan2(a.x - b.x, -l) + Math.PI; }
   }
   function bossCam(dt, fx, fy, fz, k1) {
-    const b = S.bs, x = clamp(fx, -9.4, 9.4), up = fy, near = b.won ? 0 : clamp(1 - (bossGap() - 9) / 21, 0, 1), far = b.won ? 18 : 11.4 + near * 2.6 + (calm ? 0 : k1 * 1.4); bD = lerp(bD, far, 1 - Math.exp(-dt * 2.5));
+    const b = S.bs, x = clamp(fx, -9.4, 9.4), up = fy, near = b.won ? 0 : clamp(1 - (bossGap() - 9) / 21, 0, 1), far = b.won ? 18 : (11.4 + near * 2.6 + (calm ? 0 : k1 * 1.4)) * clamp(Math.exp(view.z[camV]), .7, 1.5); bD = lerp(bD, far, 1 - Math.exp(-dt * 2.5));
     camP.x = lerp(camP.x, x * .7, 1 - Math.exp(-dt * 8)); camP.y = lerp(camP.y, up * .55 + 5.1 - near * 1.2, 1 - Math.exp(-dt * 7)); camP.z = fz + bD; look.x = lerp(look.x, x * .86, 1 - Math.exp(-dt * 9)); look.y = lerp(look.y, up * .7 + 3.3 + near * 1.9 + (b.won ? 1.2 : 0), 1 - Math.exp(-dt * 5)); look.z = fz - 3;
   }
   function bossFx(e) {
@@ -2555,8 +2578,8 @@ function build(THREE) {
     const p = S.p, k = JSON.stringify(story.own) + RATS[who].name; if (k !== ownKey) { ownKey = k; cityOwn(); }
     if (duo || film?.take.two) { for (const o of [wheat.g, marker, wizard.g, wizard.mark, ...sliceM]) o.visible = false; } else { wizard.g.visible = true;
     const i = film ? S.wh ?? -1 : wheatNow(), show = i >= 0; wheat.g.visible = show && !(S.bt && story.own[TURFS[i].id]); marker.visible = wheat.g.visible && !S.bt && !talk && !film;
-    if (show) { const [x, z, a] = TURFS[i].at; wheat.g.position.set(x, 0, z); const d = Math.hypot(p.x - x, p.z - z), want = d < 26 ? Math.atan2(p.x - x, p.z - z) : a; wheat.g.rotation.y += angDiff(want, wheat.g.rotation.y) * (1 - Math.exp(-dt * 5)); const b = Math.sin(vis * (talk ? 7 : 3)); wheat.top.position.y = 1.25 + b * .025; wheat.hd.rotation.set(talk ? Math.sin(vis * 8) * .09 : 0, 0, b * .05); wheat.arms[1].rotation.x = -.75 - (talk ? .5 + Math.sin(vis * 5) * .35 : 0); marker.position.set(x, 4.7 + Math.sin(vis * 4) * .2, z); marker.rotation.y = vis * 2; }
-    { const q = wizard, [x, z, a] = WIZ.at, d = Math.hypot(p.x - x, p.z - z), me = talk?.who === WIZ.name; q.g.rotation.y += angDiff(d < 22 ? Math.atan2(p.x - x, p.z - z) : a, q.g.rotation.y) * (1 - Math.exp(-dt * 5)); q.g.position.y = .02 + Math.max(0, Math.sin(vis * 1.6)) * .06; q.hd.rotation.set(me ? Math.sin(vis * 7) * .08 : 0, 0, Math.sin(vis * 1.6) * .05); q.arm.rotation.set(me ? -1.5 + Math.sin(vis * 5) * .4 : -.45, 0, -.35);
+    if (show) { const [x, z, a] = TURFS[i].at; wheat.g.position.set(x, 0, z); const d = Math.hypot(p.x - x, p.z - z), want = d < 26 ? Math.atan2(p.x - x, p.z - z) : a; wheat.g.rotation.y += angDiff(want, wheat.g.rotation.y) * (1 - Math.exp(-dt * 5)); const b = Math.sin(vis * (talk ? 7 : 3)); wheat.top.position.y = 1.25 + b * .025; wheat.hd.rotation.set(talk ? Math.sin(vis * 8) * .09 : 0, talk ? 0 : glance(vis), b * .05); wheat.lids.live(dt); wheat.arms[0].rotation.x = -.75 - (talk ? 0 : Math.max(0, glance(vis + 5)) * 1.3); wheat.arms[1].rotation.x = -.75 - (talk ? .5 + Math.sin(vis * 5) * .35 : 0); marker.position.set(x, 4.7 + Math.sin(vis * 4) * .2, z); marker.rotation.y = vis * 2; }
+    { const q = wizard, [x, z, a] = WIZ.at, d = Math.hypot(p.x - x, p.z - z), me = talk?.who === WIZ.name; q.g.rotation.y += angDiff(d < 22 ? Math.atan2(p.x - x, p.z - z) : a, q.g.rotation.y) * (1 - Math.exp(-dt * 5)); q.g.position.y = .02 + Math.max(0, Math.sin(vis * 1.6)) * .06; q.hd.rotation.set(me ? Math.sin(vis * 7) * .08 : 0, me ? 0 : glance(vis + 9), Math.sin(vis * 1.6) * .05); q.lids.live(dt); q.arm.rotation.set(me ? -1.5 + Math.sin(vis * 5) * .4 : -.45, 0, -.35);
       q.orb.forEach((m, n) => { const o = vis * 1.5 + n * TAU / 3; m.position.set(.86 + Math.sin(o) * .72, 2.8 + Math.sin(vis * 2 + n * 2) * .12, .38 + Math.cos(o) * .72); m.rotation.y = -q.g.rotation.y + Math.atan2(cam.position.x - x, cam.position.z - z) + Math.sin(o) * .3; }); q.mark.visible = !story.wiz && !S.bt && !talk && warm?.i !== 'wiz' && !film; q.mark.position.set(x, 5.1 + Math.sin(vis * 4) * .2, z); q.mark.rotation.y = vis * 2; if (phase === 'play' && d < 40 && Math.random() < .12) puff(x + (Math.random() - .5) * 2, 1 + Math.random() * 2.5, z + (Math.random() - .5) * 2, 1, ['#ffc21a', '#1f8fff', '#ff8a1f'][Math.floor(Math.random() * 3)], .6, 1.4); }
     sliceM.forEach((m, n) => { m.visible = !story.slices.includes(n); m.rotation.y = vis * 1.7 + n; m.position.y = SLICES[n].y + Math.sin(vis * 2.4 + n) * .14; }); }
     copM.forEach((c, n) => { const q = S.cops[n], up = !(q.down > 0), ch = q.st === 'chase', t = S.wt; c.g.visible = has('cats') && (up || !q.broke); c.g.position.set(q.x, q.y, q.z); c.g.rotation.y = q.a - Math.PI / 2; c.g.scale.y = up ? 1 : Math.max(.12, q.down < .5 ? 1 - q.down * 1.7 : .12); c.legs.forEach((l, j) => l.rotation.z = up ? Math.sin(t * (ch ? 24 : 9) + (j % 3 ? Math.PI : 0)) * (ch ? .85 : .5) : 0); c.key.rotation.y = t * (ch ? 14 : 5); const on = Math.floor(vis * 7) % 2; c.lamps[0].visible = !ch || !on; c.lamps[1].visible = !ch || !!on; });
@@ -2614,11 +2637,12 @@ function build(THREE) {
     if (menu) { const a = Math.PI + turn + Math.sin(vis * .5) * (cus ? .22 : .5) + (onB ? 0 : .35); dir.set(Math.sin(a), 0, Math.cos(a)); }
     const feet = onB && rig.blade, close = cus && ['Fur', 'Hat', 'Glasses'].includes(tname), slim = innerWidth <= 760, mD = Math.max(feet ? 4 : close ? 4.6 : cus ? 6.6 : 7, slim && cus ? (feet || close ? 3.4 : onB ? 5.8 : 4.6) / (.728 * cam.aspect) : 0), mY = feet ? .62 : close ? 1.95 : 1.25, side = slim && !cus ? 0 : Math.tan(cam.fov * Math.PI / 360) * cam.aspect * mD * (slim ? .56 : onB ? .4 : .46); // in the closet the options are always on the left and the rat on the right; in a slim window the camera steps back so the whole rat fits in its part
     const fx = rag ? rag.p[0].x : p.x, fy = rag ? Math.max(p.y, rag.p[0].y - .6) : p.y, fz = rag ? rag.p[0].z : p.z; // the camera follows the falling rat, not the spot it gets up from
-    const spd = phase === 'play' && !rag ? speedNow(p) : 0; rush = lerp(rush, clamp((spd - 15.5) / (T.pushMax - 15.5), 0, 1.5), 1 - Math.exp(-dt * (spd > 15.5 ? 5 : 8))); punch = Math.max(0, punch - dt * 3.2); const k1 = Math.min(1, rush), low = camV && !menu, sh = low && !rag ? .55 : 0, back = low ? 4.5 + (calm ? 0 : k1 * .5) : 7.6 + (calm ? 0 : k1 * .9);
+    if (phase === 'play' && dt > 0) camLook(dt); const zm = menu ? 1 : Math.exp(view.z[camV]), near1 = Math.min(1, (zm - .4) / .6);
+    const spd = phase === 'play' && !rag ? speedNow(p) : 0; rush = lerp(rush, clamp((spd - 15.5) / (T.pushMax - 15.5), 0, 1.5), 1 - Math.exp(-dt * (spd > 15.5 ? 5 : 8))); punch = Math.max(0, punch - dt * 3.2); const k1 = Math.min(1, rush), low = camV && !menu, sh = low && !rag ? .55 : 0, back0 = (low ? 4.5 + (calm ? 0 : k1 * .5) : 7.6 + (calm ? 0 : k1 * .9)) * zm, up0 = 1.3 + ((low ? 1.75 - (calm ? 0 : k1 * .25) : 3.5 - (calm ? 0 : k1 * .8)) - 1.3) * zm, tl = clamp(Math.atan2(up0 - 1.3, back0) + (menu ? 0 : view.t), .02, 1.38), rd = Math.hypot(back0, up0 - 1.3), back = rd * Math.cos(tl), ahead = 3 * lerp(.15, 1, near1) * clamp(1.25 - Math.max(0, view.t), .1, 1);
     speedLines(dt, k1); if (k1 > .25 && phase === 'play' && p.st !== 'lip' && Math.random() < k1) puff(p.x + (Math.random() - .5) * 1.6, p.y + Math.random() * 1.6, p.z, 1, '#ffffff', 1.5, .3);
-    F.set(fx - dir.x * (menu ? mD : back), fy + (menu ? mY + .35 : low ? 1.75 - (calm ? 0 : k1 * .25) : 3.5 - (calm ? 0 : k1 * .8)), fz - dir.z * (menu ? mD : back)); F.x -= dir.z * sh; F.z += dir.x * sh; F.x = clamp(F.x, -XD + 1.2, XD - 1.2); { const gy = groundY(F.x, wrap(F.z)); F.y = Math.max(F.y, (inCity() && gy > fy + 3 ? fy : gy) + (low ? .75 : 1.4)); }
+    F.set(fx - dir.x * (menu ? mD : back), fy + (menu ? mY + .35 : 1.3 + rd * Math.sin(tl)), fz - dir.z * (menu ? mD : back)); F.x -= dir.z * sh; F.z += dir.x * sh; F.x = clamp(F.x, -XD + 1.2, XD - 1.2); { const gy = groundY(F.x, wrap(F.z)); F.y = Math.max(F.y, (inCity() && gy > fy + 3 ? fy : gy) + (low ? .75 : lerp(.7, 1.4, Math.min(near1, 1 + Math.min(0, view.t) * 2.5)))); }
     const npc = inCity() && talk && !menu ? talk.who === WIZ.name ? wizard?.g.position : talk.who === WHEAT && wheat?.g.visible ? wheat.g.position : null : null, chat = npc && Math.hypot(npc.x - fx, npc.z - fz) < 9; if (chat) { const a = Math.atan2(npc.x - fx, npc.z - fz), sx = Math.sin(a), sz = Math.cos(a); F.set(fx - sx * 2.6 - sz * 2.7, fy + 2.5, fz - sz * 2.6 + sx * 2.7); }
-    const fast = chat ? 6 : low ? 16 : phase === 'rewind' ? 12 : 9; camP.lerp(F, 1 - Math.exp(-dt * fast)); if (menu) { U.set(fx + dir.z * side, fy + mY, fz - dir.x * side); F.x += dir.z * side; F.z -= dir.x * side; camP.lerp(F, 1 - Math.exp(-dt * 6)); } else U.set(fx + dir.x * (rag ? 1 : 3) - dir.z * sh, fy + (low ? 1.45 : 1.3), fz + dir.z * (rag ? 1 : 3) + dir.x * sh); if (chat) U.set(lerp(fx, npc.x, .8), fy + .95, lerp(fz, npc.z, .8)); look.lerp(U, 1 - Math.exp(-dt * (chat ? 7 : 14)));
+    const fast = chat ? 6 : low ? 16 : phase === 'rewind' ? 12 : 9; camP.lerp(F, 1 - Math.exp(-dt * fast)); if (menu) { U.set(fx + dir.z * side, fy + mY, fz - dir.x * side); F.x += dir.z * side; F.z -= dir.x * side; camP.lerp(F, 1 - Math.exp(-dt * 6)); } else U.set(fx + dir.x * (rag ? Math.min(1, ahead) : ahead) - dir.z * sh, fy + (low ? 1.45 : 1.3), fz + dir.z * (rag ? Math.min(1, ahead) : ahead) + dir.x * sh); if (chat) U.set(lerp(fx, npc.x, .8), fy + .95, lerp(fz, npc.z, .8)); look.lerp(U, 1 - Math.exp(-dt * (chat ? 7 : 14)));
     if (inBoss() && !menu) bossCam(dt, fx, fy, fz, k1); if (inCity() && !menu) clearCam(fx, fy + 1.3, fz); shake = Math.max(0, shake - dt * 2); cam.position.copy(camP); cam.position.x += Math.sin(vis * 70) * shake * .2; cam.position.y += Math.cos(vis * 63) * shake * .2; if (!calm && k1 > .3) { const j = (k1 - .3) * .045 + Math.max(0, rush - 1) * .05; cam.position.x += Math.sin(vis * 47) * j; cam.position.y += Math.sin(vis * 59 + 1) * j; } if (inBoss()) { cam.position.y -= (cam.position.z - p.z) * BSLOPE; U.copy(look); U.y -= (U.z - p.z) * BSLOPE; cam.lookAt(U); } else cam.lookAt(look);
     { const tr = dt > 0 ? angDiff(view.a, wasA) / dt : 0; wasA = view.a; roll2 = lerp(roll2, calm ? 0 : clamp(tr * .05, -.09, .09) * k1, 1 - Math.exp(-dt * 6)); cam.rotateZ(roll2); } window.__shotCam?.(cam, p);
     const wantF = menu ? 40 : (inBoss() ? 58 : low ? 72 : 68) + (S.pw.slow > 0 ? -8 : 0) + (calm ? k1 * 8 : clamp(rush, 0, 1.4) * 20 + punch * 5); if (Math.abs(cam.fov - wantF) > .1) { cam.fov = lerp(cam.fov, wantF, 1 - Math.exp(-dt * 7)); cam.updateProjectionMatrix(); }

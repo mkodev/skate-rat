@@ -1,5 +1,12 @@
   /* ---------- a rat: model, clothes, ragdoll and every pose ----------
      Each call makes one rat with its own colors and its own memory of what it was doing, so two of them can skate side by side. */
+  // eyelids: a cap of fur over each eye that rolls down from the top. live() blinks now and then, on its own clock
+  const makeLids = (to, fur, eyes, r, deep) => {
+    const cap = new THREE.SphereGeometry(r * 1.13, 16, 8, 0, TAU, 0, Math.PI / 2 + .12), all = eyes.map(([x, y, z]) => { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.z = deep; to.add(g); const m = mk(g, cap, fur, 0, 0, 0), l = mk(g, new THREE.TorusGeometry(r * 1.14, r * .1, 5, 14, Math.PI * .72), blk, 0, r * .12, 0, [Math.PI / 2 + .3, 0, Math.PI * .14]); m.castShadow = l.castShadow = false; return { g, m, l }; });
+    let next = 1 + Math.random() * 3, at = -1; const o = { k: 0, set(k) { o.k = k; for (const e of all) { e.g.visible = k > .03; e.m.rotation.x = lerp(-.45, 1.5, k); e.l.visible = k > .8; } },
+      live(dt, shut = 0) { if (at >= 0) { at += dt; if (at > .19) { at = -1; next = Math.random() < .18 ? .12 : 1.8 + Math.random() * 3.4; } } else if ((next -= dt) <= 0) at = 0; const u = at / .19; o.set(Math.max(shut, at < 0 ? 0 : clamp(Math.min(u / .35, (1 - u) / .45), 0, 1))); } }; o.set(0); return o; };
+  // a look to one side and later to the other, with long rests between
+  const glance = t => { const s = Math.sin(t * .55), a = clamp((Math.abs(s) - .72) / .2, 0, 1); return a * a * (3 - 2 * a) * .6 * Math.sign(s); };
   function makeRat() {
   const rat = new THREE.Group(), spin = new THREE.Group(), board = new THREE.Group(), bodyG = new THREE.Group(); const invG = new THREE.Group(); rat.add(invG); invG.add(spin); spin.add(board, bodyG); scene.add(rat);
   const fur = mat('#8b7f86'), snout = mat('#8b7f86'), hood = mat('#ffc21a'), pink = mat('#f39a9d'), jean = mat('#2e6f9e'), shoeM = mat('#fff'), hatM = mat('#ee4b2b'), specM = mat('#23202b'), deckM = mat('#ee4b2b'), wheelM = mat('#fff0d2'), gripM = mat('#23202b'), patchM = mat('#46404c'), truckM = mat('#8d9aa0'), backM = mat('#ee4b2b', { side: THREE.DoubleSide }), neckM = mat('#ee4b2b'), gloveM = mat('#fff6e4'), trimM = mat('#ee4b2b'), goldM = mat('#f2c230'), visM = mat('#23202b', { side: THREE.DoubleSide, transparent: true, opacity: .8 });
@@ -15,6 +22,7 @@
   const head = new THREE.Group(); head.position.set(0, 1.12, .04); torso.add(head);
   mk(head, new THREE.SphereGeometry(.34, 18, 14), fur, 0, .05, 0); mk(head, new THREE.ConeGeometry(.24, .62, 14), snout, 0, -.02, .42, [Math.PI / 2, 0, 0]); mk(head, new THREE.SphereGeometry(.085, 10, 8), pink, 0, -.02, .74);
   for (const s of [-1, 1]) { mk(head, new THREE.CylinderGeometry(.27, .27, .06, 18), fur, s * .33, .36, -.04, [Math.PI / 2, 0, 0]); mk(head, new THREE.CylinderGeometry(.18, .18, .04, 18), pink, s * .33, .36, -.005, [Math.PI / 2, 0, 0]); mk(head, new THREE.SphereGeometry(.09, 10, 8), white, s * .17, .14, .28); mk(head, new THREE.SphereGeometry(.05, 8, 6), blk, s * .18, .14, .355); mk(head, box(.4, .012, .012), blk, s * .27, -.05, .58, [0, s * -.3, s * .12]); }
+  const lids = makeLids(head, fur, [[-.17, .14, .28], [.17, .14, .28]], .09, 1.36), ears = head.children.filter(e => e.geometry?.type === 'CylinderGeometry').map(e => ({ e, x: e.position.x, y: e.position.y }));
   const pick = {}, part = (key, name, to = head) => { const g = new THREE.Group(); to.add(g); (pick[key] ||= {})[name] = g; return g; };
   { const g = part('mark', 'Eye patch'); mk(g, new THREE.SphereGeometry(.16, 14, 12), patchM, .17, .15, .17); const c = part('mark', 'Rosy cheeks'); for (const s of [-1, 1]) mk(c, new THREE.SphereGeometry(.07, 10, 8), pink, s * .25, -.03, .21);
     const st = part('mark', 'Stripe'); mk(st, new THREE.TorusGeometry(.325, .045, 8, 24, Math.PI * 1.05), patchM, 0, .05, 0, [0, -Math.PI / 2, 0]); const fr2 = part('mark', 'Freckles'); for (const s of [-1, 1]) for (const [x, y, z] of [[.15, .02, .42], [.2, -.03, .33], [.12, -.07, .52]]) mk(fr2, new THREE.SphereGeometry(.02, 6, 5), patchM, s * x, y + .02, z);
@@ -287,11 +295,31 @@
     const c = S.combo?.five; if (c && phase === 'play' && Math.random() < .25 + c * .12) puff(p.x + (Math.random() - .5) * .8, p.y + .15 + Math.random() * .5, p.z, 1, FIVEC[fiveK(c * 5)], 1.6, 2.6); // the board keeps burning while the combo lives
   }
   let lastPz = 0, baseZ = 0, tz = 0;
+  /* ---------- standing still: breathing, shifting the weight, and small things to do ----------
+     Added on top of the finished pose and taken off again before the next one. */
+  const dSave = [], DO = [['look', 3], ['wave', 3.1], ['scratch', 2.5], ['stretch', 2.8], ['bounce', 2.2]], dV = new V(), dQ = new THREE.Quaternion(); let dw = 0, dT = 0, dAt = -1, dK = 0, dNext = 1.6, dSide = 1, dYaw = 0, dArm = 0;
+  function unIdle() { while (dSave.length) { const [o, ps, ro, sc, k] = dSave.pop(); o.position.copy(ps); o.quaternion.copy(ro); o.scale.copy(sc); if (k !== null) o.children[1].scale.y = k; } for (const q of ears) q.e.position.set(q.x, q.y, q.e.position.z); }
+  function idle(dt, p) {
+    const { menu } = stage(), held = phase === 'menu' && !menu && !film, still2 = p.st === 'ground' && !rag && (menu || (speedNow(p) < .7 && !p.manual && !(p.charge > 0) && !(p.gt > 0) && !(p.ff > 0) && !(p.push > 0) && phase !== 'rewind' && !S.bs));
+    lids.live(dt, dAt >= 0 && dK === 3 ? smooth2(clamp(Math.min(dAt - .5, 2.2 - dAt) / .25, 0, 1)) : 0); if (!held) dw = clamp(dw + (still2 ? dt * 1.6 : -dt * 6), 0, 1); if (dw <= 0) { dAt = -1; dNext = 1.6; return; }
+    if (!held && still2) { dT += dt; if (dAt >= 0) { dAt += dt; if (dAt > DO[dK][1]) { dAt = -1; dNext = 1.2 + Math.random() * 2.2; } } else if ((dNext -= dt) <= 0) { let k = dK; while (k === dK) k = Math.floor(Math.random() * DO.length); dK = k; dAt = 0; dSide = Math.random() < .5 ? -1 : 1; const v = dV.copy(cam.position).sub(rat.position); dQ.copy(rat.quaternion).invert(); v.applyQuaternion(dQ); dYaw = Math.atan2(v.x, v.z); } }
+    for (const o of [torso, head, armL.g, armR.g, bodyG]) dSave.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), o === armL.g || o === armR.g ? o.children[1].scale.y : null]);
+    const w = smooth2(dw), br = Math.sin(dT * 2.3), sh = Math.sin(dT * .8); torso.position.y += w * br * .012; torso.scale.set(1 + w * br * .012, 1 + w * br * .014, 1 + w * br * .016); torso.rotation.z += w * sh * .045; torso.position.x += w * sh * .015; head.rotation.z -= w * sh * .05; head.rotation.x += w * br * .02; armL.g.rotation.z += w * br * .03; armR.g.rotation.z -= w * br * .03;
+    if (dAt < 0) return; const len = DO[dK][1], e = w * smooth2(clamp(Math.min(dAt / .45, (len - dAt) / .5), 0, 1)), u = dAt / len, what = DO[dK][0];
+    if (what === 'look') { const y = Math.sin(clamp((u - .08) / .84, 0, 1) * TAU) * dSide; head.rotation.y += y * .8 * w; torso.rotation.y += y * .22 * w; for (const q of ears) { const k = Math.max(0, Math.sin(dAt * 16)) * e * (Math.sign(q.x) === dSide ? 1 : 0) * (u > .4 && u < .6 ? 1 : 0); q.e.position.x = q.x * (1 + k * .1); q.e.position.y = q.y - k * .05; } }
+    else if (what === 'wave') { // turns round to whoever is watching and waves
+      const base = spin.rotation.y + torso.rotation.y + head.rotation.y, d = Math.atan2(Math.sin(dYaw - base), Math.cos(dYaw - base)), t = clamp(d * .45, -1.05, 1.05), h = clamp(d - t, -1.25, 1.25); torso.rotation.y += t * e; head.rotation.y += h * e; head.rotation.x -= .12 * e;
+      const s = d >= 0 ? 1 : -1; armTo(s > 0 ? armL : armR, iA.set(s * (.72 + Math.sin(dAt * 11) * .16), 1.22, .12), e); }
+    else if (what === 'scratch') { const s = dSide, j = Math.sin(dAt * 24) * .035 * (u > .2 && u < .8 ? 1 : 0); head.rotation.z += -s * .22 * e; head.rotation.x += .1 * e; armTo(s > 0 ? armL : armR, iA.set(s * .36, 1.2 + j, .16), e); }
+    else if (what === 'stretch') { torso.rotation.x -= .2 * e; torso.position.y += .035 * e; head.rotation.x -= .22 * e; const j = Math.sin(dAt * 9) * .03; armTo(armL, iA.set(.5 + j, 1.42, -.05), e); armTo(armR, iB.set(-.5 + j, 1.42, -.05), e); }
+    else { const b = Math.sin(dAt * 7.5); torso.position.y += Math.abs(b) * -.045 * e; torso.rotation.y += b * .1 * e; head.rotation.x += Math.abs(b) * .16 * e; armL.g.rotation.x += b * .5 * e; armR.g.rotation.x -= b * .5 * e; }
+  }
+  const smooth2 = x => x * x * (3 - 2 * x);
   const kE2 = new V(), fallOn = (dt, p) => { if (phase === 'play') { rag.acc += Math.min(dt, .05); while (rag.acc >= 1 / 120) { rag.acc -= 1 / 120; ragStep(p); } } ragPose(p); };
   function pose(dt, p) {
     // when the loop wraps, a rat in mid fall moves along with it
     const jump = p.z - lastPz; if (Math.abs(jump) > L / 2 && rag) { const o = Math.sign(jump) * L; for (const v of [...rag.p, ...rag.q, rag.b]) v.z += o; } lastPz = p.z; drawFive(dt);
-    if (p.st === 'bail' && !rag) ragStart(p); else if (p.st !== 'bail' && rag) ragEnd(); unInvert();
+    if (p.st === 'bail' && !rag) ragStart(p); else if (p.st !== 'bail' && rag) ragEnd(); unIdle(); unInvert();
     // facing
     const q = surf(p.s);
     if (p.st === 'ground') { const sp = Math.hypot(p.vs, p.vz) || 1; F.set(p.vs * Math.cos(q.th), p.vs * q.g * Math.sin(q.th), p.vz).divideScalar(sp); U.set(-q.g * Math.sin(q.th), Math.cos(q.th), 0); if (p.up > .5) { F.y = p.up / 13; F.normalize(); } }
@@ -348,6 +376,7 @@
       if (rag) fallOn(dt, p); else board.position.x = .25 * Math.sin(lv[2] * Math.PI) + (fq >= 0 ? .3 * Math.sin(fgz) : 0);
       invert(dt, p);
     }
+    idle(dt, p);
     // on the board tab the board stands up beside the rat to show its underside
     const { menu, tname, onB } = stage(); bs = lerp(bs, onB && !blade ? 1 : 0, 1 - Math.exp(-dt * 10)); if (!menu || blade) bs = 0;
     if (bs > .001) { board.position.set(-1.15 * bs, 1.2 * bs, .1 * bs); board.rotation.set(-Math.PI / 2 * bs, 0, (tname === 'Wheels' ? vis * 1.1 % TAU : Math.sin(vis * .9) * .35) * bs); bodyG.position.y -= .3 * bs; }
@@ -368,5 +397,5 @@
   function at(p, z) { const o = nearZ(p.z, z) - p.z; rat.position.z = baseZ + o; for (const e of [...fiveR, ...fiveS]) if (e.visible) e.position.z += o - tz; tz = o; }
   const calmDown = () => { fvT = 9; for (const e of [...fiveR, ...fiveS]) e.visible = false; };
   const show = v => { rat.visible = v; if (!v) for (const e of [...fiveR, ...fiveS]) e.visible = false; };
-  return { rat, wear, pose, at, five, show, calmDown, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin }; } };
+  return { rat, wear, pose, at, five, show, calmDown, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get idle() { return { w: dw, at: dAt, k: dAt < 0 ? '' : DO[dK][0], lid: lids.k, do(n) { dK = DO.findIndex(q => q[0] === n); dAt = 0; const v = dV.copy(cam.position).sub(rat.position); dQ.copy(rat.quaternion).invert(); v.applyQuaternion(dQ); dYaw = Math.atan2(v.x, v.z); }, lids }; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin }; } };
   }
