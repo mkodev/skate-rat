@@ -6,6 +6,7 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module
 const T = {
   run: 120, runMax: 240, gemTime: 5, cruise: 13.5, accel: 10, coast: 1.5, push: 5.5, pushMax: 31.3, pushCd: .38, steer: 2.3, ffSpeed: 1.5, ffMin: 21, ffKick: 8, ffPush: 36, // Fast Forward: times this, at least this fast, at least this much more, and how hard it keeps pushing
  
+  tuck: 6, tuckIn: .5, pipeUp: 1.6, // crouching with the jump button held: how hard it speeds the rat up, and how long it takes to get down into it. Off the top of the half pipe: this much faster
   gAir: 25.5, gRamp: 10.8, jumpMin: 5.6, jumpMax: 13.5, chargeTime: .8, fingerWind: .1, chord: .2, pair: .1, rushFull: .9, turnTime: .54, airTop: 46.7, hopR: 5.75, fingerHop: 6.8, popMin: 1.6, popMax: 8.6, spin: 7.1,
   skid: 1.1, grindSwitch: .28, grindKick: .4, slowDur: 7, pauseDur: 6, forwardDur: 7, slowScale: .28, rewindBack: 3, rewindMax: 7, rewindRate: 2.4, bailWindow: 1.5, maxCharges: 10, soloWait: .11, cheeseDur: 10, cheeseBack: 40, smashBack: 25,
   repeat: [1, .9, .75, .5, .25],
@@ -587,7 +588,7 @@ function padUI() {
   $('padst').textContent = padBlocked ? 'This page is not allowed to read controllers here.' : padObj ? `Connected: ${padObj.id.replace(/\(.*$/, '').trim() || 'controller'}. Press a button to see what it does.` : 'Press any button on your controller to connect it.';
 }
 /* the controls table: every button and key can be set on its own */
-const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail. Together with jump, on the ground or in the air: a Pop Shove-it'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
+const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too. On the ground you also gain speed while you crouch'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail. Together with jump, on the ground or in the air: a Pop Shove-it'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
 function drawControls() {
   const f = document.activeElement?.dataset, cell = (d, a) => `<button class="bk${bind && bind.d === d && bind.a === a ? ' wait' : ''}" data-d="${d}" data-a="${a}" aria-label="${act(a)}, ${d === 'pad' ? 'controller' : 'keyboard'}: ${esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}. Change">${bind && bind.d === d && bind.a === a ? '...' : esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}</button>`;
   $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>${p?.[0] === 'power' ? `<tr><td><kbd>${esc(btn('power'))}</kbd> + <kbd>${esc(btn('jump'))}</kbd></td><td><kbd>${esc(kname(KEYS.power))}</kbd> + <kbd>${esc(kname(KEYS.jump))}</kbd></td><td>Start and stop a recording. Anything you rewind is left out of it. Watch it and make clips under Recordings</td></tr>` : ''}`).join('') + `<tr><td><kbd>Right stick</kbd></td><td><kbd>-</kbd> <kbd>=</kbd></td><td>Camera: left and right turn it, up and down zoom. Press the stick in and move it to tilt, click it to reset. Mouse: wheel zooms, drag turns and tilts. The 0 key resets</td></tr>`;
@@ -799,6 +800,8 @@ function clearSpot(p) {
 // the longer jump is held, the higher it goes
 const jumpV = c => lerp(S.bs ? 7.4 : T.jumpMin, T.jumpMax, clamp(c / T.chargeTime, 0, 1)), popV = c => lerp(T.popMin, T.popMax, clamp(c / T.chargeTime, 0, 1));
 const ffK = () => S.pw.forward > 0 ? T.ffSpeed : 1;
+// crouched down for a jump the rat gains speed, the deeper the crouch the more: less and less toward the top speed of the kicks, and hardly any from a standstill
+const topV = () => (S.bs ? 25 : T.pushMax) * ffK(), tuckA = (v, top) => T.tuck * clamp(S.p.charge / T.tuckIn, 0, 1) * clamp(v / T.cruise, 0, 1) * clamp((top - v) / (top - T.cruise), 0, 1);
 // where the stick points on the ground, relative to the camera
 function moveIn() { const l = turnIn(), u = pitchIn(), m = Math.min(1, Math.hypot(l, u)); return { m, l, u, a: view.a + Math.atan2(l, u) }; }
 /* the player's own camera: view.z is how far it is moved in or out (as a logarithm, one for each camera), view.t tilts it up or down.
@@ -850,7 +853,7 @@ function stepView(dt) {
 function takeOff(vy, vert) {
   const p = S.p, f = surf(p.s);
   p.skid = 0; p.tw = 0; p.twn = 0; p.ff = 0; p.fd = 0; p.ap = 0; p.st = 'air'; p.air = 0; p.spin = 0; p.flip = 0; p.grab = 0; p.manual = 0; p.link = 0;
-  if (vert) { vy = Math.min(vy, T.airTop); p.vert = f.g; p.x = f.g * (XL - .05); p.y = R + .02; p.vx = 0; p.vy = vy; p.vy0 = vy; }
+  if (vert) { vy = Math.min(vy + T.pipeUp, T.airTop); p.vert = f.g; p.x = f.g * (XL - .05); p.y = R + .02; p.vx = 0; p.vy = vy; p.vy0 = vy; }
   else p.vert = 0;
 }
 function land() {
@@ -1108,26 +1111,27 @@ function stepGrind(dt) {
 function stepGround(dt) {
   if (S.p.bump > 0 && bumped(S.p)) { const p = S.p; p.bump -= dt; knock(dt); if (down.jump) p.charge = Math.min(p.charge + dt, 1); return; } S.p.bump = Math.max(0, (S.p.bump || 0) - dt);
   const p = S.p, z0 = zone(p.s), f = surf(p.s); let sp = Math.hypot(p.vs, p.vz), a = Math.atan2(p.vs, p.vz);
-  const mv = moveIn(), k = ffK();
+  const mv = moveIn(), k = ffK(), top = topV(), tk = !!down.jump && z0 !== 'ramp' && !(p.skid > 0) && !(p.wet > 0) && sp < top; // tk: crouched, so nothing is lost and some speed is won
   // after a ramp landing the stick still points up the ramp: ignore it until it moves or the camera has swung round
   if (p.latch > 0) { p.latch -= dt; if (mv.m < .3 || Math.abs(angDiff(Math.atan2(mv.l, mv.u), Math.atan2(p.lx, p.ly))) > .6 || Math.abs(angDiff(mv.a, a)) < 1) p.latch = 0; }
   p.slide = Math.max(0, p.slide - dt); p.push = Math.max(0, p.push - dt);
   if (!down.grab) p.grabLock = 0;
   if (z0 !== 'ramp' && !(p.skid > 0) && !(p.ff > 0) && !p.needRevert && !p.plan && pair(p.pf)) { unpush(p); return popShove(); }
-  if (S.bs) { [sp, a] = bossRoll(dt, sp, a, k); p.skid = 0; }
+  if (S.bs) { [sp, a] = bossRoll(dt, sp, a, k, tk); p.skid = 0; }
   else if (p.skid > 0) { p.skid -= dt; sp *= Math.exp(-(z0 === 'ramp' ? 1.5 : 4.5) * dt); if (sp < .4 && z0 !== 'ramp') p.skid = Math.min(p.skid, .15); }
-  else if (p.manual) { a += turnIn() * T.steer * .5 * dt; sp = Math.max(sp - .5 * dt, 4); }
+  else if (p.manual) { a += turnIn() * T.steer * .5 * dt; sp = tk ? sp + tuckA(sp, top) * .5 * dt : Math.max(sp - .5 * dt, 4); }
   else if (mv.m > 0 && p.latch <= 0) {
     const d = angDiff(mv.a, a);
     if (z0 === 'ramp') { if (Math.abs(d) < 1.9) a += clamp(d, -1.9 * dt, 1.9 * dt); }
     else if (Math.abs(d) > 2.2 && sp > 4.5) { sp -= 30 * dt; p.slide = .12; }          // powerslide, then turn round
     else {
       const rate = lerp(10, 3.3, clamp(sp / 12, 0, 1)), want = T.cruise * mv.m * k; a += clamp(d, -rate * dt, rate * dt);
-      sp = sp < want ? Math.min(want, sp + T.accel * k * dt) : Math.max(want, sp - (p.push > 0 ? 0 : 2.2) * dt);
+      sp = sp < want ? Math.min(want, sp + T.accel * k * dt) : Math.max(want, sp - (p.push > 0 || tk ? 0 : 2.2) * dt);
     }
-  } else if (z0 !== 'ramp' && !(p.push > 0)) sp = Math.max(0, sp - T.coast * dt); // no slowing down in the middle of a kick, so steady kicks hold 70
+  } else if (z0 !== 'ramp' && !(p.push > 0) && !tk) sp = Math.max(0, sp - T.coast * dt); // no slowing down in the middle of a kick, so steady kicks hold 70
+  if (tk && !S.bs && !p.manual && !(p.slide > 0)) sp += tuckA(sp, top) * dt;
   if (S.pw.forward > 0 && !S.bs && !(p.slide > 0) && sp < T.ffMin && (z0 !== 'ramp' || p.vs * f.g < 0)) sp = Math.min(T.ffMin, sp + T.ffPush * dt); // Fast Forward keeps pushing until it runs out, with or without the stick
-  if (z0 !== 'ramp' && !p.manual && !(p.skid > 0) && !down.jump && rel.jump === undefined && p.push <= 0 && !(p.gt > .08) && (p.pf = hit.flip, took('flip', p.gs !== undefined && hit.flip >= p.gs ? .6 : .2))) { const was = sp; sp = Math.max(sp, Math.min(sp + T.push, (S.bs ? 25 : T.pushMax) * k)); p.pa = sp - was; p.push = T.pushCd; emit('push'); }
+  if (z0 !== 'ramp' && !p.manual && !(p.skid > 0) && !down.jump && rel.jump === undefined && p.push <= 0 && !(p.gt > .08) && (p.pf = hit.flip, took('flip', p.gs !== undefined && hit.flip >= p.gs ? .6 : .2))) { const was = sp; sp = Math.max(sp, Math.min(sp + T.push, top)); p.pa = sp - was; p.push = T.pushCd; emit('push'); }
   if (z0 !== 'ramp') sp = Math.max(sp, .05);
   p.vs = Math.sin(a) * sp; p.vz = Math.cos(a) * sp;
   if (z0 === 'ramp') p.vs -= f.g * T.gRamp * Math.sin(f.th) * dt;
@@ -1358,10 +1362,11 @@ const saveBoss = () => { try { localStorage.setItem('skaterat.boss', JSON.string
 function freshBoss() { return { z: BSTART - 31, x: 0, v: 0, t: 0, ph: 0, foot: 0, roar: 2.2, ob: BOBS.map(() => 0), back: 0, next: 6.5, atk: null, n: 0, rage: 0, ragen: 0, boost: 0, stun: 0, slow: 0, caught: 0, won: 0, crash: 0, time: 0, copT: 9, copN: 0, cops: COPX.map((x, i) => ({ x, z: BSTART - 25 + i, st: 'pack', t: 0, sd: 1, down: 0 })) }; }
 const forwardV = p => p.st === 'grind' ? p.rv : p.vz, bossGap = () => S.p.z - S.bs.z - 6.5, tough = () => S.big > 0 || S.pw.forward > 0;
 // rolling down the hill: the stick moves the rat straight across the road, towards the camera is faster and away from it slower
-function bossRoll(dt, sp, a, k) {
+function bossRoll(dt, sp, a, k, tk) {
   const p = S.p, b = S.bs, f = pitchIn(), over = Math.abs(p.s) >= BX && Math.sign(p.s); let vx = Math.sin(a) * sp, vz = Math.max(0, Math.cos(a) * sp);
   const want = b.won ? 9 : b.slow > 0 ? 11 : (17 + (b.boost > 0 ? 7 : 0)) * (1 + f * (f > 0 ? .15 : .35)) * k;
-  vz = vz < want ? Math.min(want, vz + 11 * k * dt) : Math.max(want, vz - (p.push > 0 && f > -.3 ? 0 : f < -.3 || b.slow > 0 ? 13 : b.won ? 6 : 2.4) * dt);
+  if (tk && f > -.3 && !(b.slow > 0) && !b.won) vz = Math.max(vz, vz < want ? Math.min(want, vz + 11 * k * dt) : vz + tuckA(vz, 25 * k) * dt);
+  else vz = vz < want ? Math.min(want, vz + 11 * k * dt) : Math.max(want, vz - (p.push > 0 && f > -.3 ? 0 : f < -.3 || b.slow > 0 ? 13 : b.won ? 6 : 2.4) * dt);
   let lat = turnIn() * clamp(6 + vz * .28, 7, 14) * (p.manual ? .65 : 1); if (over && lat * over > 0) lat = 0;
   vx += clamp(lat - vx, -62 * dt, 62 * dt); if (over && vx * over > 0) vx = 0;
   return [Math.hypot(vx, vz), Math.atan2(vx, vz)];
@@ -1483,6 +1488,7 @@ function step(dt) {
   if (took('rewind', .3)) { startRewind(); if (phase !== 'play') return; }
   if (p.st !== 'bail') { for (const k of POWERS) if (took(k)) usePower(k); if (S.combo) { const c = S.combo; c.t += dt; if (p.st === 'grind') c.tg = (c.tg || 0) + dt; else if (p.manual && p.st === 'ground') c.tm = (c.tm || 0) + dt; else if (p.vert && p.st === 'air') c.hi = Math.max(c.hi || 0, p.y - R); } }
   if (storyOn() && tryTalk()) return;
+  if (!down.jump && rel.jump === undefined && p.st !== 'air') p.charge = 0; // let go without a jump (a pause, a bump): stand up again
   ({ ground: stepGround, air: stepAir, grind: stepGrind, lip: stepLip, bail: stepBail })[p.st](dt);
   if (phase !== 'play') return;
   stepView(dt); stepWorld(dt); if (inCity()) { stepStory(dt); if (phase !== 'play') return; } if (inPlace()) stepPlace(dt); if (S.bs) { stepBoss(dt); if (phase !== 'play') return; } fives();
@@ -1613,7 +1619,7 @@ function moveRows(i, bl) {
   const loops = CRAILS.filter(r => r.loop).map(r => lapPts(r.len)), laps = loops.length ? `${Math.min(...loops)} to ${Math.max(...loops).toLocaleString('en-US')}` : '300+';
   return [
     () => [['', [
-      [R('Ollie'), B('jump'), '', 'Let go to jump. Hold longer to go higher.'], [R('Push'), B('flip'), '', 'Speeds you up, to 70 mph.'],
+      [R('Ollie'), B('jump'), '', 'Hold it to crouch and gain speed, let go to jump. Longer is higher.'], [R('Push'), B('flip'), '', 'Speeds you up, to 70 mph.'],
       [N('Pop Shove-it'), B('jump + flip'), 200, 'Press both together. Also gets you out of a manual.'], [N('Ground Revert'), B('grind'), 120], [N('Fingerflip'), B('grab'), 150], [N('Varial Fingerflip'), B('grab + grind'), 300, 'Press both together.'],
       [N('Manual'), B('manual'), 100, 'Press it as you land to keep a combo going.'], [N('Nose Manual'), B('manual then manual'), 150, R('A Ground Revert in a manual swaps between the two.')]]]],
     () => [[bl ? 'Air tricks' : 'Flip tricks', FLIPS.map(([n, p], j) => [N(n), B(DIR[j] + 'flip'), p])], ['Grabs: hold the button for more points', GRABS.map(([n, p], j) => [N(n), B(DIR[j] + 'grab'), p])],
@@ -1622,7 +1628,7 @@ function moveRows(i, bl) {
       ['Get on a rail', B('jump'), '', 'Come down near it and the rat locks on. Held directions pick the first grind.'], ['Next grind', B('flip'), '', 'Steps down the list above.'], ['Turn it over', B('grab'), '', 'Switches to the upside-down one, and back.'], ['Hop on the rail', B('jump'), '', 'Hop over a gem and land back on the rail.'],
       ['Grind Hop', B('grind'), 150, 'When a spark shows on a rail close by.'], ['Light Post', none, 400, 'Ride straight into a light post.'], ['Live Wire', none, 500, 'Follow the post up, or land on the wire.'], ['Full Lap', none, laps, 'In the city and in the Locations: grind all the way round a closed rail.'],
       ['Frozen Water Grind', B('pause then jump'), 1000, 'In the storm drain: freeze the water jet and land on it.'], ['High Pipe Transfer', none, 600, 'Ride the frozen water to its end.']]]],
-    () => [['Above the edge', [['360 Air', B('grab'), 500, 'After you fly off the top.'], ['720 Air', B('grab then grab'), 700, 'Every further turn is worth 200 more: 1080, 1440 and so on.'], ['Revert', B('shift'), 100, R('Just as you land. It keeps the combo going. The ground revert button works too.')], ['Deck Transfer', B('hold shift'), 200, 'Up the ramp and over onto the upper deck.'], ['Drop In', B('grab'), 150, 'On the upper deck, next to the edge.']]],
+    () => [['Above the edge', [['Higher air', B('hold jump'), '', 'Crouch on the way up. The rat pops off the top by itself.'], ['360 Air', B('grab'), 500, 'After you fly off the top.'], ['720 Air', B('grab then grab'), 700, 'Every further turn is worth 200 more: 1080, 1440 and so on.'], ['Revert', B('shift'), 100, R('Just as you land. It keeps the combo going. The ground revert button works too.')], ['Deck Transfer', B('hold shift'), 200, 'Up the ramp and over onto the upper deck.'], ['Drop In', B('grab'), 150, 'On the upper deck, next to the edge.']]],
       ['Edge tricks: hold the button at the top edge, then press the next one to switch', LIPS.slice(0, NLIP).map(([n, p], j) => [N(n), B(j ? 'grab then flip' : 'grab'), p])],
       ['Upside-down stalls: press both on the way up, then switch', INV.map(([n, p], j) => [N(n), B(j ? 'grab + grind then flip' : 'grab + grind'), p])],
       ['Along the edge', [['Coping grinds', B('hold grind'), '100 to 190', 'Ride up at an angle and pop just off the top. All nine grinds work here, upside down too, each with "Coping" in front.']]]],
@@ -1654,7 +1660,7 @@ const FLAT = { z: 4, x: 6, vz: 8 }, RAMP = { z: 28, x: 2, vs: 15.5, vz: 1, a: Ma
 const LESSONS = [
   { id: 'steer', ch: 'Basics', t: 'Skate around', at: FLAT, d: () => `Point ${stickN()} where you want to go. You can skate in any direction.`, tasks: [['Skate around for a few seconds', (e, m, dt) => { if (!e && moveIn().m > .5) m.t = (m.t || 0) + dt; return m.t > 2.5; }]] },
   { id: 'push', ch: 'Basics', t: 'Push for speed', at: FLAT, d: () => `Press ${kb('flip')} on the ground to kick. Four kicks take you from 30 mph to 70 mph.`, tasks: [['Kick once', ev('push')], ['Go faster than 60 mph', () => speedNow(S.p) > 26.85]] },
-  { id: 'ollie', ch: 'Basics', t: 'Ollie', at: FLAT, d: () => `Press ${kb('jump')} and let go to jump. The longer you hold it, the higher you go.`, tasks: [['Tap for a small ollie', e => ev('ollie')(e) && S.p.st === 'air' && !S.p.vert && S.p.vy < 8.5], ['Hold, then let go for a high ollie', e => ev('ollie')(e) && S.p.st === 'air' && !S.p.vert && S.p.vy > 10]] },
+  { id: 'ollie', ch: 'Basics', t: 'Ollie', at: FLAT, d: () => `Hold ${kb('jump')} to crouch and let go to jump. The longer you hold it, the higher you go. You also gain speed while you crouch.`, tasks: [['Tap for a small ollie', e => ev('ollie')(e) && S.p.st === 'air' && !S.p.vert && S.p.vy < 8.5], ['Hold, then let go for a high ollie', e => ev('ollie')(e) && S.p.st === 'air' && !S.p.vert && S.p.vy > 10], ['Stay in the crouch until you pass 40 mph', () => tucked(S.p) > .5 && speedNow(S.p) > 17.9]] },
   { id: 'flip', ch: 'Basics', t: 'Flip tricks', at: FLAT, d: () => `Ollie, then press ${kb('flip')} in the air. ${using === 'pad' ? 'Hold the stick up, down, left or right' : `Hold ${dk('up')}, ${dk('left')}, ${dk('down')} or ${dk('right')}`} as you press it to add to the trick: each direction is its own flip.`, tasks: [['Do a flip trick', oneOf(FLIPS)], ['Add a directional input to your trick', withDir(FLIPS)]] },
   { id: 'grab', ch: 'Basics', t: 'Grab tricks', at: FLAT, d: () => `Ollie high, then hold ${kb('grab')} in the air. Holding longer scores more. ${using === 'pad' ? 'Hold the stick up, down, left or right' : `Hold ${dk('up')}, ${dk('left')}, ${dk('down')} or ${dk('right')}`} as you press it to add to the trick: each direction is its own grab.`, tasks: [['Do a grab', oneOf(GRABS)], ['Add a directional input to your trick', withDir(GRABS)]] },
   { id: 'spin', ch: 'Basics', t: 'Spins', at: FLAT, d: () => `Ollie high and hold ${using === 'pad' ? 'the stick left or right' : `${dk('left')} or ${dk('right')}`} to spin. Landing sideways skids you to a stop.`, tasks: [['Land a 180 or more', e => ev('land')(e) && !!S.combo?.names.some(n => /^(180|360|540|720)/.test(n))]] },
@@ -1669,7 +1675,7 @@ const LESSONS = [
   { id: 'dark', ch: 'Rails', t: 'More on a rail', at: { z: 3, x: 0, vz: 10 }, end: p => dz(p.z, 54) > 0 && p.st === 'ground', d: () => `On the rail, press ${kb('grab')} to flip the board upside down. Hold ${kb('jump')} and let go to hop, and come down on the rail again.`, tasks: [['Grind upside down', () => S.p.st === 'grind' && !!S.p.dark], ['Hop and land back on the rail', (e, m) => { if (ev('ollie')(e) && S.p.railCd > 0) m.h = 1; if (ev('land')(e)) m.h = 0; return m.h && ev('grind')(e); }]] },
   { id: 'hop', ch: 'Rails', t: 'Jump between grinds', at: { z: 82, x: 4.3, vz: 9 }, end: p => dz(p.z, 114) > 0 && p.st === 'ground', d: () => `Ollie onto the edge of the ledge to grind it. A spark shows when another rail is close enough: press ${kb('grind')} to jump across to it.`, tasks: [['Jump across to the other ledge', (e, m) => { if (did('Grind Hop')(e)) m.h = 1; return m.h && ev('grind')(e); }]] },
   { id: 'post', ch: 'Rails', t: 'Light posts and wires', at: { z: 6, x: -5.5, vz: 11 }, end: p => dz(p.z, 26) > 0 && p.st === 'ground', d: () => 'Ride straight into the light post. No button needed: the rat grinds up it and along the wire.', tasks: [['Grind up the post', did('Light Post')], ['Ride the live wire', did('Live Wire')]] },
-  { id: 'air', ch: 'Half pipe', t: 'Ramp airs', at: RAMP, end: offRamp, d: () => `Ride up the ramp and off the top. Press ${kb('grab')} in the air for a 360, then ${kb('shift')} just as you land for a Revert. A Revert keeps the combo going.`, tasks: [['Fly off the top', () => S.p.st === 'air' && !!S.p.vert], ['360 Air', e => e && e.type === 'trick' && / Air$/.test(e.name)], ['Revert as you land', did('Revert')]] },
+  { id: 'air', ch: 'Half pipe', t: 'Ramp airs', at: RAMP, end: offRamp, d: () => `Ride up the ramp and off the top. Hold ${kb('jump')} on the way up to fly higher. Press ${kb('grab')} in the air for a 360, then ${kb('shift')} just as you land for a Revert. A Revert keeps the combo going.`, tasks: [['Fly off the top', () => S.p.st === 'air' && !!S.p.vert], ['360 Air', e => e && e.type === 'trick' && / Air$/.test(e.name)], ['Revert as you land', did('Revert')]] },
   { id: 'over', ch: 'Half pipe', t: 'Over the ramp', at: RAMP, end: offRamp, d: () => `Ride up the ramp and hold ${kb('shift')}. You go over the edge and land on the upper deck. To get back, press ${kb('grab')} beside the edge to drop in.`, tasks: [['Hold on over the edge', did('Deck Transfer')], ['Drop in from the deck', did('Drop In')]] },
   { id: 'lip', ch: 'Half pipe', t: 'Edge tricks', at: { ...RAMP, vs: 13 }, end: offRamp, d: () => `Press and hold ${kb('grab')} just before the top edge to balance on it. Press ${kb('flip')} to switch between the eight edge tricks, and let go to drop back in.`, tasks: [['Do an edge trick', oneOf(LIPS)], ['Switch to another one', twoOf(LIPS)]] },
   { id: 'invert', ch: 'Half pipe', t: 'Inverted stalls', at: { ...RAMP, vs: 13 }, end: offRamp, d: () => `Press ${kb('grab')} and ${kb('grind')} together while you ride up the ramp to stall upside down on the edge. It only works on the way up. Hold them to stay up, press ${kb('flip')} to change the stall, and let go to drop back in.`, tasks: [['Do an inverted stall', oneOf(INV)], ['Change to another one', twoOf(INV)]] },
@@ -1759,7 +1765,7 @@ const stickTip = () => using === 'pad' ? 'the stick' : 'the arrow keys';
 const WARM = {
   stoop: () => [
     ['Kick for speed', ev('push'), `Press ${kb('flip')} on the ground to kick.`],
-    ['Ollie', e => ev('ollie')(e) && S.p.st === 'air', `Hold ${kb('jump')} and let go to jump. Longer is higher.`],
+    ['Ollie', e => ev('ollie')(e) && S.p.st === 'air', `Hold ${kb('jump')} and let go to jump. Longer is higher, and you gain speed in the crouch.`],
     ['Land a flip trick', (e, m) => { if (oneOf(FLIPS)(e)) m.f = 1; if (ev('bail')(e)) m.f = 0; return m.f && ev('bank')(e); }, `Ollie, then press ${kb('flip')} in the air.`],
     ['Rewind time', e => ev('rewound')(e), `Hold ${kb('rewind')} to run time back. It also undoes a fall.`]],
   banks: () => [
@@ -1771,7 +1777,7 @@ const WARM = {
     ['Switch to another grind', e => ev('switch')(e) && S.p.st === 'grind', `Press ${kb('flip')} while you grind.`],
     ['Jump across to the next grind', did('Grind Hop'), `Press ${kb('grind')} when the spark shows.`]],
   river: () => [
-    ['Fly off the top of the river wall', () => S.p.st === 'air' && !!S.p.vert, 'Skate straight up the curved wall by the water.'],
+    ['Fly off the top of the river wall', () => S.p.st === 'air' && !!S.p.vert, `Skate straight up the curved wall by the water. Hold ${kb('jump')} on the way up to go higher.`],
     ['Do a 360 Air', e => e && e.type === 'trick' && / Air$/.test(e.name), `Press ${kb('grab')} while you are above the edge.`],
     ['Revert as you land', did('Revert'), `Press ${kb('shift')} just as you touch down.`]],
   crumbs: () => [
@@ -2015,6 +2021,9 @@ const icon = k => { const d = SHAPES[k].map(q => `M${q.map(v => `${v[0].toFixed(
 $('icSlow').innerHTML = icon('slow'); $('icPause').innerHTML = icon('pause'); $('icForward').innerHTML = icon('forward'); for (const k of POWERS) $('pk_' + k).querySelector('b').innerHTML = icon(k); $('icCheese').innerHTML = icon('cheese').replace(' aria-label="undefined"', ' aria-hidden="true"').replace('</svg>', '<g fill="#c98a00"><circle cx=".55" cy="-.05" r=".17"/><circle cx="-.1" cy=".3" r=".15"/><circle cx=".45" cy=".4" r=".1"/></g></svg>');
 
 /* ---------- HUD ---------- */
+// 0 to 1: how far the rat is down in a crouch while it rolls. Loudness and pitch of the wheels: in a crouch there is rushing air on top
+const tucked = p => p.st === 'ground' && !p.manual && !(p.skid > 0) ? clamp(p.charge / T.chargeTime, 0, 1) * clamp(Math.hypot(p.vs, p.vz) / T.cruise, 0, 1) : 0;
+const rollOf = p => { if (p.st === 'grind') return [.1, 2400]; if (p.st !== 'ground') return [0, 420]; const v = Math.hypot(p.vs, p.vz), k = tucked(p); return [.04 * Math.min(1, v / 12) * (1 + .8 * k), 420 * (1 + k * clamp(v / 20, .5, 1.5))]; };
 const speedNow = p => p.st === 'grind' ? p.rv : p.st === 'air' ? Math.hypot(p.vert ? p.vy : p.vx, p.vz) : Math.hypot(p.vs, p.vz);
 let msgT = 0, hintT = 0, dial = 0, popv = null;
 // Comic pop-ups. They stand at the left edge, clear of the combo meter, the points and the balance meter. Each kind of moment has its own words and color.
@@ -2160,7 +2169,7 @@ async function boot() {
     while (acc >= 1 / 120) { acc -= 1 / 120; if (still) continue; if (phase === 'play') step(1 / 120); else if (phase === 'rewind') stepRewind(1 / 120); }
     for (let i = 0; i < events.length; i++) { const e = events[i]; SFX[e.type]?.(e); react(e); R3.react(e); if (tut) lessonSees(e); else if (inCity()) { storySees(e); if (e.type === 'rewound' && e.lost > 0) addRep(-e.lost / 25); } else if (inPlace()) placeSees(e); } events.length = 0;
     if (still) ; else if (tut && phase === 'play') tutStep(dt); else if (inCity() && phase === 'play') storySees(null, dt);
-    if (roll) { const p = S.p, on = phase === 'play' && sound && !still; roll.gain.value = !on ? 0 : p.st === 'grind' ? .1 : p.st === 'ground' ? .04 * Math.min(1, Math.hypot(p.vs, p.vz) / 12) : 0; roll.freq.value = p.st === 'grind' ? 2400 : 420; }
+    if (roll) { const [v, f] = rollOf(S.p); roll.gain.value = phase === 'play' && sound && !still ? v : 0; roll.freq.value = f; }
     if (!window.__quiet) { hud(dt); R3.draw(still ? 0 : dt); recPic(); }
   };
   window.__game = { beginPlace, REAL, MAPS, inSolid, roofAt, moveNames: () => [...FLIPS, ...GRABS, ...GRINDS, ...LIPS].map(q => q[0]).concat(GRINDS.map((_, i) => gname({ gk: i, dark: 1 }))), bladeName: n => BLADE[n] || n, words: { WORDS, HUGE, POWERW, comic, five: fiveShow, comboWord, get pop() { return popv; } }, get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };

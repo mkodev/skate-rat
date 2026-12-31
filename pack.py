@@ -35,7 +35,8 @@ To change a button or key, open "Controls" and pick it.
 
 BASICS (controller / keyboard)
 Skate               stick / W A S D
-Jump                A / Space   (hold longer to go higher)
+Jump                A / Space   (hold to crouch: you gain speed, and the
+                    jump gets higher the longer you hold it)
 Push, flip,
 switch grinds       X / J
 Grab; on a rail,

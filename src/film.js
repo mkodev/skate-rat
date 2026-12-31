@@ -180,7 +180,7 @@ function filmFrame(dt) {
   const { a, b } = f.clip; let go = 0, t0 = f.t; if (f.on && !f.ask) { if (t0 >= b - 1e-6 || t0 < a - 1e-6) { if (out) return void filmDone(); t0 = f.t = a; f.seek = true; } if (!f.seek) { go = Math.min(dt * cur().sp, b - t0); f.t = t0 + go; } }
   dress(f.t * TFPS); if (f.seek) filmWarm(); const move = f.seek ? 0 : go || Math.min(.05, Math.abs(f.t - f.drawn)), star = f.clip.star; f.drawn = f.t; filmPut(f.t * TFPS); phase = 'play';
   if (go > 0) { S = f.F[0]; RAT = f.looks[0]; view.a = S.va || 0; R3.turn(0); for (const e of f.ev) if (e[0] > t0 && e[0] <= f.t) { const q = { ...(e[2] || {}), type: e[1] }; SFX[q.type]?.(q); R3.react(q); } }
-  S = f.F[star]; RAT = f.looks[star] || RAT; view.a = S.va || 0; if (roll) { const p = S.p, on = go > 0 && sound; roll.gain.value = !on ? 0 : p.st === 'grind' ? .1 : p.st === 'ground' ? .04 * Math.min(1, Math.hypot(p.vs, p.vz) / 12) : 0; roll.freq.value = p.st === 'grind' ? 2400 : 420; }
+  S = f.F[star]; RAT = f.looks[star] || RAT; view.a = S.va || 0; if (roll) { const [v, f] = rollOf(S.p); roll.gain.value = go > 0 && sound ? v : 0; roll.freq.value = f; }
   filmEye(go, f.seek || !go); f.seek = false; if (!window.__quiet) R3.drawFilm(move); phase = 'menu'; if (window.__quiet) return;
   if (out) filmCopy(); { const cv = $('fmt'), k = Math.min(devicePixelRatio, 2), w = Math.round(f.box.w * k), h = Math.round(f.box.h * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'); g.clearRect(0, 0, w, h); if (f.clip.titles) filmTitles(g, w, h); } filmClock();
 }

@@ -88,7 +88,7 @@ function duoFrame(dt, acc) {
   duoClock(dt);
   for (const i of [0, 1]) {
     sw(i); R3.eye(i); for (let n = 0; n < events.length; n++) { const e = events[n]; SFX[e.type]?.(e); react(e); R3.react(e); } events.length = 0;
-    const p = S.p, v = phase !== 'play' || still[i] ? 0 : p.st === 'grind' ? .1 : p.st === 'ground' ? .04 * Math.min(1, Math.hypot(p.vs, p.vz) / 12) : 0; if (v > vol) { vol = v; fr = p.st === 'grind' ? 2400 : 420; }
+    const p = S.p, [w, f] = rollOf(p), v = phase !== 'play' || still[i] ? 0 : w; if (v > vol) { vol = v; fr = f; }
   }
   if (roll) { roll.gain.value = sound ? vol : 0; roll.freq.value = fr; }
   if (!window.__quiet) { for (const i of [0, 1]) { sw(i); hud(dt); } R3.draw2(dt, still); for (const i of [0, 1]) { sw(i); recPic(); } R3.relief(dt); }

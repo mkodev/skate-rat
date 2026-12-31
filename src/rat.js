@@ -183,7 +183,7 @@
     board.position.copy(rag.b).sub(rat.position); board.quaternion.copy(rag.bq);
   }
   function ragEnd() { rag = null; torso.position.set(0, .3, 0); torso.rotation.set(.9, .35, 0); head.rotation.set(0, 0, 0); armL.g.rotation.set(0, 0, 0); armR.g.rotation.set(0, 0, 0); legF.g.position.set(.05, .84, .3); legB.g.position.set(-.05, .84, -.3); legF.g.rotation.set(0, 0, 0); legB.g.rotation.set(0, 0, 0); board.position.set(0, 0, 0); board.rotation.set(0, 0, 0); if (blade) { bc.splice(0, NB, ...BP.low); bq.identity(); by = br = brl = bup = over = twB = 0; } }
-  let vfl = 0, flipZ = 0, tx = 0, bs = 0, fv = 0, fb = 0, wasSt = '', px0 = 0, py0 = 0, pz0 = 0; const slip = new V(), gv = [0, 0, 0, 0], lv = [0, 0, 0, 0], qT = new THREE.Quaternion(), qU = new THREE.Quaternion();
+  let tuckS = 0, vfl = 0, flipZ = 0, tx = 0, bs = 0, fv = 0, fb = 0, wasSt = '', px0 = 0, py0 = 0, pz0 = 0; const slip = new V(), gv = [0, 0, 0, 0], lv = [0, 0, 0, 0], qT = new THREE.Quaternion(), qU = new THREE.Quaternion();
   /* ---------- the kick push ----------
      These two legs have knees and stand in for the plain ones while the rat pushes. The left foot stays on the board in front and the right foot does the work, on the right side of the board.
      t is seconds since the kick. Another kick that comes in while the foot is still behind goes straight into the next stride. */
@@ -376,7 +376,8 @@
       torso.position.y -= kq[0]; torso.rotation.x -= kq[1]; torso.rotation.y -= kq[2]; kq.fill(0);
       torso.position.y = lerp(torso.position.y, .8 - crouch * .42, ease); torso.rotation.set(lerp(torso.rotation.x, .15 + crouch * .5 + (p.manual ? (flow ? lerp(p.nose ? -.25 : .3, p.nose ? .3 : -.25, s2) : p.nose ? .3 : -.25) + p.b * .5 : 0), ease), lerp(torso.rotation.y, .35, ease), lerp(torso.rotation.z, lean, ease));
       head.rotation.set(-torso.rotation.x * .8, -.35 + Math.sin(vis * 1.3) * .08 + (1 - Math.cos(fb)) * .45 * (p.tc || 1), 0); // eyes stay on the road while the body turns
-      const out = p.st === 'grind' || p.st === 'lip' || p.manual || p.skid > 0 || p.gt > 0 ? 1.45 : p.st === 'air' ? 1.1 : .35; armL.g.rotation.set(0, 0, lerp(armL.g.rotation.z, p.grab > 0 ? .25 : out + p.b * .5, ease)); armR.g.rotation.set(p.grab > 0 ? -.6 : 0, 0, lerp(armR.g.rotation.z, p.grab > 0 ? -.05 : -out + p.b * .5, ease));
+      tuckS = lerp(tuckS, p.push > 0 ? 0 : tucked(p), 1 - Math.exp(-dt * 10)); const ab = tuckS * .85; // in a crouch the arms go back, out of the wind
+      const out = p.st === 'grind' || p.st === 'lip' || p.manual || p.skid > 0 || p.gt > 0 ? 1.45 : p.st === 'air' ? 1.1 : .35; armL.g.rotation.set(ab, 0, lerp(armL.g.rotation.z, p.grab > 0 ? .25 : out + p.b * .5, ease)); armR.g.rotation.set(p.grab > 0 ? -.6 : ab, 0, lerp(armR.g.rotation.z, p.grab > 0 ? -.05 : -out + p.b * .5, ease));
       for (const [l, s] of [[legF, 1], [legB, -1]]) { l.g.position.y = .84 - crouch * .28; l.g.scale.y = 1 - crouch * .42; l.g.rotation.x = s * -.12; l.g.rotation.z = s * .08; }
       if (fr > .01 || fu > .01) {
         torso.position.y = lerp(torso.position.y, .42, fr); torso.rotation.x = lerp(torso.rotation.x, .95, fr); torso.rotation.y = lerp(torso.rotation.y, .1, fr); head.rotation.x = -torso.rotation.x * .6;
