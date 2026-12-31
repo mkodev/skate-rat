@@ -29,4 +29,4 @@ Then open `out/index.html` through a local web server, for example `npx serve ou
 
 ## Versions
 
-Every release has a tag, such as `v49`. Versions before v37 were not kept as source.
+Every release is one commit that starts with its version number, such as `v49`. Versions before v37 were not kept as source.
