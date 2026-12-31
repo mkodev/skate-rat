@@ -23,10 +23,10 @@ function duoOn() { makePanes(); document.body.classList.add('duo'); document.bod
 function quitDuo() { if (duo.i) sw(0); pane = null; duo = null; Object.assign(view, savedZoom()); camDirty = false; look3 = 0; own = true; RAT = RATS[who]; document.body.classList.remove('duo', 'free'); R3.split(false); }
 function beginDuo() {
   audio(); recEnd(); const old = duo, dev = old ? old.dev : [...seats], game = old ? old.game : duoSet.game, rats = old ? old.rats : [duoSet.first, 1 - duoSet.first], wins = old ? old.wins : [0, 0], ps = [];
-  if (old) { if (old.i) sw(0); duo = null; } else setMap(duoSet.place); warm = warm0 = null; talk = null; pane = null; const base = fresh(), city = inCity();
+  if (old) { if (old.i) sw(0); duo = null; } else setMap(duoSet.place); warm = warm0 = null; talk = null; pane = null; const base = fresh(), city = inTown(), at = MAPS[MAP].start || [30, 45, .1];
   for (const i of [0, 1]) {
-    const g = i ? -1 : 1, x = city ? 30 + g * 1.7 : g * 2.2; S = i ? { ...fresh(), ...worldOf(base) } : base; Object.assign(S.p, { x, s: x }, city ? { z: 45, vs: .4, vz: 7 } : {}); // player 1 starts on the left, like on the screen
-    hist = []; phase = 'play'; rw = null; view = { a: city ? .1 : 0, free: 0, ...savedZoom() }; events = []; down = {}; hit = {}; rel = {}; frozen = false; picked = {}; holdT = -1; solo = true; stickX = stickY = lookX = lookY = look3 = 0; padObj = null; padWas = {}; padSkip = true; padOwn = {}; using = dev[i] === 'keys' ? 'keys' : 'pad'; RAT = RATS[rats[i]]; tick = i * 2; rec = null; msgT = 0; dial = 0; popv = null; wordN = i * 2; fiveT = 0;
+    const g = i ? -1 : 1, x = city ? at[0] + g * 1.7 * Math.cos(at[2]) : g * 2.2; S = i ? { ...fresh(), ...worldOf(base) } : base; Object.assign(S.p, { x, s: x }, city ? { z: at[1] - g * 1.7 * Math.sin(at[2]), vs: Math.sin(at[2]) * 7, vz: Math.cos(at[2]) * 7 } : {}); // player 1 starts on the left, like on the screen
+    hist = []; phase = 'play'; rw = null; view = { a: city ? at[2] : 0, free: 0, ...savedZoom() }; events = []; down = {}; hit = {}; rel = {}; frozen = false; picked = {}; holdT = -1; solo = true; stickX = stickY = lookX = lookY = look3 = 0; padObj = null; padWas = {}; padSkip = true; padOwn = {}; using = dev[i] === 'keys' ? 'keys' : 'pad'; RAT = RATS[rats[i]]; tick = i * 2; rec = null; msgT = 0; dial = 0; popv = null; wordN = i * 2; fiveT = 0;
     emit('place'); ps.push(mine());
   }
   duo = { i: 0, ps, dev, game, rats, wins, took: [], clock: DUOTIME, over: 0, done: [0, 0], final: [0, 0] }; take(ps[0]); duoOn(); shown = ['Two players', '', 'Keep skating']; resume();
@@ -52,7 +52,7 @@ function pollDuo() {
 // drop in beside the other rat, wherever it is. Costs the combo, nothing else
 function reunite() {
   if (phase !== 'play' || duo.done[duo.i] || S.p.st === 'bail') return; const q = duo.ps[1 - duo.i], o = q.S.p, p = S.p, t = o.st === 'grind' && o.tan, vx = t ? t[0] * o.rv : o.st === 'ground' ? o.vs : o.vx, vz = t ? t[2] * o.rv : o.vz, v = Math.hypot(vx, vz), a = v > 1 ? Math.atan2(vx, vz) : q.view.a, sp = clamp(v, 7, 16);
-  p.s = clamp(o.x + Math.cos(a) * 2 - Math.sin(a) * 3, -W + 1.5, W - 1.5); p.z = o.z - Math.sin(a) * 2 - Math.cos(a) * 3; p.z = inCity() ? clamp(p.z, CZ0 + 2, CZ1 - 2) : wrap(p.z); clearSpot(p); S.combo = null; hist = [];
+  p.s = clamp(o.x + Math.cos(a) * 2 - Math.sin(a) * 3, -W + 1.5, W - 1.5); p.z = o.z - Math.sin(a) * 2 - Math.cos(a) * 3; p.z = inTown() ? clamp(p.z, EZ0 + 2, EZ1 - 2) : wrap(p.z); clearSpot(p); S.combo = null; hist = [];
   Object.assign(p, { st: 'ground', x: p.s, y: 0, vs: Math.sin(a) * sp, vz: Math.cos(a) * sp, vx: 0, vy: 0, vert: 0, spin: 0, flip: 0, grab: 0, manual: 0, nose: 0, dark: 0, rail: -1, link: 0, needRevert: 0, charge: 0, pop: 0, push: 0, skid: 0, up: 0, ff: 0, fd: 0, vf: 0, tw: 0, gt: 0, plan: 0, hop: null, safe: 1.2 });
   view.a = a; view.free = 0; emit('place'); emit('unfreeze');
 }
@@ -106,7 +106,7 @@ function duoHint() {
   return far && k && !S.combo && duo.game === 'free' ? `Press ${k} to jump to ${duoName(1 - duo.i)}` : '';
 }
 /* the card on the start screen: who plays with what, where, and which game */
-let seats = [null, null]; const duoSet = { place: 'drain', game: 'free', first: 0 }, PLACES = [['drain', 'Storm drain'], ['city', CITY]], GAMES = [['free', 'Skate together'], ['battle', '2-minute battle']];
+let seats = [null, null]; const duoSet = { place: 'drain', game: 'free', first: 0 }, PLACES = [['drain', 'Storm drain'], ['city', CITY], ...REAL.map(id => [id, MAPS[id].name])], GAMES = [['free', 'Skate together'], ['battle', '2-minute battle']];
 try { const v = JSON.parse(localStorage.getItem('skaterat.duo') || 'null'); if (PLACES.some(q => q[0] === v?.place)) duoSet.place = v.place; if (GAMES.some(q => q[0] === v?.game)) duoSet.game = v.game; } catch {}
 const saveDuo = () => { try { localStorage.setItem('skaterat.duo', JSON.stringify({ place: duoSet.place, game: duoSet.game })); } catch {} };
 // true when the press was used to join. A second controller takes over from the keyboard

@@ -222,3 +222,14 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+==========
+
+Map data
+
+The three Cleveland locations are based on map data from OpenStreetMap
+(© OpenStreetMap contributors) and the Overture Maps Foundation, available
+under the Open Database License (ODbL): https://www.openstreetmap.org/copyright
+and https://docs.overturemaps.org/attribution/. Streets, buildings and water
+were simplified, made smaller and changed for skating.

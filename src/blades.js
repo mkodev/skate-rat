@@ -103,7 +103,7 @@
           bt[o] = -s * lerp(.16, .05, e); bt[o + 2] = lerp(-.05, .12, e); bt[o + 3] = -s * .08; bt[o + 5] = -s * .06 * e; bt[1] = -s * .1 * e; bt[2] = .02 * e; bt[0] -= .17 * e; bt[3] += .34 * e; bt[4] = s * .1 * reach; bt[5] = s * .34 * (reach * 2 - 1) * e * -1; bt[6] = -bt[5] * .9; bt[7] -= .3 * e;
           const f = s > 0 ? 20 : 23, g = s > 0 ? 23 : 20, w = reach; // the arm on the pushing side swings forward, the other one back
           bt[f] = s * lerp(.24, .02, w); bt[f + 1] = lerp(-.46, -.3, w); bt[f + 2] = lerp(-.2, .46, w); bt[g] = -s * lerp(.22, .34, w); bt[g + 1] = lerp(-.46, -.24, w); bt[g + 2] = lerp(.3, -.44, w); rate = 48;
-          if (live2 && st > .05 && st < .2 && (sDust += dt) > .03) { sDust = 0; const q = kick[s > 0 ? 0 : 1].foot, o2 = bodyG.localToWorld(kC.set(q.position.x, q.position.y - .3, q.position.z)); puff(o2.x, o2.y, o2.z, 1, inCity() ? '#d9cdbb' : '#efe0c2', 1.4, .8); }
+          if (live2 && st > .05 && st < .2 && (sDust += dt) > .03) { sDust = 0; const q = kick[s > 0 ? 0 : 1].foot, o2 = bodyG.localToWorld(kC.set(q.position.x, q.position.y - .3, q.position.z)); puff(o2.x, o2.y, o2.z, 1, inTown() ? '#d9cdbb' : '#efe0c2', 1.4, .8); }
         }
         if (p.slide > 0) { blend(BP.stop, .8); bt[8 + 3] = -.75; bt[14 + 3] = .75; bt[8 + 5] = .3; bt[14 + 5] = -.3; bt[3] = .1; rate = 20; } // braking: toes in, a snow plough
         if (ch > 0) { blend(BP.low, Math.min(1, ch * 1.15)); rate = Math.max(rate, 20); }

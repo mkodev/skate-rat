@@ -254,7 +254,7 @@
     const hy = torso.position.y + .02;
     [legF, legB].forEach((l, i) => { const k = kick[i], g = l.g.position; k.th.material = k.sh.material = k.knee.material = l.e.material; k.cuff.visible = cuffs[i].visible; k.boot.visible = boots[i].visible; k.shoe.visible = shoesM[i].visible;
       kA.set(lerp(g.x, i ? -.15 : .09, e), lerp(g.y, hy, e), lerp(g.z, i ? .06 : .16, e)); const q = kRest[i];
-      if (i) { const w = on ? 1 : kw; const F2 = kickTmp.set(lerp(q.x, f[0], w), lerp(q.y, f[1], w), lerp(q.z, f[2], w)), d = F2.distanceTo(kA); if (d > .72) F2.sub(kA).multiplyScalar(.72 / d).add(kA); legTo(k, kA, F2, f[3] * w, e); if (on && live2 && t > .1 && t < .27 && (kDust += dt) > .025) { kDust = 0; const o = bodyG.localToWorld(kC.set(F2.x, .05, F2.z - .12)); puff(o.x, o.y, o.z, 1, inCity() ? '#d9cdbb' : '#efe0c2', 1.3, .8); } }
+      if (i) { const w = on ? 1 : kw; const F2 = kickTmp.set(lerp(q.x, f[0], w), lerp(q.y, f[1], w), lerp(q.z, f[2], w)), d = F2.distanceTo(kA); if (d > .72) F2.sub(kA).multiplyScalar(.72 / d).add(kA); legTo(k, kA, F2, f[3] * w, e); if (on && live2 && t > .1 && t < .27 && (kDust += dt) > .025) { kDust = 0; const o = bodyG.localToWorld(kC.set(F2.x, .05, F2.z - .12)); puff(o.x, o.y, o.z, 1, inTown() ? '#d9cdbb' : '#efe0c2', 1.3, .8); } }
       else legTo(k, kA, kickTmp.set(lerp(q.x, .02, e), lerp(q.y, .45, e), lerp(q.z, .3, e)), 0, e); });
   }
   const kickTmp = new V();

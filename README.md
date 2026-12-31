@@ -22,10 +22,17 @@ Then open `out/index.html` through a local web server, for example `npx serve ou
 - `src/blades.js`: the rollerblading rat
 - `src/duo.js`: two players
 - `src/film.js`: recordings and the clip editor
+- `src/cleveland.js`: the three Cleveland locations (streets, buildings, rails, ramps, goals)
+- `src/cleveland-look.js`, `src/look-square.js`, `src/look-ohio.js`, `src/look-wade.js`: how they look
+- `src/places.js`: goals, hidden finds, the little map and the Locations card. `src/placepics.js` holds its pictures.
 - `src/index.html`: the page, menus and styles
 - `mk.py` joins everything into one file, and `pack.py` makes the zip.
 - `docs/index.html`: the playable page that GitHub Pages serves. `npm run pages` rebuilds it.
 - `tests/`: automated checks used during development. They expect this folder at `~/skate` and Playwright with Chromium.
+
+## Map data
+
+The three locations (Public Square, Ohio City and Wade Oval in Cleveland, Ohio) are based on map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and the [Overture Maps Foundation](https://docs.overturemaps.org/attribution/), available under the Open Database License. Streets, buildings and water were simplified, made smaller and changed for skating.
 
 ## Versions
 

@@ -103,7 +103,7 @@ const keep = f => dbRun('readwrite', f).then(() => { shelf.full = false; }, e =>
 const shelfUp = (async () => { try { for (const n of ['takes', 'clips']) for (const v of await dbRun('readonly', s => s(n).getAll()) || []) if (v?.id && !shelf[n].has(v.id)) shelf[n].set(v.id, v); } catch { shelf.keeps = false; } if (card === 'tapes') drawTapes(); })();
 const bodyOf = async id => { const d = await (shelf.data.get(id) || dbRun('readonly', s => s('data').get(id))); const b = JSON.parse(await unpack(d)); for (const k in b.cols) b.cols[k] = unsqueeze(b.cols[k]); return b; };
 /* the list, on the start screen and in the pause menu */
-const PLACE = { drain: 'Storm drain', city: 'New Rat City', boss: 'Boss hill' };
+const PLACE = { drain: 'Storm drain', city: 'New Rat City', boss: 'Boss hill', ...Object.fromEntries(REAL.map(id => [id, MAPS[id].name])) };
 const when = t => { const d = new Date(t), n = new Date(), y = new Date(n); y.setDate(y.getDate() - 1); return `${d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
 const clipsOf = id => [...shelf.clips.values()].filter(c => c.take === id);
 function openTapes() { audio(); if (card === 'tapes') return void showCard(atHome() ? '' : 'controls'); recEnd(); showCard('tapes'); drawTapes(); ($('tlist').querySelector('button') || $('tapb')).focus(); }
@@ -201,7 +201,7 @@ function lookOf(s, t) {
 }
 // a camera that runs along must not end up behind a wall: how much of the way out from the rat is open
 function roomOf(c) {
-  const side = inDrain() ? XD - .9 : inCity() ? XD + 6 : XD; let v = 1; for (let i = 1; i <= 16; i++) { const u = i / 16, x = lerp(c[3], c[0], u), y = lerp(c[4], c[1], u), g = groundY(x, wrap(lerp(c[5], c[2], u))); if (Math.abs(x) > side || (g > y - .15 && g > c[4] + 1.6)) { v = Math.max(.12, (i - 1.3) / 16); break; } } return v;
+  const side = inDrain() ? XD - .9 : inTown() ? XD + 6 : XD; let v = 1; for (let i = 1; i <= 16; i++) { const u = i / 16, x = lerp(c[3], c[0], u), y = lerp(c[4], c[1], u), g = groundY(x, wrap(lerp(c[5], c[2], u))); if (Math.abs(x) > side || (g > y - .15 && g > c[4] + 1.6)) { v = Math.max(.12, (i - 1.3) / 16); break; } } return v;
 }
 // the way ahead is known, so the camera draws in before it comes to a wall and never has to jump: every moment nearby has a say, the closer the more
 const rooms = new WeakMap(), NEARBY = .45;

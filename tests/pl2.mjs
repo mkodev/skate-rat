@@ -1,0 +1,24 @@
+// all fifteen hidden finds of the three places, reached with a simulated controller:  node pl2.mjs [1 = rollerblader]
+if (process.argv[2] === '1') process.env.WHO = '1';
+import { open } from './shot_out.mjs'; import { dlib, show } from './dlib.mjs'; import { plib } from './plib.mjs';
+const { b, pg, errs } = await open({ width: 640, height: 360 }); await pg.evaluate(dlib); await pg.evaluate(plib); await pg.evaluate(() => { window.__norender = true;
+  window.got = (id, i) => !!JSON.parse(localStorage.getItem('skaterat.places') || '{}')[id]?.finds.includes(i); window.fly = (a, n = 90) => { let q = 0; while (q++ < n && G.S.p.st === 'air') { if (a !== undefined) stick(a); A(1); } X(0, 0, 0); return pos(); }; window.ride = (n = 1500, f) => { let t = 0; while (t++ < n && G.S.p.st === 'grind' && !(f && f())) A(1); return pos(); }; });
+await show(pg, () => { A(3); T(0, 0); G.setEasy(true); G.beginPlace('square'); A(5); let e;
+  put(22, 163, 0, 13); e = drive([[22, 179], [22, 186]]); ok('square 1: on the lawn by the church', got('square', 0), e);
+  e = mount(r => r.pts.some(p => Math.hypot(p[0] + 27, p[2] - 126.2) < 6 && Math.abs(p[1] - 1.9) < .1), 1, { d: 4 }); ok('square 2: monument terrace', got('square', 1), e);
+  put(56, 85, 2.6, 9, 22.05); e = drive([[51, 78], [52, 66], [62, 55], [75, 50], [80, 49]]); ok('square 3: Terminal roof', got('square', 2), e);
+  put(-20, 223.5, 0, 9, 27.05); e = drive([[-14, 226], [-11.6, 230], [-13, 234]]); ok('square 4: roof by Key Tower', got('square', 3), e);
+  put(-76, 232, 0, 13); e = drive([[-76, 252], [-76, 269.5]], { v: 18, jump: 2, n: 30 }); e += ' ' + fly(); ok('square 5: off the Mall', got('square', 4), e); return done(); });
+await show(pg, () => { let e; G.beginPlace('ohio'); A(5);
+  put(-6, 149.75, -Math.PI / 2, 13); e = drive([[-20, 150.4], [-31.6, 153]], { jump: 3, n: 8 }); e += ' ' + fly(); ok('ohio 1: in the hall', got('ohio', 0), e);
+  put(-6.5, 157.3, -2, 9, 7.85); e = drive([[-14, 154], [-19, 149.75]]); ok('ohio 2: top of the hall roof', got('ohio', 1), e);
+  put(-81, 160, 0, 13); e = drive([[-81, 200], [-81, 216]], { v: 14 }); e += ' ' + ride() + ' ' + drive([[-81, 200], [-81, 216]], { v: 14 }) + ' ' + ride(); ok('ohio 3: on the train', got('ohio', 2), e);
+  put(-22, 141.9, Math.PI / 2, 13, 7.85); e = drive([[-10, 142], [-2, 142.4]], { jump: 2.5, n: 8 }); e += ' ' + ride(); A(20); ok('ohio 4: end of the tower rail', got('ohio', 3), e + ' ' + pos());
+  put(-24, 124, Math.PI, 13); e = drive([[-23, 112], [-22, 104], [-22, 101]]); ok('ohio 5: on the green mound', got('ohio', 4), e); return done(); });
+await show(pg, () => { let e; G.beginPlace('wade'); A(5); const r = G.RAILS.findIndex(r => r.pts && r.pts.some(p => Math.hypot(p[0], p[2] - 153.4) < 1 && p[1] > 2)); out.push(`     fountain rail ${G.RAILS[r].name} ${G.RAILS[r].len.toFixed(1)} m, from ${G.RAILS[r].pts[0].map(v => v.toFixed(1))}`);
+  put(0, 124, 0, 13); e = drive([[0, 142]], { jump: 3, n: 8 }); { const P = G.S.p, L = r => G.RAILS[r].len, left = () => P.rdir > 0 ? L(P.rail) - P.rd : P.rd; let t = 0; while (t++ < 400 && P.st === 'grind' && left() > 3 + P.rv * 28 / 60) A(1); B(0, 0, 1); A(28); B(0, 0, 0); A(1); e += ' ' + fly(); } ok('wade 1: above the fountain', got('wade', 0), e);
+  put(-27, 318, 0, 13); e = drive([[-27, 331]], { jump: 3.4, n: 26 }); e += ' ' + fly(); if (G.S.p.st === 'grind') { B(0, 0, 1); A(8); stick(0); B(0, 0, 0); A(1); e += ' ' + fly(0) + ' ' + drive([[-27, 335.6]]); } ok('wade 2: on the stage', got('wade', 1), e);
+  put(14.8, 200.6, -.7, 9, 8.45); e = drive([[2, 212], [2, 216]]); e += ' ' + ride() + ' ' + fly() + ' ' + drive([[2, 212], [2, 216]]); ok('wade 3: museum roof', got('wade', 2), e);
+  put(50, 322, 0, 13); e = drive([[50, 340], [50, 373]]); ok('wade 4: up the glacier roof', got('wade', 3), e);
+  e = mount(r => r.name === 'carousel rail', 1); e += ' ' + fly(Math.atan2(-71 - G.S.p.x, 207 - G.S.p.z)); e += ' ' + drive([[-71, 207]], { r: .7 }); ok('wade 5: carousel roof', got('wade', 4), e); return done(); });
+const e = errs.filter(e => !/GL|ERR_FAILED/.test(e)); if (e.length) console.log(e); await b.close();

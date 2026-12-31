@@ -1,0 +1,22 @@
+// every goal of the three places, played with a simulated controller:  node pl1.mjs [1 = rollerblader]
+if (process.argv[2] === '1') process.env.WHO = '1';
+import { open } from './shot_out.mjs'; import { dlib, show } from './dlib.mjs'; import { plib } from './plib.mjs';
+const { b, pg, errs } = await open({ width: 640, height: 360 }); await pg.evaluate(dlib); await pg.evaluate(plib); await pg.evaluate(() => { window.__norender = true; });
+await show(pg, () => { A(3); T(0, 0); G.setEasy(true); G.beginPlace('square'); A(5); ok('square: starts', G.MAP === 'square' && G.phase === 'play' && document.body.classList.contains('place'), pos()); let e;
+  e = mount(r => r.wing === 's', 1, { d: 60, until: () => (G.S.p.lap || 0) > 0 && G.S.combo?.names.includes('Full Lap') }); const e2 = mount(r => r.wing === 'n', 1, { d: 30, until: () => has('square', 'laps') }); ok('square: laps', has('square', 'laps'), e + ' / ' + e2);
+  e = mount(r => r.to === 'tower', 1); A(60); ok('square: tower', has('square', 'tower'), e + ' / ' + pos());
+  e = mount(r => r.hi === 'tower', 1, { until: () => (G.S.p.lap || 0) > 60, back: 5, jump: 3 }); out.push('     tower roof rail: ' + e);
+  put(49.5, 87.5, Math.atan2(-15 - 49.4, 213.5 - 85.8), 9, 23.1); return done(); });
+await show(pg, () => { let e; const r = G.RAILS.find(r => r.to === 'key'); A(1); put(r.pts[0][0], r.pts[0][2] - 4, Math.atan2(-64.4, 127.7), 9); out.push('     on the tower roof: ' + pos()); e = mount(r => r.to === 'key', 1, { back: 4, jump: 2, n: 6 }); A(50); out.push('     to Key Tower: ' + e + ' / ' + pos());
+  put(-20, 223.5, Math.atan2(-64.4, 127.7), 13, 27.05); e = drive([[-25, 228], [-29, 235]], { jump: 2, n: 10 }); out.push('     on the roof next to Key Tower: ' + e); let t = 0; while (t++ < 1500 && G.S.p.st === 'grind' && !has('square', 'key')) A(1); ok('square: key', has('square', 'key'), e);
+  put(-76, 232, 0, 13); e = drive([[-76, 252], [-76, 269.5]], { v: 24, jump: 2, n: 24 }); let q = 0; while (q++ < 120 && G.S.p.st === 'air') A(1); ok('square: drop', has('square', 'drop'), e + ' / ' + pos()); return done(); });
+await show(pg, () => { let e; G.beginPlace('ohio'); A(5); ok('ohio: starts', G.MAP === 'ohio' && G.phase === 'play', pos());
+  put(-19, 126, 0, 13); e = drive([[-19, 150], [-19, 172]]); ok('ohio: hall, south to north', has('ohio', 'hall'), e); put(14, 149.75, -Math.PI / 2, 13); e = drive([[-20, 149.75], [-52, 149.75]]); out.push('     the long way: ' + e);
+  e = mount(r => r.to === 'roof' && r.pts[0][0] > 0, 1); A(40); out.push('     wire from the alley to the roof: ' + e + ' / ' + pos()); e = mount(r => r.to === 'roof' && r.pts[0][0] < 0, 1); A(40); out.push('     wire from Lorain Avenue to the roof: ' + e + ' / ' + pos()); put(-22, 141.9, Math.PI / 2, 13, 7.85); e = drive([[-10, 142], [-2, 142.4]], { jump: 2.5, n: 8 }); out.push('     on the roof, towards the clock tower: ' + e); let t = 0; while (t++ < 1500 && G.S.p.st === 'grind') A(1); A(60); ok('ohio: clock', has('ohio', 'clock'), e + ' / ' + pos());
+  e = mount(r => r.train && r.pts[0][0] > -80, 1, { back: 9, jump: 4, n: 34 }); ok('ohio: train', has('ohio', 'train'), e); e = mount(r => r.park, 1, { d: 8, until: () => has('ohio', 'park') }); ok('ohio: park', has('ohio', 'park'), e); return done(); });
+await show(pg, () => { let e; G.beginPlace('wade'); A(5); ok('wade: starts', G.MAP === 'wade' && G.phase === 'play', pos());
+  e = mount(r => r.lagoon, 1, { d: 4, until: () => has('wade', 'lagoon') }); ok('wade: lagoon', has('wade', 'lagoon'), e);
+  put(-4, 121, Math.PI, 13); e = drive([[-4, 100], [-4, 90]]); const sp = Math.hypot(G.S.p.vs, G.S.p.vz); ok('wade: water slows', sp < 7.5 && G.S.p.wet > 0, sp.toFixed(1) + ' m/s, ' + e); ok('wade: no ice goal by wading', !has('wade', 'ice'));
+  put(-4, 119, Math.PI, 13); G.S.ch.pause = 1; B(0, 4, 1); A(1); B(0, 3, 1); A(3); B(0, 3, 0); B(0, 4, 0); A(1); out.push('     pause runs ' + G.S.pw.pause.toFixed(1)); e = drive([[-4, 70], [-4, 20]], { v: 17, stop: 0 }); ok('wade: ice', has('wade', 'ice'), e + ', pause ' + G.S.pw.pause.toFixed(1));
+  e = mount(r => r.to === 'museum', 1); A(50); ok('wade: roof', has('wade', 'roof'), e + ' / ' + pos()); e = mount(r => r.steg, 1, { back: 9, jump: 4, n: 16 }); ok('wade: steggie', has('wade', 'steggie'), e); return done(); });
+const e = errs.filter(e => !/GL|ERR_FAILED/.test(e)); if (e.length) console.log(e); await b.close();
