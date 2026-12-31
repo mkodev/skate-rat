@@ -820,9 +820,9 @@ function stepView(dt) {
   if (view.free > 0 || p.st === 'bail') { view.dr = 0; return; }
   // coming back down above the half pipe: swing round to the way the rat will roll in, in time for the landing, and stay with it down the ramp
   if (p.vert && p.st === 'air') {
-    view.dr = p.vy < .35 * (p.vy0 || 0) ? 1 : 0; if (!view.dr) return; view.home = 0;
+    view.dr = p.vy < .62 * (p.vy0 || 0) ? 1 : 0; if (!view.dr) return; view.home = 0;
     const g = T.gAir * (S.pw.slow > 0 ? .5 : 1), v = Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - R))), left = (p.vy + v) / g, d = angDiff(Math.atan2(-p.vert * Math.max(v, 4), p.vz), view.a);
-    view.a += clamp(d * dt / Math.max(left - .12, .12), -5.5 * dt, 5.5 * dt); return;
+    view.a += clamp(d * dt / Math.max(left - .1 - .22 * (p.vy0 || 0) / g, .12), -5.5 * dt, 5.5 * dt); return;
   }
   if (view.dr) {
     if (p.st === 'ground' && zone(p.s) === 'ramp' && p.vs * f.g < 0 && p.y > R * .3) { view.a += angDiff(Math.atan2(p.vs, p.vz), view.a) * (1 - Math.exp(-dt * 6)); return; }
