@@ -1,0 +1,2 @@
+import fs from 'fs';const s=fs.readFileSync('shot_out.mjs','utf8').replace(/^(.*waitForFunction.*)$/m,"pg.on('pageerror',e=>console.log('PE',e.stack.slice(0,400)));pg.on('console',m=>console.log('C',m.text().slice(0,400)));await pg.goto('http://t/');await pg.waitForTimeout(3000);return {b,pg,errs:[]};");fs.writeFileSync('shot_er.mjs',s);
+const {open}=await import('./shot_er.mjs');const {b}=await open({width:500,height:300});await b.close();

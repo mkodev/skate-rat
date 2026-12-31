@@ -1,0 +1,30 @@
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg,errs}=await open({width:+(process.argv[2]||1280),height:+(process.argv[3]||720)});await pg.evaluate(lib);
+console.log((await pg.evaluate(()=>{const G=__game,out=[],$=i=>document.getElementById(i);__norender=true;__quiet=false;window.gp={index:0,connected:true,id:'8BitDo',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[gp];
+ const B=window.B=(i,v)=>gp.buttons[i]={pressed:!!v,value:v},A=window.A=n=>{for(let i=0;i<n;i++)G.advance(1/60)};
+ const clean=()=>{G.S.trap.forEach(c=>c.t=1e9);G.S.cat.forEach(c=>c.down=1e9);G.S.flk=[]};window.clean=clean;
+ const ok=(n,c,x='')=>out.push(`${c?'ok  ':'FAIL'} ${n} ${x}`),st=()=>JSON.stringify([G.S.t,G.S.clock,G.S.p.x,G.S.p.y,G.S.p.z,G.S.p.b,G.S.combo?.t,G.S.pw,G.S.big]);
+ T0: {G.begin();clean();B(3,1);B(3,0);A(30);G.S.ch={slow:2,pause:0,forward:1};B(4,1);A(8);let a=st();A(120);ok('freeze ground',st()===a&&G.frozen);
+ B(3,1);A(2);B(3,0);A(2);ok('pause not available',!(G.S.pw.pause>0)&&G.S.p.st==='ground');B(2,1);A(3);ok('slow used',G.S.pw.slow>=7&&G.S.ch.slow===1,JSON.stringify(G.S.pw));B(2,0);A(2);B(2,1);A(2);B(2,0);A(2);ok('slow not twice',G.S.ch.slow===1);B(1,1);A(2);ok('ff too',G.S.pw.forward>=7&&G.S.ch.forward===0);A(60);ok('timers stand still',G.S.pw.slow>=7);
+ const v=G.S.p.flip;B(4,0);A(20);ok('resumes',G.S.pw.slow<7&&!G.frozen);ok('B still held: no fingerflip',!G.S.combo||!/finger/i.test(G.S.combo.names.join()),G.S.combo?.names.join());B(1,0);A(5)}
+ {G.begin();clean();A(30);G.S.ch.slow=1;B(4,1);A(20);const n=G.S.p.vz;B(3,1);A(3);B(3,0);A(3);B(0,1);A(3);B(0,0);A(3);B(4,0);A(6);ok('taps in freeze do nothing to the rat',G.S.p.st==='ground'&&!G.S.combo,G.S.p.st);if(G.rec)G.recToggle();}
+ {G.begin();clean();A(30);B(4,1);A(10);B(0,1);A(10);B(4,0);A(25);B(0,0);A(6);ok('A in the freeze records and does not jump',G.S.p.st==='ground'&&!!G.rec,G.S.p.st);if(G.rec)G.recToggle()}
+ {G.begin();clean();A(30);B(0,1);A(20);B(0,0);A(8);B(1,1);A(6);const g=JSON.stringify(G.S.combo?.names);G.S.ch.forward=1;B(4,1);A(20);ok('LB with grab held: no freeze',!G.frozen&&G.S.ch.forward===1&&G.down.grab,g+G.S.p.st);B(4,0);A(3);ok('grab goes on',G.down.grab&&G.S.p.st==='air');B(1,0);A(120);ok('lands',G.S.p.st==='ground')}
+ {G.setEasy(0);G.begin();clean();Object.assign(G.S.p,{st:'grind',rail:G.RAILS.findIndex(r=>r.name==='flat bar'),rd:1,rdir:1,rv:10,b:.3,bv:.2,gk:0,sw:0,dark:0});G.S.combo={pts:1,mult:1,names:['x'],t:0,pow:{},f:1};G.S.ch.pause=1;A(2);B(4,1);A(8);const a=st();A(300);ok('grind freeze 5s',st()===a);B(3,1);A(2);B(3,0);B(4,0);A(2);ok('pause in grind, multiplier',G.S.pw.pause>0&&G.S.combo?.pow.pause===1&&G.S.p.st==='grind',G.S.p.st)}
+ for(const [n,first,second,gap] of [['same frame',4,2,0],['X 1 frame later',4,2,1],['X 5 frames later',4,2,5]]){G.begin();clean();A(20);G.S.ch.slow=2;B(first,1);A(gap);B(second,1);let fz=0;for(let i=0;i<40;i++){A(1);if(G.frozen)fz=1}ok('chord '+n,!fz&&G.S.pw.slow>0&&G.S.ch.slow===1&&!G.S.combo);B(2,0);A(5);ok('still none while held',!G.frozen);B(4,0);A(3);B(4,1);A(9);ok('alone again',G.frozen);B(4,0);A(2)}
+ {G.begin();clean();A(20);B(0,1);A(5);B(4,1);A(20);ok('A held + LB: none',!G.frozen);B(0,0);B(4,0);A(60);B(5,1);B(4,1);A(20);ok('RB + LB: none',!G.frozen);B(5,0);B(4,0);A(30)}
+ {G.begin();clean();A(20);G.S.big=5;B(4,1);A(9);ok('cheese all solid',['slow','pause','forward'].every(k=>!$('pk_'+k).classList.contains('off'))&&/Free/.test($('pk_slow').textContent));B(2,1);A(2);B(2,0);ok('cheese free use',G.S.pw.slow>0);B(4,0);A(2)}
+ {G.begin();clean();A(20);B(4,1);A(9);B(9,1);A(3);B(9,0);A(3);ok('pause menu from freeze',G.phase==='menu'&&!G.frozen);B(4,0);A(2);B(9,1);A(2);B(9,0);A(3);ok('back',G.phase==='play'&&!G.frozen)}
+ {G.begin();clean();A(20);B(4,1);A(9);G.S.p.st='bail';G.S.p.bt=0;A(1);ok('no freeze in a fall',!G.frozen);B(4,0);A(5)}
+ {G.begin();clean();G.S.ch={slow:8,pause:1,forward:0};G.S.tray=['slow','slow','slow','slow'];G.S.combo={pts:10,mult:1,names:['x'],t:9,pow:{},f:1};G.S.p.link=.1;A(60);ok('stops at ten',G.chargeCount()===10,JSON.stringify(G.S.ch));G.S.tray=['pause','pause','pause'];G.S.combo={pts:10,mult:1,names:['x'],t:9,pow:{},f:1};G.S.p.link=.1;A(60);ok('eleventh refused',G.chargeCount()===10)}
+ {const K=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c}));navigator.getGamepads=()=>[gp];G.begin();clean();G.S.ch.slow=1;A(20);K('KeyT','keydown');A(9);const f=G.frozen,l=$('pk_slow').textContent;K('KeyQ','keydown');A(2);K('KeyQ','keyup');K('KeyT','keyup');A(3);ok('keyboard T + Q',f&&G.S.pw.slow>0&&!G.frozen,l);G.S.pw.slow=0;G.S.ch.slow=1;K('KeyQ','keydown');A(3);K('KeyQ','keyup');ok('Q alone',G.S.pw.slow>0)}
+ {G.beginStory();for(let i=0;i<20&&G.phase==='talk';i++){G.nextTalk();A(1)}A(60);B(4,1);A(60);out.push('story phase '+G.phase);ok('city freeze',G.phase==='play'?G.frozen:true);const a2=st();A(60);ok('city stands still',st()===a2);B(4,0);A(5)}
+ return out})).join('\n'));
+const snap=async(n,f)=>{await pg.evaluate(()=>{__norender=true});await pg.evaluate(f);await pg.evaluate(()=>{__norender=false;A(2)});await pg.waitForTimeout(80);await pg.screenshot({path:n})};
+if(process.argv[4]!=='logic'){
+await snap(process.argv[4]+'1.png',()=>{const G=__game;G.begin();clean();G.S.ch={slow:3,pause:0,forward:1};A(60);B(0,1);A(15);B(0,0);A(12);B(4,1);A(9)});
+await snap(process.argv[4]+'2.png',()=>{B(2,1);A(3);B(2,0);A(3)});
+await snap(process.argv[4]+'3.png',()=>{B(4,0);const G=__game;G.beginStory();for(let i=0;i<20&&G.phase==='talk';i++){G.nextTalk();A(1)}G.S.ch={slow:4,pause:5,forward:1};A(90);B(4,1);A(9)});}
+console.log(errs.filter(e=>!/GL|ERR_FAILED/.test(e)));await b.close();
+// saved keys from before
+{const {b,pg}=await open({width:900,height:600});const r=await pg.evaluate(()=>{const k={...__game.KEYS};delete k.power;k.flip='KeyT';localStorage.setItem('skaterat.controls',JSON.stringify({keys:k}));return 1});await pg.reload();await pg.waitForFunction(()=>window.__game&&!document.getElementById('play').disabled);console.log('old keys kept',await pg.evaluate(()=>__game.KEYS.flip+' power '+__game.KEYS.power));await b.close()}

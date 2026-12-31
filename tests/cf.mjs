@@ -1,0 +1,4 @@
+import {open} from './shot_out.mjs';import {bslib} from './bslib.mjs';
+const {b,pg,errs}=await open({width:1280,height:720});await pg.evaluate(bslib);const go=async(n,m,t)=>{await pg.evaluate(([m,t])=>{const G=__game;__norender=true;G.setEasy(1);G.begin();A(30);G.S.trap.forEach(c=>c.t=1e9);G.S.cat.forEach(c=>c.down=1e9);G.S.p.vz=14;A(20);G.S.combo={pts:3200,mult:m-.5,names:['Kickflip','Manual','50-50'],t:2,pow:{},f:1};G.S.p.link=2;A(1);G.S.combo.mult=m;A(t);__norender=false;A(1)},[m,t]);await pg.waitForTimeout(80);await pg.screenshot({path:n})};
+await go('out/f1.png',5,5);await go('out/f2.png',10,10);await go('out/f3.png',15,14);await go('out/f4.png',25,60);
+console.log(await pg.evaluate(()=>{const G=__game;G.beginBoss();__norender=false;A(200);return JSON.stringify(window.__info?.()||'')}));console.log(errs.filter(e=>!/GL|ERR_FAILED/.test(e)));await b.close();

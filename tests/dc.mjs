@@ -1,0 +1,4 @@
+import {open} from './shot_out.mjs';import {bslib} from './bslib.mjs';
+const {b,pg}=await open({width:640,height:360});await pg.evaluate(bslib);
+console.log(await pg.evaluate(()=>{const P=WebGL2RenderingContext.prototype;let n=0,t=0;for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const f=P[k];P[k]=function(...a){n++;t+=(k.includes('Elements')?a[1]:a[2])/3*(k==='drawElementsInstanced'?a[4]:k==='drawArraysInstanced'?a[3]:1);return f.apply(this,a)}}const G=__game,o=[];const m=k=>{__norender=true;A(60);__norender=false;n=t=0;A(1);o.push(`${k}: ${n} draws ${Math.round(t/1000)}k tris`)};
+G.begin();m('drain');G.beginStory();for(let i=0;i<20&&G.phase==='talk';i++){G.nextTalk();A(1)}m('city');G.beginBoss();m('boss start');A(300);G.S.p.z=1000;G.S.bs.z=960;m('boss mid');return o.join('\n')}));await b.close();

@@ -1,0 +1,4 @@
+import {open} from './shot_out.mjs';import {bslib} from './bslib.mjs';
+const {b,pg}=await open({width:1280,height:720});await pg.evaluate(bslib);
+console.log((await pg.evaluate(()=>{const G=__game,out=[];__norender=true;G.beginBoss();A(200);const st=()=>[G.phase,G.S.p.st,G.S.p.why,G.S.p.bt?.toFixed(2),G.S.bs?.caught,$('mt').textContent,$('play').textContent,G.S.bs?.time.toFixed(1)].join('|');G.S.bs.z=G.S.p.z-7;A(10);out.push(st());A(30);B(5,1);A(3);out.push(st());B(5,0);A(120);out.push(st());G.S.bs.z=G.S.p.z-7;G.S.p.safe=0;for(let i=0;i<20;i++){A(12);out.push(st())}
+G.beginBoss();const x=[];gp.axes[0]=1;for(let i=0;i<30;i++)A(1);gp.axes[0]=-1;for(let i=0;i<40;i++){A(1);if(i%5==0)x.push(G.S.p.x.toFixed(2)+'/'+G.S.p.vx.toFixed(1))}out.push(x.join(' '));return out})).join('\n'));await b.close();

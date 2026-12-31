@@ -1,0 +1,12 @@
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg,errs}=await open({width:640,height:400});await pg.evaluate(lib);
+await pg.evaluate(()=>{const G=__game;window.gp={index:0,connected:true,id:'8BitDo (STANDARD GAMEPAD)',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[gp];
+const B=(i,v)=>gp.buttons[i]={pressed:!!v,value:v},A=n=>{for(let i=0;i<n;i++)G.advance(1/60)};
+A(2);B(0,1);A(2);B(0,0);A(2);log.push('A starts: '+G.phase);
+G.begin();G.S.p.z=20;G.S.p.s=G.S.p.x=-8;gp.axes[0]=1;A(20);H.note('stick right');gp.axes[0]=0;gp.axes[1]=1;A(90);H.note('stick back');gp.axes[1]=-1;A(60);
+let v=Math.hypot(G.S.p.vs,G.S.p.vz);B(2,1);A(2);B(2,0);A(3);log.push(`X push ${v.toFixed(1)}->${Math.hypot(G.S.p.vs,G.S.p.vz).toFixed(1)}`);
+gp.axes[1]=0;B(0,1);A(50);B(0,0);A(3);H.note('A held');B(2,1);A(2);B(2,0);A(5);log.push('X in air: '+(G.S.combo?G.S.combo.names.join('+'):'-')+' flip='+JSON.stringify(G.S.p.trick||G.S.p.flip||null));A(60);
+G.S.ch.forward=1;B(4,1);A(1);B(1,1);A(2);B(1,0);B(4,0);A(2);log.push('LB+B forward '+G.S.pw.forward.toFixed(1));
+A(30);const t=G.S.t;B(5,1);A(40);B(5,0);A(4);log.push(`RB rewind ${(t-G.S.t).toFixed(1)}s ${G.phase}`);
+B(9,1);A(2);B(9,0);A(2);log.push('Start: '+G.phase)});
+console.log((await pg.evaluate(()=>log)).join('\n'),errs.filter(e=>!/GPU stall|ERR_FAILED/.test(e)));await b.close();

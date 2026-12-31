@@ -1,0 +1,4 @@
+// the closet at several window sizes: node e1.mjs [tab=N] WxH ...   settles the camera with fine steps before each picture
+import { open } from './shot_out.mjs'; import { dlib } from './dlib.mjs';
+let tab=2,cat='';for(const a of process.argv.slice(2)){if(a.startsWith('tab=')){tab=+a.slice(4);cat='-t'+tab;continue}const [width,height]=a.split('x').map(Number);const {b,pg,errs}=await open({width,height});await pg.evaluate(dlib);
+ const r=await pg.evaluate(tab=>{window.__norender=true;A(5);$('custb').click();A(10);[...$('tabs').children][tab]?.click();A(150);__norender=false;A(1);const q=$('custom').getBoundingClientRect();return {panel:[q.left,q.top,q.right,q.bottom].map(Math.round),scrollX:document.querySelector('#opts').scrollWidth-document.querySelector('#opts').clientWidth}},tab);console.log(a,JSON.stringify(r),errs.length?errs:'');await pg.screenshot({path:`/tmp/e1-${a}${cat}.png`});await b.close()}

@@ -1,0 +1,8 @@
+// a bump in a recording and in two players
+import { open } from './shot_out.mjs'; import { dlib, show } from './dlib.mjs'; import { rlib2 } from './rlib.mjs';
+const {b,pg,errs}=await open({width:640,height:360});await pg.evaluate(dlib);await pg.evaluate(()=>{window.__norender=true});await pg.evaluate(rlib2);
+await show(pg,async()=>{G.begin();A(20);REC();const hitw=()=>{const p=G.S.p;Object.assign(p,{st:'ground',x:0,s:0,y:0,z:100,vs:14,vz:0,safe:0,bump:0,bat:-9})};A(20);hitw();let n=0;for(let i=0;i<90;i++){A(1);if(G.S.p.bump>0)n++}A(40);REC();const tk=lastTake();G.goHome();await edit(tk.id);const F=G.film;F.on=false;let m=0,ba=0;for(let t=0;t<F.len;t+=1/30){G.filmPut(t*30);const p=F.F[0].p;if(p.bump>.01){m++;ba=p.ba}}ok('bump is in the recording',m>15&&Math.abs(ba-1.57)<.1,m+' '+ba+' live '+n);__norender=false;for(let t=0;t<F.len;t+=.3){G.filmGo(t);A(1)}__norender=true;ok('plays',true);G.closeFilm(true);
+ join();A(20);const p=P(1).p;Object.assign(p,{st:'ground',x:0,s:0,y:0,z:100,vs:14,vz:0,safe:0,bump:0,bat:-9});let c=0,o=0;for(let i=0;i<60;i++){A(1);if(P(1).p.bump>0)c++;if(P(0).p.bump>0)o++}ok('only player 2 bumps',c>20&&!o&&P(1).p.st==='ground',c+' '+o);const V=i=>i===G.duo.i?G.view:G.duo.ps[i].view;gps[1].axes[2]=1;A(20);gps[1].axes[2]=0;A(120);ok('angle held for one player',V(1).free>50&&!(V(0).free>0),V(1).free+' '+V(0).free);
+ // rewind over a bump
+ G.goHome();G.begin();A(30);Object.assign(G.S.p,{st:'ground',x:0,s:0,y:0,z:100,vs:14,vz:0,safe:0});A(35);const was=G.S.p.bump;B(0,5,1);A(70);B(0,5,0);A(20);ok('rewind over a bump',G.phase==='play'&&Number.isFinite(G.S.p.x),was+' '+G.S.p.st+' '+G.S.p.x.toFixed(1));return done()});
+console.log(errs.filter(e=>!/GL|ERR_FAILED/.test(e)));await b.close();

@@ -1,0 +1,1 @@
+import {open} from './shot_out.mjs';const {b,pg}=await open({width:1280,height:760});await pg.waitForTimeout(300);await pg.evaluate(()=>__game.advance(1/60));await pg.screenshot({path:'menu.png'});await b.close();

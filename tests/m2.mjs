@@ -1,0 +1,5 @@
+// the move list: node m2.mjs WxH…  pictures /tmp/m2-WxH-n.png
+import { open } from './shot_out.mjs'; import { dlib } from './dlib.mjs';
+for(const a of process.argv.slice(2)){const [width,height]=a.split('x').map(Number);const {b,pg,errs}=await open({width,height});await pg.evaluate(dlib);await pg.evaluate(()=>{__norender=true;G.begin();A(30);T(0,9,2);A(3);$('movb').click();__norender=false;A(1);__norender=true});
+ for(let i=0;i<6;i++){const r=await pg.evaluate(i=>{const l=$('mvlist'),m=$('moves').getBoundingClientRect(),o={tab:$('mvtabs').querySelector('[aria-pressed=true]').textContent,rows:l.querySelectorAll('tbody tr').length,scroll:l.scrollHeight-l.clientHeight,wide:l.scrollWidth-l.clientWidth,card:[m.left,m.top,m.right,m.bottom].map(Math.round),menu:$('menu').scrollHeight-innerHeight};return o},i);console.log(a,JSON.stringify(r));await pg.screenshot({path:`/tmp/m2-${a}-${i}.png`});await pg.evaluate(()=>{T(0,5,2);A(2)})}
+ console.log(errs.filter(e=>!/GL|ERR_FAILED/.test(e)));await b.close()}

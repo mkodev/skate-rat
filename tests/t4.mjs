@@ -1,0 +1,11 @@
+import {open} from './shot_out.mjs';
+const {b,pg,errs}=await open({width:720,height:620});
+await pg.evaluate(()=>{for(let i=0;i<10;i++)__game.advance(.05)});await pg.screenshot({path:'menu720.png'});
+await pg.keyboard.press('Enter');const adv=n=>pg.evaluate(n=>{for(let i=0;i<n;i++)__game.advance(1/60)},n);
+await adv(20);await pg.keyboard.down('Space');await adv(25);await pg.keyboard.up('Space');await adv(2);
+console.log('ollie via keyboard:',await pg.evaluate(()=>__game.S.p.st));await pg.screenshot({path:'p720.png'});
+await pg.keyboard.press('p');console.log('pause:',await pg.evaluate(()=>[__game.phase,document.getElementById('mt').textContent,!!document.getElementById('again')]));
+await pg.click('#play');console.log('resume:',await pg.evaluate(()=>__game.phase));
+await pg.evaluate(()=>{__game.S.score=16000;__game.S.clock=.2});await adv(240);
+console.log('end:',await pg.evaluate(()=>[__game.phase,document.getElementById('mt').textContent,document.getElementById('ml').textContent]));await pg.screenshot({path:'end720.png'});
+console.log(errs.filter(e=>!/GPU stall|ERR_FAILED/.test(e)));await b.close();

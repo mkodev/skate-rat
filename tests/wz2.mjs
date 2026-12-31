@@ -1,0 +1,7 @@
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg,errs}=await open({width:1000,height:620});await pg.evaluate(lib);
+await pg.evaluate(()=>{__quiet=false;window.A=(n)=>{for(let i=0;i<n;i++){window.__norender=i<n-1;__game.advance(1/60)}};window.hold=(x,z,a,n)=>{for(let i=0;i<n;i++){const p=__game.S.p;Object.assign(p,{x,s:x,z,y:0,vs:Math.sin(a)*.2,vz:Math.cos(a)*.2,st:'ground',manual:0});__game.view.a=a;window.__norender=i<n-1;__game.advance(1/60)}};
+ storyb.click();while(__game.phase==='talk')__game.nextTalk(true);__game.warm=null;hold(26.5,29,3.5,60)});await pg.screenshot({path:'Z0.png'});
+await pg.evaluate(()=>{__game.press('grind');A(3);__game.release('grind');A(40)});await pg.screenshot({path:'Z1.png'});
+await pg.evaluate(()=>{while(__game.phase==='talk')__game.nextTalk(true);__game.warm=null;hold(34.5,55,1,50);__game.press('grind');A(3);__game.release('grind');A(50)});await pg.screenshot({path:'Z2.png'});await pg.evaluate(()=>{__game.setCam(0);__game.setRat({name:'Zed'});A(3)});await pg.setViewportSize({width:800,height:450});await pg.evaluate(()=>{__game.goHome();storyb.click();while(__game.phase==='talk')__game.nextTalk(true);__game.story.wiz=0;hold(26.5,29,3.5,20);__game.meetWiz();while(__game.phase==='talk')__game.nextTalk();A(5)});await pg.screenshot({path:'Z7.png'});
+console.log(errs.filter(e=>!/GPU stall|ERR_FAILED/.test(e)));await b.close();

@@ -1,0 +1,5 @@
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg}=await open({width:600,height:400});await pg.evaluate(lib);
+console.log(await pg.evaluate(()=>{const G=__game;__norender=true;let n=0,ok=0,cut=0,r={},rows=[];
+ for(let z=2;z<278;z+=6){let row='';for(let x=-10;x<=10;x+=2){H.go(z,x);const p=G.S.p;p.vz=20;G.S.cat.forEach(c=>c.down=99);G.S.trap&&G.S.trap.forEach(c=>{c.t=99;c.how='none'});G.stick(0,0);H.one();if(G.S.p.st!=='ground'){row+=' ';continue}G.press('grab');H.one();G.release('grab');let started=0,done=0,end='';for(let i=0;i<110;i++){const q=G.S.p;if(q.flipKind===5&&q.flip>0)started=1;if(started&&!(G.S.p.flip>0)){end=q.st;break}if(!started&&q.st!=='ground'){end=q.st+(q.why||'');break}H.one()}n++;if(started&&end!=='grind')ok++,row+='.';else{r[(started?'cut by ':'no start ')+end]=(r[(started?'cut by ':'no start ')+end]||0)+1;row+=started?'c':'X'}}rows.push(row)}
+ return `flat spots ${n}, full flip ${ok} ${JSON.stringify(r)}\n`+rows.join('|')}));await b.close();

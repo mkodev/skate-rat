@@ -1,0 +1,21 @@
+import {open} from './shot_out.mjs';
+const {b,pg,errs}=await open({width:1280,height:720});const ev=(f,a)=>pg.evaluate(f,a);
+await ev(()=>{localStorage.setItem('skaterat.pad',JSON.stringify({start:3,grab:9}));__norender=true;window.gp={index:0,connected:true,id:'8BitDo (X)',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>window.nopad?[]:[gp];
+ window.B=(i,v)=>gp.buttons[i]={pressed:!!v,value:v?1:0};window.A=n=>{for(let i=0;i<n;i++)__game.advance(1/60)};window.T=i=>{B(i,1);A(3);B(i,0);A(3)};window.M=()=>padst.textContent;window.C=(d,a)=>document.querySelector(`.bk[data-d=${d}][data-a=${a}]`);
+ window.uniq=()=>[__game.PAD,__game.KEYS].every(o=>new Set(Object.values(o).map(v=>JSON.stringify(v))).size===Object.keys(o).length)});
+console.log(await ev(()=>{const o=[],G=__game;A(3);o.push('start visible reset '+!padreset.hidden);ctlb.click();A(3);
+ C('pad','jump').click();A(2);o.push(M());T(2);o.push(M()+' uniq '+uniq());C('pad','grab').click();A(2);T(12);o.push(M());T(8);o.push(M());T(9);o.push(M()+' '+G.PAD.grab);C('pad','grab').click();A(2);T(1);o.push(M());
+ C('pad','grab').focus();T(0);o.push('A on a cell: '+M()+' '+!!G.bind);T(0);o.push(M()+' uniq '+uniq()+' '+JSON.stringify(G.PAD));
+ T(9);o.push('Start plays '+G.phase);A(30);T(9);o.push('Start pauses '+G.phase+' focus '+document.activeElement.textContent.slice(0,20)+' reset in pause '+!rstc.hidden);T(0);o.push('A picks '+G.phase);T(9);
+ C('keys','jump').click();A(2);T(1);o.push('B cancels key: '+M());
+ // random mapping never doubles
+ for(let i=0;i<400;i++){const a=['jump','grab','flip','grind','power','manual','shift','rewind'][i*7%8];C('pad',a).click();A(2);T([0,1,2,3,4,5,6,7,10,11,9,8,13][Math.floor(Math.random()*13)]);if(G.bind)T(9);if(!uniq())return 'DOUBLE'}o.push('400 random changes uniq '+uniq());
+ A(3);rstc.focus();T(0);o.push('reset: '+M()+' '+JSON.stringify(G.PAD));C('pad','flip').click();nopad=true;A(3);o.push('unplug: bind '+!!G.bind+' '+M());nopad=false;A(3);C('keys','flip').click();const pn=performance.now.bind(performance);performance.now=()=>pn()+11000;A(2);o.push('times out: '+!G.bind+' '+M());performance.now=pn;return o.join('\n')}));
+await pg.evaluate(()=>play.click());await ev(()=>A(20));await pg.keyboard.press('p');console.log('P',await ev(()=>__game.phase));await pg.keyboard.press('Escape');await pg.click('#play');await pg.keyboard.press('Escape');console.log('Esc',await ev(()=>__game.phase));
+const K=async(a,k)=>{await pg.click(`.bk[data-d=keys][data-a=${a}]`);await pg.keyboard.press(k);console.log(a,k,'->',await ev(()=>M()+' uniq '+uniq()+(__game.bind?' still waiting':'')))};
+await K('jump','j');await K('grab','p');await pg.keyboard.press('ArrowUp');await pg.keyboard.press('Enter');await pg.keyboard.press('Tab');console.log(await ev(()=>M()));await pg.keyboard.press('Space');console.log(await ev(()=>M()+' phase '+__game.phase+JSON.stringify(__game.KEYS)));await K('up','ShiftRight');await K('slow','<');
+await pg.screenshot({path:'CT0.png'});await ev(()=>{A(3);C('pad','grab').click();__norender=false;A(1)});await pg.screenshot({path:'CT1.png'});await pg.keyboard.press('Escape');
+await pg.click('#play');await ev(()=>{Object.assign(__game.S.p,{s:6,x:6,z:6,st:'ground'})});await pg.keyboard.down('Space');console.log('fingerflip on its new key',await ev(()=>{A(10);return __game.S.p.flipKind+__game.S.p.st+' '+JSON.stringify(document.getElementById('kSlow').textContent)}));await pg.keyboard.up('Space');
+await pg.reload();await pg.waitForFunction(()=>window.__game);console.log('kept',await ev(()=>JSON.stringify(__game.KEYS)+localStorage.getItem('skaterat.pad')));
+await ev(()=>localStorage.setItem('skaterat.controls','{"keys":{"jump":"KeyP"},"std":{"jump":1,"grab":1}}'));await pg.reload();await pg.waitForFunction(()=>window.__game);console.log('bad save',await ev(()=>JSON.stringify(__game.KEYS)+JSON.stringify(__game.PAD)));
+console.log(errs.filter(e=>!/GPU stall|ERR_FAILED/.test(e)));await b.close();

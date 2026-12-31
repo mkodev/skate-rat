@@ -1,0 +1,13 @@
+import { open } from './shot_out.mjs'; import { dlib } from './dlib.mjs';
+const {b,pg,errs}=await open({width:1280,height:720}); await pg.evaluate(dlib); const S=n=>pg.screenshot({path:`/tmp/d1-${n}.png`});
+await pg.evaluate(()=>{A(30)}); await S('home');
+await pg.evaluate(()=>{$('duob').click();A(3)}); await S('card0');
+await pg.evaluate(()=>{T(0,0);A(2)}); await S('card1');
+console.log(await pg.evaluate(()=>[JSON.stringify(G.seats),document.activeElement.id,$('dgo').textContent]));
+await pg.evaluate(()=>{T(1,0);A(2)}); await S('card2');
+console.log(await pg.evaluate(()=>[JSON.stringify(G.seats),document.activeElement.id,$('dgo').textContent]));
+await pg.evaluate(()=>{T(0,0);A(2)});
+console.log(await pg.evaluate(()=>[!!G.duo,G.phase,G.duo&&G.duo.i,document.body.className]));
+await pg.evaluate(()=>{A(50)}); await S('play0'); console.log(errs.slice(0,6));
+await pg.evaluate(()=>{X(1,-.6,-1);T(0,0,20);A(10);T(0,2);A(6)}); await S('play1'); console.log(await pg.evaluate(()=>JSON.stringify(G.R3info?.()||G.info())));
+console.log(errs.slice(0,6)); await b.close();

@@ -1,0 +1,20 @@
+// node cmp.mjs <index.html> <tag>: the same scripted ride with a fixed Math.random, one picture at each stop
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';import fs from 'fs';import {bslib} from './bslib.mjs';
+const [,,file,tag]=process.argv;const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const pg=await b.newPage({viewport:{width:640,height:400}});const errs=[];
+pg.on('pageerror',e=>errs.push(String(e)));await pg.addInitScript(()=>{Math.random=()=>.5});
+await pg.route('**/*',r=>{const u=r.request().url(),H={'access-control-allow-origin':'*'};if(u.includes('three.module'))return r.fulfill({headers:H,contentType:'text/javascript',body:fs.readFileSync(process.env.HOME+'/skate/node_modules/three/build/three.module.min.js')});if(u==='http://t/')return r.fulfill({contentType:'text/html',body:fs.readFileSync(file)});return r.abort()});
+await pg.goto('http://t/');await pg.waitForFunction(()=>window.__game&&!document.getElementById('play').disabled,null,{timeout:15000}).catch(()=>{console.log('DID NOT LOAD',errs);process.exit(1)});await pg.evaluate(()=>{window.__manual=true});await pg.evaluate(bslib);
+const shot=async n=>{await pg.evaluate(()=>{__norender=false;A(1);__norender=true});await pg.screenshot({path:`/tmp/cmp/${tag}-${n}.png`})};fs.mkdirSync('/tmp/cmp',{recursive:true});
+await shot('00menu');
+const run=async(n,f)=>{await pg.evaluate(f);await shot(n)};
+const start=()=>pg.evaluate(()=>{__game.begin(true);A(5)});await start();
+await run('01roll',()=>{gp.axes[1]=-1;A(40)});await run('02push',()=>{B(2,1);A(3);B(2,0);A(8)});await run('03push2',()=>{A(8);B(2,1);A(3);B(2,0);A(6)});
+await run('04air',()=>{B(0,1);A(30);B(0,0);A(6);B(2,1);A(3);B(2,0);A(6)});await run('05grab',()=>{A(60);B(0,1);A(40);B(0,0);A(8);B(1,1);A(8)});await run('06land',()=>{B(1,0);A(50)});
+await run('07finger',()=>{B(1,1);A(3);B(1,0);A(9)});await run('08varial',()=>{A(60);B(1,1);B(3,1);A(3);B(1,0);B(3,0);A(10)});await run('09revert',()=>{A(70);B(3,1);A(3);B(3,0);A(9)});await run('10manual',()=>{A(60);B(7,1);A(3);B(7,0);A(14)});
+await run('11nose',()=>{B(7,1);A(3);B(7,0);A(16)});await run('12pipe',()=>{const p=__game.S.p;Object.assign(p,{st:'ground',manual:0,s:6,x:6,y:0,vs:14,vz:6,z:30});A(45)});await run('13pipe2',()=>{A(20)});
+await run('14lip',()=>{A(140);const p=__game.S.p;Object.assign(p,{st:'ground',manual:0,s:6,x:6,y:0,vs:13,vz:4,z:40,vert:0,flip:0});B(1,1);A(50)});await run('15inv',()=>{B(1,0);A(140);const p=__game.S.p;Object.assign(p,{st:'ground',manual:0,s:6,x:6,y:0,vs:13,vz:4,z:40,vert:0,flip:0});A(20);B(1,1);B(3,1);A(40)});
+await run('16grind',()=>{B(1,0);B(3,0);A(160);const p=__game.S.p,r=__game.RAILS.findIndex(q=>q.pts&&!q.jet&&!q.wire);const q=__game.RAILS[r].pts;Object.assign(p,{st:'air',vert:0,x:q[0][0],y:q[0][1]+.5,z:q[0][2]+2,vx:0,vz:12,vy:-1,flip:0,grab:0,air:0});A(14)});await run('17grind2',()=>{B(2,1);A(3);B(2,0);A(10)});await run('18dark',()=>{B(1,1);A(3);B(1,0);A(12)});
+await run('19bail',()=>{const p=__game.S.p;Object.assign(p,{st:'ground',manual:0,s:0,x:0,y:0,vs:0,vz:16,z:276,safe:0,flip:0});A(3);p.safe=0;const q=__game.S.p;q.st='ground';__game.S.trap.forEach(t=>t.t=0);const t=__game.TRAPS[0];Object.assign(q,{s:t.x,x:t.x,z:t.z-1,vz:15,safe:0});A(12)});await run('20bail2',()=>{A(25)});await run('21rewind',()=>{B(5,1);A(20)});await run('22after',()=>{B(5,0);A(60)});
+await pg.evaluate(()=>{__game.goHome?.()});await run('23city',()=>{__game.beginStory();for(let i=0;i<8;i++)__game.nextTalk?.();A(60)});await run('24city2',()=>{A(120)});
+await run('25boss',()=>{__game.goHome();A(3);__game.beginBoss();A(80)});await run('26boss2',()=>{A(200)});
+await pg.evaluate(()=>{__game.goHome()});console.log(tag,errs);await b.close();

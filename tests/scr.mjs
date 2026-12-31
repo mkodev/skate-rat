@@ -1,0 +1,12 @@
+import {open} from './shot_out.mjs';import {bslib} from './bslib.mjs';
+const [W,H]=(process.argv[2]||'1280x720').split('x').map(Number),pre='out/s'+W;
+const {b,pg,errs}=await open({width:W,height:H});await pg.evaluate(bslib);
+const snap=async(n,f)=>{await pg.evaluate(f);await pg.evaluate(()=>{__norender=false;A(1)});await pg.waitForTimeout(400);await pg.screenshot({path:pre+n+'.png'});await pg.evaluate(()=>{__norender=true})};
+await pg.evaluate(()=>{window.G=__game});
+await snap('a',()=>{});
+await snap('b',()=>{G.beginBoss();A(300);G.S.bs.z=G.S.p.z-20;A(20);G.S.combo={pts:4000,mult:9.5,names:['Kickflip','Manual','50-50'],t:2,pow:{},f:1,five:1};G.S.p.link=1.5;G.S.combo.mult=10;A(9)});
+await snap('c',()=>{G.S.bs.z=G.S.p.z-6;A(300)});
+await snap('d',()=>{G.beginBoss();A(100);G.S.p.z=G.BFIN-20;G.S.bs.z=G.BFIN-55;A(420)});
+await snap('e',()=>{G.beginBoss();A(100);B(9,1);A(2);B(9,0);A(2)});
+await snap('f',()=>{B(9,1);A(2);B(9,0);A(2);G.S.ch.slow=2;G.S.ch.forward=1;B(4,1);A(20)});
+console.log(errs.filter(e=>!/GL|ERR_FAILED/.test(e)));await b.close();

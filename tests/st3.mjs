@@ -1,0 +1,9 @@
+// how fast can each score be beaten with simple lines (each return trip costs 3 s of clock)
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg,errs}=await open({width:500,height:320});await pg.evaluate(lib);
+console.log((await pg.evaluate(()=>{const G=__game,out=[];__norender=true;const P=()=>G.S.p;document.getElementById('storyb').click();const ad=s=>{for(let i=0;i<s*60;i++){if(G.phase==='play')H.auto();G.advance(1/60)}},tap=(k,h=.04)=>{G.press(k);ad(h);G.release(k);ad(.02)},till=(f,m=3)=>{for(let i=0;i<m*60&&!f();i++)ad(1/60)},st=s=>()=>P().st===s;
+ const at=(x,z,a,v)=>{till(()=>G.S&&!G.S.combo&&P().st==='ground',4);const p=P();Object.assign(p,{x,s:x,z,y:Math.max(0,G.solidH(x,z)),vs:Math.sin(a)*v,vz:Math.cos(a)*v,st:'ground',manual:0,skid:0,link:0});G.view.a=a;G.S.cops.forEach(c=>c.cool=99);if(G.S.bt)G.S.bt.t-=3};
+ const rail=(x,z,v=11)=>()=>{at(x,z,0,v);tap('jump',.3);till(st('grind'),1.5);ad(.25);tap('flip');ad(.35);tap('jump',.25);tap('flip');till(st('ground'));tap('manual');ad(.4);tap('jump',.25);G.stick(0,1);tap('flip');till(st('ground'))};
+ const air=()=>{at(74,205,1.5,18);till(st('air'));ad(.12);tap('grab',.15);till(()=>P().vy<0&&P().y<6);G.press('shift');till(st('ground'));ad(.05);G.release('shift');tap('manual');ad(.3)};
+ const flat=()=>{at(-20,44,0,11);tap('jump',.35);tap('flip');till(st('ground'));tap('manual');ad(.3);tap('jump',.3);tap('grab',.3);till(st('ground'));tap('manual');ad(.3);tap('jump',.3);tap('flip');till(st('ground'))};
+ [[0,rail(33,43)],[1,flat],[2,rail(9.5,117)],[3,air],[4,rail(14,268)]].forEach(([i,f])=>{while(G.phase==='talk')G.nextTalk(true);G.warm=null;const was=G.TURFS[i].goal;G.TURFS[i].goal=1e9;G.startBattle(i);const l=[];let at60=0;while(G.S.bt&&G.S.bt.t>4){f();ad(1);if(G.S.bt){l.push(Math.round(G.S.bt.score));at60=G.S.bt.score}}G.S.bt=null;G.TURFS[i].goal=was;out.push(`${G.TURFS[i].id} goal ${was}: ${l.join(' ')}`)});return out})).join('\n'));await b.close();

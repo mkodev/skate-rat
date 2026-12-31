@@ -1,0 +1,12 @@
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg,errs}=await open({width:900,height:600});await pg.evaluate(lib);
+await pg.evaluate(()=>{__quiet=false;const s=__game.story;s.slices.push(0,1,2,3);document.getElementById('custb').click()});
+const T=await pg.evaluate(()=>__game.TABS.map(t=>t[0]));console.log(T.join());
+const shot=async(tab,l,f,turn)=>{await pg.evaluate(([tab,l,turn])=>{const ts=[...document.querySelectorAll('#tabs button')];ts[tab].click();__game.setRat(l);if(turn)document.getElementById('cturn').click();for(let i=0;i<70;i++){__norender=i<69;__game.advance(1/60)}},[tab,l,turn]);await pg.screenshot({path:f})};
+const I=n=>T.indexOf(n);
+await shot(T.findIndex(t=>/Pant|Shoe/.test(t)),{shoes:'Wheat boots',hat:'Liberty crown',neck:'Gold rope',print:'Pizza',shirt:'T-shirt',art:'Taxi'},'L0.png');
+await shot(I('Hat'),{hat:'Pizza hat'},'L1.png');
+console.log(await pg.evaluate(()=>{const l=document.querySelector('.lk');const was=JSON.stringify(__game.RAT);l?.click();return [document.querySelectorAll('.lk').length,l?.textContent,document.getElementById('lkt').textContent,was===JSON.stringify(__game.RAT)].join(' | ')}));
+await shot(T.length-1,{back:'Pizza box',shoes:'Wheat boots'},'L2.png',1);
+await shot(I('Board')>=0?I('Board'):3,{art:'Pizza',back:'Nothing'},'L3.png');await shot(I('Board')>=0?I('Board'):3,{art:'Subway'},'L4.png');await shot(I('Board')>=0?I('Board'):3,{art:'Taxi'},'L5.png');
+console.log(errs.filter(e=>!/GPU stall|ERR_FAILED/.test(e)));await b.close();

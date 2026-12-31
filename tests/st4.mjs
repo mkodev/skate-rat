@@ -1,0 +1,15 @@
+// cops: chase, bust, bop, revert smash, outrun; slices reachable by skating
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg,errs}=await open({width:500,height:320});await pg.evaluate(lib);
+console.log((await pg.evaluate(()=>{const G=__game,out=[];__norender=true;const P=()=>G.S.p;document.getElementById('storyb').click();while(G.phase==='talk')G.nextTalk(true);G.warm=null;const ad=(s,tx)=>{for(let i=0;i<s*60;i++){if(G.phase==='play'){H.auto(tx)}G.advance(1/60)}},tap=(k,h=.04)=>{G.press(k);ad(h);G.release(k);ad(.02)};
+ const at=(x,z,a,v,cool=99)=>{const p=P();G.S.combo=null;Object.assign(p,{x,s:x,z,y:Math.max(0,G.solidH(x,z)),vs:Math.sin(a)*v,vz:Math.cos(a)*v,vx:0,vy:0,st:'ground',manual:0,skid:0,link:0,safe:0});G.view.a=a;G.S.cops.forEach(c=>c.cool=cool)};
+ G.story.rep=500;const c=G.S.cops[2];
+ at(c.x-8,c.z,1.57,2,0);let ch=0,t=0;for(;t<8*60&&P().st!=='bail';t++){G.stick(0,0);const q=P();if(q.st==='ground'){q.vs*=.9;q.vz*=.9}G.advance(1/60);if(c.st==='chase')ch=1}out.push(`chase ${ch} bust ${P().why} after ${(t/60).toFixed(1)}s rep ${G.story.rep}`);ad(4);
+ const res=k=>{Object.assign(c,{x:-10,z:340,y:0,st:'walk',cool:0,down:0,a:0})};
+ res();at(-10,328,0,12,0);let esc=0;c.st='chase';c.t=0;for(let i=0;i<14*60;i++){const p=P();if(i%30===0){G.press('flip');}if(i%30===5)G.release('flip');if(i===0)Object.assign(p,{x:0,s:0,z:332,vs:20,vz:0});H.auto();G.advance(1/60);if(c.st!=='chase'){esc=i/60;break}if(p.st==='bail'){esc=-1;break}}G.release('flip');out.push('outrun '+esc);
+ ad(5);G.S.combo=null;res();at(-10,332,0,11,99);tap('jump',.25);for(let i=0;i<90&&!(c.down>0)&&P().st!=='bail';i++){if(P().y>1){c.x=P().x;c.z=P().z+.2}G.advance(1/60)}out.push(`bop down=${c.down.toFixed(1)} ${G.S.combo?.names}`);
+ ad(5);G.S.combo=null;res();at(-10,336,0,11,99);tap('grind',.03);for(let i=0;i<40&&!(c.down>0)&&P().st!=='bail';i++){G.advance(1/60)}out.push(`smash down=${c.down.toFixed(1)} ${G.S.combo?.names} st ${P().st}`);ad(5);
+ // slices: approaches [x,z,angle,speed,hold,delay]
+ const Y=[[[33,45,0,10],[33,43,0,11]],[[-39,38,0,12],[-39,40,0,14],[-39,64,3.14,14]],[[0,150,0,12],[0,153,0,12]],[[0,262,0,14]],[[39.7,268,0,16]],[[74,212,1.57,24],[70,212,1.57,29]],[[-56,186,0,14],[-55,188,0,14]],[[-7,356,0,14],[-7,357,0,16]]];
+ G.SLICES.forEach((s,i)=>{let got='';for(const [x,z,a,v] of Y[i]){for(const mode of[0,.2,.35,.5,.7]){for(const lead of[1.5,3,5,7,9])for(const rt of i===5?[1]:[0]){if(got)break;while(G.phase==='talk')G.nextTalk(true);if(P().st==='bail')ad(2.5);G.story.slices.length=0;at(x,z,a,v);if(rt)G.press('shift');const dd=()=>(s.x-P().x)*Math.sin(a)+(s.z-P().z)*Math.cos(a);let j=0;for(let q=0;q<260;q++){if(mode&&!j&&dd()<lead+4&&P().st!=='air'){G.press('jump');j=1}if(j===1&&(dd()<lead)){G.release('jump');j=2}H.auto(a?undefined:s.x);if(rt&&P().st!=='grind')G.stick(0,1);G.advance(1/60);if(G.story.slices.includes(i)){got=`v${v} mode${mode} lead${lead}`;break}if(P().st==='bail')break}G.release('jump');G.release('shift');if(!mode)break}}}out.push(`slice ${i}: ${got||'NO'}`)});
+ return out})).join('\n'));console.log(errs.filter(e=>!/GPU stall|ERR_FAILED/.test(e)));await b.close();

@@ -6,7 +6,7 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module
 const T = {
   run: 120, runMax: 240, gemTime: 5, cruise: 13.5, accel: 10, coast: 1.5, push: 5.5, pushMax: 31.3, pushCd: .38, steer: 2.3, ffSpeed: 1.5, ffMin: 21, ffKick: 8, ffPush: 36, // Fast Forward: times this, at least this fast, at least this much more, and how hard it keeps pushing
  
-  gAir: 25.5, gRamp: 10.8, jumpMin: 5.6, jumpMax: 13.5, chargeTime: .8, fingerWind: .1, chord: .2, pair: .1, turnTime: .54, airTop: 46.7, hopR: 5.75, fingerHop: 6.8, popMin: 1.6, popMax: 8.6, spin: 7.1,
+  gAir: 25.5, gRamp: 10.8, jumpMin: 5.6, jumpMax: 13.5, chargeTime: .8, fingerWind: .1, chord: .2, pair: .1, rushFull: .9, turnTime: .54, airTop: 46.7, hopR: 5.75, fingerHop: 6.8, popMin: 1.6, popMax: 8.6, spin: 7.1,
   skid: 1.1, grindSwitch: .28, grindKick: .4, slowDur: 7, pauseDur: 6, forwardDur: 7, slowScale: .28, rewindBack: 3, rewindMax: 7, rewindRate: 2.4, bailWindow: 1.5, maxCharges: 10, soloWait: .11, cheeseDur: 10, cheeseBack: 40, smashBack: 25,
   repeat: [1, .9, .75, .5, .25],
 };
@@ -483,7 +483,7 @@ addEventListener('keydown', e => {
     const a = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
     if (a && !(typing && a[0])) { e.preventDefault(); moveFocus(...a); }
     if (typing && e.code === 'Enter') { e.preventDefault(); $('tabs').querySelector('.on').focus(); }
-    if (e.code === 'Escape' && card && (atHome() || card === 'custom' || card === 'tapes')) closeCard();
+    if (e.code === 'Escape' && card && (atHome() || ['custom', 'tapes', 'moves'].includes(card))) closeCard();
   }
   if (phase === 'talk') { if (e.code === 'Enter' || e.code === 'Escape' || k === 'jump' || k === 'flip' || k === 'grind') { e.preventDefault(); if (!e.repeat) nextTalk(e.code === 'Escape'); } return; }
   if (phase === 'play' || phase === 'rewind') { if (k) { e.preventDefault(); if (!e.repeat) press(k); } if (e.code === 'KeyN' && tut && !e.repeat) skipLesson(); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) openMenu('Paused', 'Take a breath. Your run is waiting.', 'Keep skating'); }
@@ -509,6 +509,7 @@ const dead = v => { const a = Math.abs(v); return a < .18 ? 0 : Math.sign(v) * M
 let padObj = null, padSkip = false, padOwn = {}; // 1: pressed as a trick, 2: pressed as a time power
 // controller in the menus: step to the nearest button in that direction
 function moveFocus(x, y) {
+  if (y && card === 'moves' && $('mvtabs').contains(document.activeElement)) { const l = $('mvlist'), was = l.scrollTop; l.scrollTop += y * 130; if (y > 0 || l.scrollTop !== was) return; } // up and down read the move list first
   const all = [...$(!film ? 'menu' : film.ask ? 'fmask' : 'film').querySelectorAll('button,input')].filter(b => !b.disabled && b.offsetParent && !(film && b.id === 'fmname')), cur = document.activeElement, from = all.includes(cur) ? cur.getBoundingClientRect() : null;
   if (!from) return void all[0]?.focus();
   if (x) { const b = all[all.indexOf(cur) + x]; if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } return; } // sideways walks through them in reading order
@@ -550,8 +551,9 @@ function readPad(g) {
       const f = document.activeElement; if (now.m_ok && !padWas.m_ok && !(f.tagName === 'BUTTON' && $('custom').contains(f))) { padWas = now; return void ($('osk')?.querySelector('button') || $('tabs').querySelector('.on')).focus(); }
     }
     if (card === 'controls') showPressed(st, g);
+    if (card === 'moves') { if (Math.abs(lookY) > .15) $('mvlist').scrollTop -= lookY * 14; if (now.m_r && !padWas.m_r) moveTab(1); if (now.m_l && !padWas.m_l) moveTab(-1); }
     if (card === 'two' && ((now.m_ok && !padWas.m_ok) || (now.start && !padWas.start))) { if (takeSeat(g.index)) { padWas = now; return; } if (now.start) { padWas = now; if (!$('dgo').disabled) $('dgo').click(); return; } }
-    if (now.m_back && !padWas.m_back && (card === 'tapes' || (atHome() && (card === 'lessons' || card === 'obst' || card === 'two')))) { padWas = now; return closeCard(); }
+    if (now.m_back && !padWas.m_back && (card === 'tapes' || card === 'moves' || (atHome() && (card === 'lessons' || card === 'obst' || card === 'two')))) { padWas = now; return closeCard(); }
     if (now.start && !padWas.start) { padWas = now; if (!$('play').disabled) $('play').click(); return; }
     if (now.m_ok && !padWas.m_ok) { padWas = now; const f = document.activeElement; if (f && f.tagName === 'BUTTON' && $('menu').contains(f)) f.click(); else if (!$('play').disabled) $('play').click(); return; }
     for (const [k, x, y] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) if (now[k] && !padWas[k]) moveFocus(x, y);
@@ -1210,10 +1212,10 @@ function stepAir(dt) {
   if (p.tw > 0) { /* busy spinning */ }
   else if (!p.hop && !(p.bump > 0) && p.air > .04 && (p.flip > 0 ? p.fu && p.flipKind < 5 && pair(p.fu.t) : pair())) airShove(g);
   else if (p.flip > 0) { p.flip -= dt; if (p.flip <= 0) p.flip = 0; if (p.flipKind === 7 && !p.clk && p.flip < p.fd * .54) { p.clk = 1; emit('click'); } }
-  else if (p.grab <= 0 && p.air > .04 && (p.fu = null, hit.flip !== undefined) && (p.fu = { t: hit.flip }, took('flip', .2))) {
+  else if ((p.grab <= 0 || (down.grab && S.rush >= T.rushFull)) && p.air > .04 && (p.fu = null, hit.flip !== undefined) && (p.fu = { t: hit.flip }, took('flip', .2))) {
     const c = inCombo(); Object.assign(p.fu, { pts: c.pts, mult: c.mult, n: c.names.length, reps: { ...S.reps }, rush: S.rush });
     p.flip = blades() ? clamp((p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - (p.vert ? R : groundY(p.x, p.z)))))) / g * .92, .3, .6) : .42; p.flipKind = dirIdx();
-    if (down.grab && S.rush >= 1) { p.flip = .7; trick('Signature: Cheese Roll', 1500); S.rush = .5; } else trick(...FLIPS[p.flipKind]); p.fn = p.flip;
+    if (down.grab && S.rush >= T.rushFull) { p.flip = .7; p.grab = 0; trick('Signature: Cheese Roll', 1500); S.rush = .5; } else trick(...FLIPS[p.flipKind]); p.fn = p.flip;
     emit('flip');
   } else if (p.flip <= 0 && down.grab && !p.grabLock && p.air > Math.max(.04, p.fd * 1.35)) { // mashing the button through a fingerflip hop is not a grab
     if (p.grab <= 0 && !p.vert) { p.grabKind = dirIdx(); trick(...GRABS[p.grabKind]); }
@@ -1498,7 +1500,7 @@ function openMenu(title, lead, btn) {
 }
 // the card beside the menu: '' (just the rat), 'controls', 'lessons' or 'custom'
 function showCard(c) {
-  endBind(); const home = atHome(); card = c; if (c === 'controls') { drawControls(); padUI(); } $('rstc').hidden = $('camb').hidden = home; $('padreset').hidden = !home; $('lessons').hidden = c !== 'lessons'; $('controls').hidden = c !== 'controls'; $('obst').hidden = c !== 'obst'; $('two').hidden = c !== 'two'; $('res').hidden = c !== 'res'; $('tapes').hidden = c !== 'tapes'; $('tapb').textContent = !home && c === 'tapes' ? 'Controls' : 'Recordings'; $('duob').hidden = !home; $('tutb').hidden = $('who').hidden = !!duo; $('obsb').hidden = !!tut; $('obsb').textContent = !home && c === 'obst' ? 'Controls' : 'Obstacles'; if (c === 'obst') drawObst(); $('custom').hidden = c !== 'custom'; $('main').hidden = c === 'custom';
+  endBind(); const home = atHome(); card = c; if (c === 'controls') { drawControls(); padUI(); } $('rstc').hidden = $('camb').hidden = home; $('padreset').hidden = !home; $('lessons').hidden = c !== 'lessons'; $('controls').hidden = c !== 'controls'; $('obst').hidden = c !== 'obst'; $('two').hidden = c !== 'two'; $('res').hidden = c !== 'res'; $('tapes').hidden = c !== 'tapes'; $('moves').hidden = c !== 'moves'; $('movb').hidden = home; $('movb').textContent = c === 'moves' ? 'Controls' : 'Move list'; $('tapb').textContent = !home && c === 'tapes' ? 'Controls' : 'Recordings'; $('duob').hidden = !home; $('tutb').hidden = $('who').hidden = !!duo; $('obsb').hidden = !!tut; $('obsb').textContent = !home && c === 'obst' ? 'Controls' : 'Obstacles'; if (c === 'obst') drawObst(); $('custom').hidden = c !== 'custom'; $('main').hidden = c === 'custom';
   $('menu').dataset.scr = c === 'custom' ? 'custom' : home ? 'home' : 'pause'; $('tutb').textContent = home ? 'Tutorial' : c === 'lessons' ? 'Controls' : tut ? 'All lessons' : 'Tutorial'; $('tutb').className = home ? 'mb' : 'alt';
   $('storyb').hidden = $('bossb').hidden = $('ctlb').hidden = !home; if (storyUp) drawReplay(); $('custb').className = home ? 'mb r' : 'alt'; $('homeb').hidden = home || !!tut; $('tag').textContent = RAT.name; $('tag').hidden = !RAT.name || !(c === 'custom' || (home && c === ''));
 }
@@ -1534,7 +1536,7 @@ try { camV = localStorage.getItem('skaterat.cam') === '1' ? 1 : 0; } catch {}
 function setCam(v) { camV = v; try { localStorage.setItem('skaterat.cam', String(v)); } catch {} $('camb').textContent = `Camera: ${CAMS[v]}`; }
 $('camb').onclick = () => { audio(); setCam(camV ? 0 : 1); }; setCam(camV);
 function openObst() { audio(); if (card === 'obst') return void showCard(atHome() ? '' : 'controls'); showCard('obst'); $('olist').querySelector('button').focus(); }
-const closeCard = () => { if (card === 'custom') return closeCustom(); const b = $(card === 'lessons' ? 'tutb' : card === 'obst' ? 'obsb' : card === 'two' ? 'duob' : card === 'tapes' ? 'tapb' : 'ctlb'); showCard(atHome() ? '' : 'controls'); b.focus(); };
+const closeCard = () => { if (card === 'custom') return closeCustom(); const b = $(card === 'lessons' ? 'tutb' : card === 'obst' ? 'obsb' : card === 'two' ? 'duob' : card === 'tapes' ? 'tapb' : card === 'moves' ? 'movb' : 'ctlb'); showCard(atHome() ? '' : 'controls'); b.focus(); };
 function closeCustom() {
   RAT.name = RAT.name.trim(); setRat({}); if (fit?.duo) { setMap(fit.map); duo = fit.duo; fit = null; take(duo.ps[0]); duoOn(); for (const i of [1, 0]) as(i, () => emit('place')); showCard('controls'); return void $('custb').focus(); } if (fit) { S = fit.S; hist = fit.hist; view.a = fit.a; setMap(fit.map); fit = null; emit('place'); showCard('controls'); return void $('custb').focus(); }
   shown[1] = homeText(); $('ml').textContent = shown[1]; showCard(''); $('custb').focus();
@@ -1585,6 +1587,52 @@ $('snd').onclick = () => { sound = !sound; $('snd').textContent = sound ? 'Sound
    Each lesson puts the rat somewhere useful and ticks off tasks. A task looks at game events, or at the state when e is null.
    The paused run is kept aside and comes back untouched when the tutorial is left. */
 let learnt = {}; try { learnt = JSON.parse(localStorage.getItem('skaterat.lessons') || '{}'); } catch {}
+/* ---------- the move list: every trick there is, with its buttons and points, for either rat ---------- */
+// a move: name, buttons (d is 'pad' or 'keys'), points, and a note where the buttons alone don't say it
+const MSEC = ['Ground', 'Air', 'Rails', 'Half pipe', 'Cats and smashes', 'Time'];
+let msec = 0, mrat = 0;
+const lapPts = l => Math.round(30 + l / 2) * 10;
+function moveRows(i, bl) {
+  const N = n => bl ? n.startsWith('Coping ') ? 'Coping ' + (BLADE[n.slice(7)] || n.slice(7)) : BLADE[n] || n : n, R = s => bl ? RW.reduce((t, [a, b]) => t.replace(a, b), s) : s;
+  const k = a => d => `<kbd>${esc(d === 'keys' ? kname(KEYS[a]) : { up: 'Stick up', down: 'Stick down', left: 'Stick left', right: 'Stick right' }[a] || (a === 'slow' || a === 'pause' || a === 'forward' ? `${btn('power')} + ${btn({ slow: 'flip', pause: 'grind', forward: 'grab' }[a])}` : btn(a)))}</kbd>`;
+  // 'hold grab + flip': action names become buttons, the rest stays as words
+  const B = s => d => s.split(' ').map(w => ACTS[w] ? k(w)(d) : w === 'spin' ? `${k('left')(d)} or ${k('right')(d)}` : w === 'rec' ? `${k('power')(d)} + ${k('jump')(d)}` : w).join(' ');
+  const DIR = ['', 'up + ', 'down + ', 'left + ', 'right + '], none = () => '';
+  const loops = CRAILS.filter(r => r.loop).map(r => lapPts(r.len)), laps = loops.length ? `${Math.min(...loops)} to ${Math.max(...loops).toLocaleString('en-US')}` : '300+';
+  return [
+    () => [['', [
+      [R('Ollie'), B('jump'), '', 'Let go to jump. Hold longer to go higher.'], [R('Push'), B('flip'), '', 'Speeds you up, to 70 mph.'],
+      [N('Pop Shove-it'), B('jump + flip'), 200, 'Press both together. Also gets you out of a manual.'], [N('Ground Revert'), B('grind'), 120], [N('Fingerflip'), B('grab'), 150], [N('Varial Fingerflip'), B('grab + grind'), 300, 'Press both together.'],
+      [N('Manual'), B('manual'), 100, 'Press it as you land to keep a combo going.'], [N('Nose Manual'), B('manual then manual'), 150, R('A Ground Revert in a manual swaps between the two.')]]]],
+    () => [[bl ? 'Air tricks' : 'Flip tricks', FLIPS.map(([n, p], j) => [N(n), B(DIR[j] + 'flip'), p])], ['Grabs: hold the button for more points', GRABS.map(([n, p], j) => [N(n), B(DIR[j] + 'grab'), p])],
+      ['More in the air', [[N('Pop Shove-it'), B('jump + flip'), 200, 'Press both together.'], ['180, 360, 540 and up', B('hold spin'), '60 per half turn', bl ? 'Jump high first. In a combo it raises the multiplier instead.' : 'Ollie high first. In a combo it raises the multiplier instead.'], ['Cheese Roll', B('hold grab + flip'), 1500, 'Only while the red line under your time powers is full. Big combos fill it.']]]],
+    () => [['grinds'], ['On and between rails', [
+      ['Get on a rail', B('jump'), '', 'Come down near it and the rat locks on. Held directions pick the first grind.'], ['Next grind', B('flip'), '', 'Steps down the list above.'], ['Turn it over', B('grab'), '', 'Switches to the upside-down one, and back.'], ['Hop on the rail', B('jump'), '', 'Hop over a gem and land back on the rail.'],
+      ['Grind Hop', B('grind'), 150, 'When a spark shows on a rail close by.'], ['Light Post', none, 400, 'Ride straight into a light post.'], ['Live Wire', none, 500, 'Follow the post up, or land on the wire.'], ['Full Lap', none, laps, 'In the city: grind all the way round a closed rail.'],
+      ['Frozen Water Grind', B('pause then jump'), 1000, 'In the storm drain: freeze the water jet and land on it.'], ['High Pipe Transfer', none, 600, 'Ride the frozen water to its end.']]]],
+    () => [['Above the edge', [['360 Air', B('grab'), 500, 'After you fly off the top.'], ['720 Air', B('grab then grab'), 700, 'Every further turn is worth 200 more: 1080, 1440 and so on.'], ['Revert', B('shift'), 100, R('Just as you land. It keeps the combo going. The ground revert button works too.')], ['Deck Transfer', B('hold shift'), 200, 'Up the ramp and over onto the upper deck.'], ['Drop In', B('grab'), 150, 'On the upper deck, next to the edge.']]],
+      ['Edge tricks: hold the button at the top edge, then press the next one to switch', LIPS.slice(0, NLIP).map(([n, p], j) => [N(n), B(j ? 'grab then flip' : 'grab'), p])],
+      ['Upside-down stalls: press both on the way up, then switch', INV.map(([n, p], j) => [N(n), B(j ? 'grab + grind then flip' : 'grab + grind'), p])],
+      ['Along the edge', [['Coping grinds', B('hold grind'), '100 to 190', 'Ride up at an angle and pop just off the top. All nine grinds work here, upside down too, each with "Coping" in front.']]]],
+    () => [['Robot cats and cop cats', [['Cat Bop', B('jump'), 400, 'Land on a robot cat, or hit it while grinding or in Fast Forward.'], ['Cat Smash', B('grind'), 500, R('Ground Revert into a robot cat.')], ['Cop Bop', B('jump'), 500, 'Story: land on a cop cat.'], ['Cop Smash', B('grind'), 600, R('Story: Ground Revert into a cop cat.')]]],
+      ['Storm drain', [['Fan Slip', none, 800, 'Slow or pause time and ride between the blades.'], ['Fan Smash', B('grind'), 1500, R('Ground Revert into the fan, or ride through it with the special cheese.')], ['Trap Smash', none, 400, 'Hit a rat trap in Fast Forward or with the special cheese.'], ['Pocket Watch', none, 2000, 'Hidden somewhere up high. It counts once.']]],
+      ['Boss mode', [['Car Hop', B('jump'), 250, 'Bounce off the roof of a car.'], ...[['car', 'a car'], ['bar', 'a barricade'], ['crate', 'a crate'], ['cone', 'a cone']].map(([q, w]) => [BSMASH[q][0], none, BSMASH[q][1], `Hit ${w} in Fast Forward or with the special cheese.`]), ['Yarn Smash', none, 400, 'Meet the robot\'s yarn ball in Fast Forward or with the special cheese.']]]],
+    () => [['Time powers and recording', [['Rewind', B('hold rewind'), '', 'Goes back up to 7 seconds.'], ['Pick a power', B('hold power'), '', 'Time stops while you choose.'], ['Slow', B('slow'), ''], ['Pause', B('pause'), ''], ['Fast Forward', B('forward'), '', 'Also shoves you forward from a standstill.'], ['Record', B('rec'), '', 'The same buttons stop it.']]]],
+  ][i]();
+}
+function drawMoves(focus) {
+  const bl = mrat === 1, N = n => bl ? BLADE[n] || n : n, pts = p => typeof p === 'number' ? p.toLocaleString('en-US') : p || '', sk = (a, d) => d === 'keys' ? `<kbd>${esc(kname(KEYS[a]))}</kbd>` : `<kbd>Stick ${a}</kbd>`;
+  $('mvrat').innerHTML = ['Skateboard', 'Rollerblades'].map((n, i) => `<button data-i="${i}" aria-pressed="${i === mrat}">${n}</button>`).join('');
+  $('mvtabs').innerHTML = MSEC.map((n, i) => `<button data-i="${i}" aria-pressed="${i === msec}">${n}</button>`).join('');
+  const grinds = () => `<h3>Grinds, in the order the next-grind button steps through them</h3><table class="gr"><thead><tr><th>Grind</th><th>Points</th><th>Upside down</th><th>Points</th><th>Hold as you land on it</th></tr></thead><tbody>${[0, ...Array(8)].reduce(l => { l.push(l.length ? GNEXT[l.at(-1)] : 0); return l; }, []).map(i => { const a = ['', 'up', 'down', 'left', 'right'][i]; return `<tr><td>${N(GRINDS[i][0])}</td><td>${GRINDS[i][1]}</td><td>${N(gname({ gk: i, dark: 1 }))}</td><td>${GRINDS[i][1] + 100}</td><td>${i === 0 ? 'Nothing' : a ? `${sk(a, 'pad')} <kbd>${esc(kname(KEYS[a]))}</kbd>` : ''}</td></tr>`; }).join('')}</tbody></table>`;
+  $('mvlist').innerHTML = moveRows(msec, bl).map(([t, rows], j) => t === 'grinds' ? grinds() : `${t ? `<h3>${t}</h3>` : ''}<table class="mv"><colgroup><col style="width:38%"><col style="width:27%"><col style="width:20%"><col></colgroup>${msec !== 2 && j ? '' : '<thead><tr><th>Move</th><th>Controller</th><th>Keyboard</th><th>Points</th></tr></thead>'}<tbody>${rows.map(([n, b, p, note]) => { const c = b('pad'); return `<tr><td><b>${n}</b>${note ? `<small>${note}</small>` : ''}</td>${c ? `<td>${c}</td><td>${b('keys')}</td>` : '<td colspan="2" class="nb">No button</td>'}<td>${pts(p)}</td></tr>`; }).join('')}</tbody></table>`).join('');
+  for (const [id, f] of [['mvrat', i => { mrat = i; }], ['mvtabs', i => { msec = i; $('mvlist').scrollTop = 0; }]]) $(id).querySelectorAll('button').forEach(b => b.onclick = () => { audio(); f(+b.dataset.i); drawMoves(id); });
+  if (focus) $(focus).children[focus === 'mvrat' ? mrat : msec].focus();
+}
+const moveTab = d => { msec = (msec + d + MSEC.length) % MSEC.length; $('mvlist').scrollTop = 0; drawMoves('mvtabs'); };
+function openMoves() { audio(); if (card === 'moves') return void showCard('controls'); mrat = blades() ? 1 : 0; showCard('moves'); drawMoves('mvtabs'); $('moves').scrollIntoView({ block: 'nearest' }); }
+$('movb').onclick = openMoves;
+
 const kb = a => key(a).split(' + ').map(x => `<kbd>${esc(x)}</kbd>`).join(' + '), dk = a => `<kbd>${esc(kname(KEYS[a]))}</kbd>`, stickN = () => using === 'pad' ? 'the stick' : ['up', 'left', 'down', 'right'].map(dk).join(' ');
 const did = (...names) => e => e && e.type === 'trick' && names.includes(e.name), ev = t => e => e && e.type === t, oneOf = list => { const n = list.map(l => l[0]); return e => e && e.type === 'trick' && n.includes(e.name); };
 const twoOf = list => { const f = oneOf(list); return (e, m) => { if (f(e)) m[e.name] = 1; return Object.keys(m).length > 1; }; };
@@ -1628,7 +1676,7 @@ const LESSONS = [
 const LBL = {
   flip: { t: 'Air tricks', d: () => `Jump, then press ${kb('flip')} in the air. ${using === 'pad' ? 'Hold the stick up, down, left or right' : `Hold ${dk('up')}, ${dk('left')}, ${dk('down')} or ${dk('right')}`} as you press it to add to the trick: up is a Front Flip, down is a Backflip, and the sides have their own.`, n: ['Do an air trick'] },
   finger: { t: 'Cartwheel', n: ['Do a Cartwheel'] },
-  turn: { t: 'Cess slide', d: () => `Press ${kb('grind')} while rolling on flat ground to throw both skates sideways and slide. It links into manuals and other tricks. In a manual, let go of ${kb('manual')} first, then it spins the rat around once, from heels to toes or back.`, n: ['Do a Cess Slide', 'Link one into a manual', 'Spin around during a manual'] },
+  turn: { t: 'Cess slide', d: () => `Press ${kb('grind')} while rolling on flat ground to throw both skates sideways and slide. It links into manuals and other tricks. In a manual it spins the rat around once, from heels to toes or back.`, n: ['Do a Cess Slide', 'Link one into a manual', 'Spin around during a manual'] },
   varial: { t: 'Barani', d: () => `Press ${kb('grind')} and ${kb('grab')} together while rolling on flat ground. It is a front flip with half a turn in it: the rat comes down backwards and turns out of it.`, n: ['Do a Barani'] },
   popshove: { d: () => `Press ${kb('jump')} and ${kb('flip')} together while rolling on flat ground. The rat hops, kicks both legs out to one side and knocks the heels together. It also gets you out of a manual without ending the combo, and it works in the air after a jump: press both again.`, n: ['Do a Heel Click', 'Do one in the air, after a jump', 'Hop out of a manual with one'] },
   manual: { d: () => `Press ${kb('manual')} to roll on your heels${easy ? '. On Easy the rat balances by itself' : `, and push ${using === 'pad' ? 'the stick up or down' : `${dk('up')} or ${dk('down')}`} to balance`}. Press again for your toes, and a third time to put all the wheels down.`, n: ['Heel Manual', 'Toe Manual', 'Put all the wheels down'] },
@@ -2102,7 +2150,7 @@ async function boot() {
     if (roll) { const p = S.p, on = phase === 'play' && sound && !still; roll.gain.value = !on ? 0 : p.st === 'grind' ? .1 : p.st === 'ground' ? .04 * Math.min(1, Math.hypot(p.vs, p.vz) / 12) : 0; roll.freq.value = p.st === 'grind' ? 2400 : 420; }
     if (!window.__quiet) { hud(dt); R3.draw(still ? 0 : dt); recPic(); }
   };
-  window.__game = { words: { WORDS, HUGE, POWERW, comic, five: fiveShow, comboWord, get pop() { return popv; } }, get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
+  window.__game = { moveNames: () => [...FLIPS, ...GRABS, ...GRINDS, ...LIPS].map(q => q[0]).concat(GRINDS.map((_, i) => gname({ gk: i, dark: 1 }))), bladeName: n => BLADE[n] || n, words: { WORDS, HUGE, POWERW, comic, five: fiveShow, comboWord, get pop() { return popv; } }, get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
   requestAnimationFrame(frame);
 }
 function react(e) {

@@ -1,0 +1,3 @@
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg,errs}=await open({width:500,height:320});await pg.evaluate(lib);
+console.log((await pg.evaluate(()=>{const G=__game,o=[];__norender=false;__quiet=false;for(const e of[0,1]){G.setEasy(e);G.begin();G.S.cat.forEach(c=>c.down=1e9);G.S.trap.forEach(c=>c.t=1e9);G.press('manual');for(let i=0;i<12;i++)G.advance(1/60);G.release('manual');o.push(`${e?'easy':'hard'} manual ${G.S.p.manual} meter ${bal.style.display}`);for(const id of['manual','rail']){G.startLesson(G.LESSONS.findIndex(l=>l.id===id));for(let i=0;i<4;i++)G.advance(1/60);o.push(tut.textContent.slice(0,200))}G.goHome?.()}return o})).join('\n'));await b.close();

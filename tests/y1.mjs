@@ -1,0 +1,7 @@
+import {open} from './shot_out.mjs';
+const {b,pg,errs}=await open({width:1280,height:720});let n=0;const adv=k=>pg.evaluate(k=>{window.__norender=true;for(let i=0;i<k;i++)__game.advance(1/60);window.__norender=false;__game.advance(1/60)},k),s=async()=>{await adv(100);await pg.screenshot({path:`Y${n++}.png`})};
+await adv(60);await s();await pg.click('#custb');await pg.click('#nmi');await pg.keyboard.type('Gouda<b>jk ');await s();
+const pickv=async(t,o)=>{await pg.click(`#tabs button:nth-child(${t+1})`);for(const [k,v] of o)await pg.click(`[data-k="${k}"][data-v="${v}"]`);await s()};
+await pickv(3,[['pantsC','#ee4b2b']]);await pickv(1,[['fur','#c47a45'],['mark','Eye patch']]);await pickv(2,[['shirt','T-shirt'],['shirtC','#0f8a8a'],['print','Name'],['printC','#fff6e4']]);await pickv(4,[['hat','Propeller cap'],['hatC','#7b4fc9']]);await pickv(5,[['specs','Star shades'],['specsC','#ff7fb0']]);await pickv(7,[['art','Rat skull'],['artC','#fff6e4'],['deckC','#7b4fc9']]);await pickv(8,[['wheelC','#b7dc3a']]);
+await pg.click('#cdone');await s();await pg.click('#play');await pg.evaluate(()=>{__norender=true;for(let i=0;i<70;i++)__game.advance(1/60);__norender=false;__game.advance(1/60)});await pg.screenshot({path:`Y${n++}.png`});
+console.log(await pg.evaluate(()=>JSON.stringify(__game.RAT)+localStorage.getItem('skaterat.rat').length),errs.filter(e=>!/GPU stall|ERR_FAILED/.test(e)));await b.close();

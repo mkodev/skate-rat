@@ -1,0 +1,7 @@
+// frames of the new ground trick: node g42.mjs angle out.png [frames…]   angle: side, back, front, close     WHO=1 rollerblader
+import { open } from './shot_out.mjs'; import { dlib } from './dlib.mjs'; import { execFileSync } from 'child_process';
+const [ang,out,side='1',...fr]=process.argv.slice(2);const F=fr.length?fr.map(Number):[1,4,7,10,13,16,19,22,25,28,31,36];const {b,pg,errs}=await open({width:420,height:420});await pg.evaluate(dlib);
+await pg.evaluate(([ang,side])=>{window.__norender=true;A(5);G.begin();A(2);document.body.classList.remove('playing');window.__shotCam=(cam,p)=>{const D={side:[-3.4,1.1,0],back:[-.6,1.7,-3.6],front:[.9,1.3,3.5],close:[-2.2,.6,1.2]}[ang];cam.position.set(p.x+D[0],D[1]+.2,p.z+D[2]);cam.lookAt(p.x,.95,p.z);cam.fov=44;cam.updateProjectionMatrix()};
+ const p=G.S.p;Object.assign(p,{x:0,s:0,z:112,vz:12,vs:0,st:'ground'});G.view.a=0;G.S.trap.forEach(c=>c.t=99);G.S.cat.forEach(c=>c.down=99);G.S.flk?.forEach(o=>o.t=50);A(30);if(side==='-1')X(0,-1,0);B(0,7,1);B(0,3,1)},[ang,side]);
+let t=0;const files=[];for(const f of F){await pg.evaluate(n=>{A(n-1);__norender=false;A(1);__norender=true},f-t);t=f;const n=`/tmp/g42-${process.pid}-${f}.png`;await pg.screenshot({path:n});files.push(n)}
+console.log(await pg.evaluate(()=>[(G.S.combo?.names||[]).join('+'),G.S.p.st]),errs.filter(e=>!/GL|ERR_FAILED/.test(e)));await b.close();execFileSync('python3',['sheet.py',out,'6','290',...files]);

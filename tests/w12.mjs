@@ -1,0 +1,3 @@
+import {open} from './shot_out.mjs';import {lib} from './lib.mjs';
+const {b,pg}=await open({width:600,height:400});await pg.evaluate(lib);
+console.log(await pg.evaluate(()=>{const G=__game,o=[];for(const [v,ff,j] of [[26.8,0,0],[26.8,0,1],[40,1,0],[40,1,1]]){H.go(28,0);Object.assign(G.S.p,{vs:v,vz:2});if(ff)G.S.pw.forward=7;G.stick(0,0);if(j){G.S.p.charge=1;G.press('jump')}let m=0,st='';for(let i=0;i<900;i++){const p=G.S.p;if(j&&p.st==='ground'&&Math.abs(p.s)>18)G.release('jump');H.one();m=Math.max(m,p.y);if(i>30&&p.st==='ground'&&m>8){st='landed '+(i/120).toFixed(1)+'s y'+p.y.toFixed(1);break}}o.push(`v${v} ff${ff} jump${j}: top ${m.toFixed(1)} ${st}`)}return o.join('\n')}));await b.close();

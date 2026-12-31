@@ -1,0 +1,9 @@
+import {open} from './shot_out.mjs';import {bslib} from './bslib.mjs';
+const mode=process.argv[2];
+if(mode==='marks'){const {b,pg,errs}=await open({width:900,height:558});await pg.evaluate(()=>{custb.click();document.querySelectorAll('#tabs button')[1].click()});
+ const L=[{hat:'No hat',specs:'No glasses',fur:'#8b7f86',mark:['Light snout','Eye patch','Rosy cheeks','Stripe','Freckles','Buck teeth','Whisker tuft']},{hat:'Backwards cap',specs:'Shades',fur:'#c47a45',mark:['Light snout','Eye patch','Stripe','Freckles']}];
+ let r=0;for(const o of L){await pg.evaluate(o=>__game.setRat(o),o);for(let k=0;k<4;k++){await pg.evaluate(k=>{if(k)cturn.click();for(let i=0;i<40;i++){__norender=i<39;__game.advance(1/60)}},k);await pg.screenshot({path:`out/mm_${r}_${k}.png`,clip:{x:500,y:40,width:380,height:300}})}await pg.evaluate(()=>cturn.click());r++}
+ await pg.evaluate(()=>{document.querySelectorAll('#tabs button')[1].click();for(let i=0;i<60;i++){__norender=i<59;__game.advance(1/60)}});await pg.screenshot({path:'out/mm_tab.png'});console.log(errs.filter(e=>!/GPU stall|GL|ERR_FAILED/.test(e)));await b.close()}
+else{const [w,h]=mode.split('x').map(Number);const {b,pg,errs}=await open({width:w,height:h});await pg.evaluate(bslib);const s=async(n,f)=>{await pg.evaluate(f);await pg.evaluate(()=>{__norender=false;A(1)});await pg.waitForTimeout(300);await pg.screenshot({path:`out/mm${w}_${n}.png`});await pg.evaluate(()=>{__norender=true})};
+ await s('home',()=>{const G=__game;G.story.met=1;G.story.rep=500;G.story.own.stoop=1500;G.goHome();A(3)});await s('sure',()=>{replay.click();A(2)});await s('pause',()=>{storyb.click();while(__game.phase==='talk')__game.nextTalk();A(40);B(9,1);A(3);B(9,0);A(3)});
+ console.log(await pg.evaluate(()=>[document.getElementById('menu').scrollHeight,innerHeight]),errs.filter(e=>!/GPU stall|GL|ERR_FAILED/.test(e)));await b.close()}
