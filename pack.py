@@ -54,9 +54,11 @@ Camera zoom         right stick up / down, mouse wheel, - and =
 Camera tilt         hold the right stick in and push it up / down
 Camera turn         right stick left / right, or drag the mouse
 Camera reset        click the right stick / 0
-The camera keeps the angle you pick for a minute, or until you crash.
-If you leave it alone, it looks down on the landing from above and
-behind when you come back down to the half pipe.
+The camera keeps the angle you pick for 30 seconds, or until you crash.
+In the air above the half pipe it always goes above and behind the
+rat, so you see the landing.
+To get off the half pipe onto the upper deck, push forward again just
+after you leave the edge.
 The full list is on the menu.
 
 Grab three matching gems in one combo and land it to earn a time power.

@@ -83,14 +83,14 @@ function endDuo() {
   $('rseats').innerHTML = [0, 1].map(i => `<div class="seat ok"><b>${esc(duoName(i))}</b><p>${fmt(f[i])}</p><em>Best combo ${fmt((i === duo.i ? S : duo.ps[i].S).top || 0)}</em><em>Longest combo ${(i === duo.i ? S : duo.ps[i].S).long || 0} tricks</em><em>Rounds won ${duo.wins[i]}</em></div>`).join(''); showCard('res');
 }
 function duoFrame(dt, acc) {
-  const still = [0, 1].map(i => { sw(i); return freeze(dt); }); let vol = 0, fr = 420;
+  const still = [0, 1].map(i => { sw(i); return freeze(dt); }); let vol = 0, fr = 420, tp = '';
   acc += dt; while (acc >= 1 / 120) { acc -= 1 / 120; if (phase !== 'menu') duoTick(1 / 120, still); }
   duoClock(dt);
   for (const i of [0, 1]) {
     sw(i); R3.eye(i); for (let n = 0; n < events.length; n++) { const e = events[n]; SFX[e.type]?.(e); react(e); R3.react(e); } events.length = 0;
-    const p = S.p, [w, f] = rollOf(p), v = phase !== 'play' || still[i] ? 0 : w; if (v > vol) { vol = v; fr = f; }
+    const tk = still[i] ? '' : bent(); if (tk && tp !== 'rewind') tp = tk; const p = S.p, [w, f] = rollOf(p), v = phase !== 'play' || still[i] ? 0 : w; if (v > vol) { vol = v; fr = f; }
   }
-  if (roll) { roll.gain.value = sound ? vol : 0; roll.freq.value = fr; }
+  if (roll) { roll.gain.value = sound ? vol : 0; roll.freq.value = fr * (PITCH[tp] || 1); tape?.(sound ? tp : ''); }
   if (!window.__quiet) { for (const i of [0, 1]) { sw(i); hud(dt); } R3.draw2(dt, still); for (const i of [0, 1]) { sw(i); recPic(); } R3.relief(dt); }
   sw(0); pane = null; return acc;
 }

@@ -500,6 +500,7 @@ addEventListener('keydown', e => {
   if (phase === 'play' || phase === 'rewind') { if (k) { e.preventDefault(); if (!e.repeat) press(k); } if (e.code === 'KeyN' && tut && !e.repeat) skipLesson(); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) openMenu('Paused', 'Take a breath. Your run is waiting.', 'Keep skating'); }
 });
 addEventListener('keyup', e => { if (film) return filmKey(e, false); camKey(e, false); const k = actOf(e.code), i = duo ? duo.dev.indexOf('keys') : -1; if (k) { if (i >= 0) as(i, () => release(k)); else if (!duo) release(k); } });
+addEventListener('visibilitychange', () => { if (document.hidden) tape?.(''); });
 addEventListener('blur', () => { camHeld.Minus = camHeld.Equal = 0; if (duo) { if (phase !== 'menu' && duo.dev.includes('keys')) openMenu('Paused', 'Take a breath, both of you.', 'Keep skating'); return; } for (const k in down) down[k] = false; if (phase === 'play' && using === 'keys') openMenu('Paused', 'Take a breath. Your run is waiting.', 'Keep skating'); });
 const took = (k, buf = .14) => { if (hit[k] !== undefined && S.t - hit[k] <= buf) { delete hit[k]; return true; } return false; };
 // analog when the stick is in use, digital otherwise: + is left / + is up
@@ -588,7 +589,7 @@ function padUI() {
   $('padst').textContent = padBlocked ? 'This page is not allowed to read controllers here.' : padObj ? `Connected: ${padObj.id.replace(/\(.*$/, '').trim() || 'controller'}. Press a button to see what it does.` : 'Press any button on your controller to connect it.';
 }
 /* the controls table: every button and key can be set on its own */
-const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too. On the ground you also gain speed while you crouch'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail. Together with jump, on the ground or in the air: a Pop Shove-it'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
+const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too. On the ground you also gain speed while you crouch'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail. Together with jump, on the ground or in the air: a Pop Shove-it'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck. Pushing forward again in the air does that too'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
 function drawControls() {
   const f = document.activeElement?.dataset, cell = (d, a) => `<button class="bk${bind && bind.d === d && bind.a === a ? ' wait' : ''}" data-d="${d}" data-a="${a}" aria-label="${act(a)}, ${d === 'pad' ? 'controller' : 'keyboard'}: ${esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}. Change">${bind && bind.d === d && bind.a === a ? '...' : esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}</button>`;
   $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>${p?.[0] === 'power' ? `<tr><td><kbd>${esc(btn('power'))}</kbd> + <kbd>${esc(btn('jump'))}</kbd></td><td><kbd>${esc(kname(KEYS.power))}</kbd> + <kbd>${esc(kname(KEYS.jump))}</kbd></td><td>Start and stop a recording. Anything you rewind is left out of it. Watch it and make clips under Recordings</td></tr>` : ''}`).join('') + `<tr><td><kbd>Right stick</kbd></td><td><kbd>-</kbd> <kbd>=</kbd></td><td>Camera: left and right turn it, up and down zoom. Press the stick in and move it to tilt, click it to reset. Mouse: wheel zooms, drag turns and tilts. The 0 key resets</td></tr>`;
@@ -808,8 +809,8 @@ function moveIn() { const l = turnIn(), u = pitchIn(), m = Math.min(1, Math.hypo
    Right stick up and down zooms, pressed in it tilts, a click puts it back. Mouse wheel and drag, or - and =, do the same. */
 const ZIN = Math.log(.4), ZIN2 = Math.log(.62), ZOUT = Math.log(2.4), camHeld = {}; let camDirty = false;
 const zoomBy = d => { view.z[camV] = clamp(view.z[camV] + d, camV ? ZIN2 : ZIN, ZOUT); camDirty = true; }, tiltBy = d => { view.t = clamp(view.t + d, -.4, 1.05); camDirty = true; };
-// an angle picked by hand stays for a minute, or until a crash or a click on the right stick
-const HOLD = 60;
+// an angle picked by hand stays for half a minute, or until a crash, a click on the right stick or an air off the half pipe
+const HOLD = 30;
 function camHome() { view.z[camV] = 0; view.t = 0; view.free = 0; view.home = 1; seen.camB = 9; camDirty = true; }
 function camLook(dt) {
   const y = Math.abs(lookY) > .25 && Math.abs(lookY) > Math.abs(lookX) * .9 ? lookY : 0, k = using === 'keys' || !duo ? (camHeld.Equal ? 1 : 0) - (camHeld.Minus ? 1 : 0) : 0;
@@ -825,17 +826,19 @@ function camKey(e, on) {
 { let drag = null; const mine2 = (x, f) => duo ? as(x > innerWidth / 2 ? 1 : 0, f) : f(), can = () => phase === 'play' && !film;
   addEventListener('wheel', e => { if (!can() || e.ctrlKey) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 33 : 1), -150, 150); mine2(e.clientX, () => zoomBy(d * .0016)); }, { passive: false });
   addEventListener('pointerdown', e => { if (can() && !e.target.closest?.('button,input,a')) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.clientX }; });
-  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!can()) { drag = null; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; mine2(drag.at, () => { if (!S.bs) { view.a += dx * .006; if (dx) { view.free = HOLD; view.home = 0; } } if (dy) tiltBy(dy * .005); }); });
+  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!can()) { drag = null; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; mine2(drag.at, () => { if (!S.bs) { view.a += dx * .006; if (dx) { view.free = HOLD; view.home = 0; view.hand = 1; } } if (dy) tiltBy(dy * .005); }); });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; }); }
 function camTip(dt) { if (!duo && !tut && phase === 'play' && !S.bs && view.free > 0 && view.free < HOLD - 1.5 && (seen.camB || 0) < 4) { seen.camB = (seen.camB || 0) + dt; return using === 'pad' ? 'Click the right stick to put the camera behind your rat again' : 'Press 0 to put the camera behind your rat again'; } if (seen.cam || duo || tut || phase !== 'play' || S.combo || S.bs || S.t < 14 || S.p.st !== 'ground') return ''; if ((seen.camT = (seen.camT || 0) + dt) > 5) seen.cam = 1; return using === 'pad' ? 'Right stick up or down zooms the camera' : 'Mouse wheel zooms the camera, drag to look around'; }
 Object.assign(view, savedZoom());
 function stepView(dt) {
   const p = S.p, f = surf(p.s); view.free = Math.max(0, view.free - dt); if (S.bs) { view.a = view.free = 0; return; }
-  if (lookX && !(Math.abs(lookY) > Math.abs(lookX) * 1.6)) { view.a -= lookX * 2.8 * dt; view.free = HOLD; view.home = 0; return; }
-  if (view.free > 0 || p.st === 'bail') { view.dr = 0; return; }
+  if (lookX && !(Math.abs(lookY) > Math.abs(lookX) * 1.6)) { view.a -= lookX * 2.8 * dt; view.free = HOLD; view.home = 0; view.hand = 1; return; }
+  // an air off the half pipe takes the camera along whatever angle was picked before; only turning it during that air keeps it
+  const pipe = p.vert && p.st === 'air'; if (!pipe || p.air < .03) view.hand = 0;
+  if (p.st === 'bail' || view.free > 0 && !(pipe && !view.hand && p.vy < .62 * (p.vy0 || 0))) { view.dr = 0; return; }
   // coming back down above the half pipe: swing round to the way the rat will roll in, in time for the landing, and stay with it down the ramp
   if (p.vert && p.st === 'air') {
-    view.dr = p.vy < .62 * (p.vy0 || 0) ? 1 : 0; if (!view.dr) return; view.home = 0;
+    view.dr = p.vy < .62 * (p.vy0 || 0) ? 1 : 0; if (!view.dr) return; view.home = view.free = 0;
     const g = T.gAir * (S.pw.slow > 0 ? .5 : 1), v = Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - R))), left = (p.vy + v) / g, d = angDiff(Math.atan2(-p.vert * Math.max(v, 4), p.vz), view.a);
     view.a += clamp(d * dt / Math.max(left - .1 - .22 * (p.vy0 || 0) / g, .12), -5.5 * dt, 5.5 * dt); return;
   }
@@ -850,10 +853,18 @@ function stepView(dt) {
   const back = !p.manual && p.st === 'ground' && pitchIn() < -.35 ? 0 : 1;
   if (sp > 1.5) view.a += angDiff(Math.atan2(vx, vz), view.a) * (1 - Math.exp(-dt * (camV ? 3 : 2.1) * back * Math.min(1, sp / 8)));
 }
+// how far the stick is pushed toward the upper deck, seen the way the camera stood when the rat left the edge (it swings round during the air)
+const toDeck = p => { const l = turnIn(), u = pitchIn(); return Math.min(1, Math.hypot(l, u)) * Math.cos(p.ta + Math.atan2(l, u) - p.vert * Math.PI / 2); };
+// a new push forward above the half pipe: true once it is clearly meant, not part of a trick and not the stick still held from the way up
+function offPipe(p, dt) {
+  const to = toDeck(p), tap = p.ph > .03; if (p.flip > 0 || p.tw > 0 || down.flip || down.grab || down.grind) { p.ph = -1; return false; }
+  if (to < .3) p.ph = 0; else if (p.ph >= 0 && to > .6) p.ph += dt;
+  return p.vy > -.2 * (p.vy0 || 0) && (p.ph > .09 || tap && !p.ph);
+}
 function takeOff(vy, vert) {
   const p = S.p, f = surf(p.s);
   p.skid = 0; p.tw = 0; p.twn = 0; p.ff = 0; p.fd = 0; p.ap = 0; p.st = 'air'; p.air = 0; p.spin = 0; p.flip = 0; p.grab = 0; p.manual = 0; p.link = 0;
-  if (vert) { vy = Math.min(vy + T.pipeUp, T.airTop); p.vert = f.g; p.x = f.g * (XL - .05); p.y = R + .02; p.vx = 0; p.vy = vy; p.vy0 = vy; }
+  if (vert) { vy = Math.min(vy + T.pipeUp, T.airTop); p.vert = f.g; p.x = f.g * (XL - .05); p.y = R + .02; p.vx = 0; p.vy = vy; p.vy0 = vy; p.ta = view.a; p.ph = toDeck(p) > .3 ? -1 : 0; }
   else p.vert = 0;
 }
 function land() {
@@ -1242,9 +1253,10 @@ function stepAir(dt) {
   if (p.air > .08 && tryPost(false)) { delete hit.grind; return; }
   if (p.vy < 2.5 && p.air > .08 && tryGrind(true)) { delete hit.grind; return; }
   if (p.vert) {
-    // holding revert carries the rat over the edge onto the upper deck; a press right before landing is kept for the revert itself
+    // holding revert, or a new push forward, carries the rat over the edge onto the upper deck; a press right before landing is kept for the revert itself
     const left = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - R)))) / g;
-    if (p.air > .04 && left > .25 && (down.shift || took('shift', .3))) { delete hit.shift; p.rail = RAILS.findIndex(r => r.coping === p.vert); p.railCd = .7; p.vx = p.vert * 5; p.vz *= .8; p.vert = 0; p.vy = Math.max(p.vy, 1.5); trick('Deck Transfer', 200); }
+    const fwd = offPipe(p, dt);
+    if (p.air > .04 && left > .25 && (fwd || down.shift || took('shift', .3))) { delete hit.shift; p.rail = RAILS.findIndex(r => r.coping === p.vert); p.railCd = .7; p.vx = p.vert * 5; p.vz *= .8; p.vert = 0; p.vy = Math.max(p.vy, 1.5); trick('Deck Transfer', 200); }
     else { p.vy -= g * dt; p.y += p.vy * dt; p.z = wrap(p.z + p.vz * dt); if (p.y <= R && p.vy < 0) { p.y = R; p.plan = 0; land(); } return; }
   }
   if (S.bs) { const ax = (turn * p.vx < 0 ? 60 : 30) * dt; p.vx += clamp(turn * 9 - p.vx, -ax, ax); if (p.vz < 17) p.vz = Math.min(17, p.vz + 7 * dt); }
@@ -1599,7 +1611,7 @@ $('cdone').onclick = closeCustom; $('crand').onclick = surprise; $('creset').onc
 { let px = null; $('menu').addEventListener('pointerdown', e => { if (card === 'custom' && !e.target.closest('#custom')) px = e.clientX; }); addEventListener('pointermove', e => { if (px !== null) { turn -= (e.clientX - px) * .01; px = e.clientX; } }); addEventListener('pointerup', () => { px = null; }); }
 showCard(''); $('ml').textContent = shown[1]; $('tutb').onclick = () => { audio(); lessonList($('lessons').hidden); }; $('skip').onclick = () => { resume(); skipLesson(); }; $('leave').onclick = () => leaveTut();
 $('padreset').onclick = $('rstc').onclick = resetControls;
-$('snd').onclick = () => { sound = !sound; $('snd').textContent = sound ? 'Sound on' : 'Sound off'; if (roll) roll.gain.value = 0; };
+$('snd').onclick = () => { sound = !sound; $('snd').textContent = sound ? 'Sound on' : 'Sound off'; if (roll) roll.gain.value = 0; tape?.(''); };
 
 /* ---------- tutorial: short playable lessons ----------
    Each lesson puts the rat somewhere useful and ticks off tasks. A task looks at game events, or at the state when e is null.
@@ -1628,7 +1640,7 @@ function moveRows(i, bl) {
       ['Get on a rail', B('jump'), '', 'Come down near it and the rat locks on. Held directions pick the first grind.'], ['Next grind', B('flip'), '', 'Steps down the list above.'], ['Turn it over', B('grab'), '', 'Switches to the upside-down one, and back.'], ['Hop on the rail', B('jump'), '', 'Hop over a gem and land back on the rail.'],
       ['Grind Hop', B('grind'), 150, 'When a spark shows on a rail close by.'], ['Light Post', none, 400, 'Ride straight into a light post.'], ['Live Wire', none, 500, 'Follow the post up, or land on the wire.'], ['Full Lap', none, laps, 'In the city and in the Locations: grind all the way round a closed rail.'],
       ['Frozen Water Grind', B('pause then jump'), 1000, 'In the storm drain: freeze the water jet and land on it.'], ['High Pipe Transfer', none, 600, 'Ride the frozen water to its end.']]]],
-    () => [['Above the edge', [['Higher air', B('hold jump'), '', 'Crouch on the way up. The rat pops off the top by itself.'], ['360 Air', B('grab'), 500, 'After you fly off the top.'], ['720 Air', B('grab then grab'), 700, 'Every further turn is worth 200 more: 1080, 1440 and so on.'], ['Revert', B('shift'), 100, R('Just as you land. It keeps the combo going. The ground revert button works too.')], ['Deck Transfer', B('hold shift'), 200, 'Up the ramp and over onto the upper deck.'], ['Drop In', B('grab'), 150, 'On the upper deck, next to the edge.']]],
+    () => [['Above the edge', [['Higher air', B('hold jump'), '', 'Crouch on the way up. The rat pops off the top by itself.'], ['360 Air', B('grab'), 500, 'After you fly off the top.'], ['720 Air', B('grab then grab'), 700, 'Every further turn is worth 200 more: 1080, 1440 and so on.'], ['Revert', B('shift'), 100, R('Just as you land. It keeps the combo going. The ground revert button works too.')], ['Deck Transfer', B('hold shift'), 200, 'Up the ramp and onto the upper deck. Or let go of forward and push it again just after you leave the edge.'], ['Drop In', B('grab'), 150, 'On the upper deck, next to the edge.']]],
       ['Edge tricks: hold the button at the top edge, then press the next one to switch', LIPS.slice(0, NLIP).map(([n, p], j) => [N(n), B(j ? 'grab then flip' : 'grab'), p])],
       ['Upside-down stalls: press both on the way up, then switch', INV.map(([n, p], j) => [N(n), B(j ? 'grab + grind then flip' : 'grab + grind'), p])],
       ['Along the edge', [['Coping grinds', B('hold grind'), '100 to 190', 'Ride up at an angle and pop just off the top. All nine grinds work here, upside down too, each with "Coping" in front.']]]],
@@ -1676,7 +1688,7 @@ const LESSONS = [
   { id: 'hop', ch: 'Rails', t: 'Jump between grinds', at: { z: 82, x: 4.3, vz: 9 }, end: p => dz(p.z, 114) > 0 && p.st === 'ground', d: () => `Ollie onto the edge of the ledge to grind it. A spark shows when another rail is close enough: press ${kb('grind')} to jump across to it.`, tasks: [['Jump across to the other ledge', (e, m) => { if (did('Grind Hop')(e)) m.h = 1; return m.h && ev('grind')(e); }]] },
   { id: 'post', ch: 'Rails', t: 'Light posts and wires', at: { z: 6, x: -5.5, vz: 11 }, end: p => dz(p.z, 26) > 0 && p.st === 'ground', d: () => 'Ride straight into the light post. No button needed: the rat grinds up it and along the wire.', tasks: [['Grind up the post', did('Light Post')], ['Ride the live wire', did('Live Wire')]] },
   { id: 'air', ch: 'Half pipe', t: 'Ramp airs', at: RAMP, end: offRamp, d: () => `Ride up the ramp and off the top. Hold ${kb('jump')} on the way up to fly higher. Press ${kb('grab')} in the air for a 360, then ${kb('shift')} just as you land for a Revert. A Revert keeps the combo going.`, tasks: [['Fly off the top', () => S.p.st === 'air' && !!S.p.vert], ['360 Air', e => e && e.type === 'trick' && / Air$/.test(e.name)], ['Revert as you land', did('Revert')]] },
-  { id: 'over', ch: 'Half pipe', t: 'Over the ramp', at: RAMP, end: offRamp, d: () => `Ride up the ramp and hold ${kb('shift')}. You go over the edge and land on the upper deck. To get back, press ${kb('grab')} beside the edge to drop in.`, tasks: [['Hold on over the edge', did('Deck Transfer')], ['Drop in from the deck', did('Drop In')]] },
+  { id: 'over', ch: 'Half pipe', t: 'Over the ramp', at: RAMP, end: offRamp, d: () => `Ride up the ramp. Just after you leave the edge, let go of ${using === 'pad' ? 'the stick' : dk('up')} and push ${using === 'pad' ? 'it forward' : 'it'} again, or hold ${kb('shift')}. You land on the upper deck. To get back, press ${kb('grab')} beside the edge to drop in.`, tasks: [['Get onto the upper deck', did('Deck Transfer')], ['Drop in from the deck', did('Drop In')]] },
   { id: 'lip', ch: 'Half pipe', t: 'Edge tricks', at: { ...RAMP, vs: 13 }, end: offRamp, d: () => `Press and hold ${kb('grab')} just before the top edge to balance on it. Press ${kb('flip')} to switch between the eight edge tricks, and let go to drop back in.`, tasks: [['Do an edge trick', oneOf(LIPS)], ['Switch to another one', twoOf(LIPS)]] },
   { id: 'invert', ch: 'Half pipe', t: 'Inverted stalls', at: { ...RAMP, vs: 13 }, end: offRamp, d: () => `Press ${kb('grab')} and ${kb('grind')} together while you ride up the ramp to stall upside down on the edge. It only works on the way up. Hold them to stay up, press ${kb('flip')} to change the stall, and let go to drop back in.`, tasks: [['Do an inverted stall', oneOf(INV)], ['Change to another one', twoOf(INV)]] },
   { id: 'coping', ch: 'Half pipe', t: 'Grind the edge', at: { ...RAMP, vs: 13, vz: 7 }, end: p => Math.abs(dz(p.z, 28)) > 60, d: () => `Ride up the ramp at an angle, pop just off the top and hold ${kb('grind')} to grind along the edge.`, tasks: [['Grind the ramp edge', e => ev('grind')(e) && S.p.st === 'grind' && !!RAILS[S.p.rail].coping]] },
@@ -1959,14 +1971,29 @@ function storyHint() {
 }
 
 /* ---------- sound: small synthesised effects ---------- */
-let ac, roll, noiseBuf;
+let ac, roll, noiseBuf, tape = null;
 function audio() {
   if (ac) { ac.resume(); return; }
   try {
     ac = new AudioContext(); bus = ac.createGain(); bus.connect(ac.destination); noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf; src.loop = true; f.type = 'bandpass'; f.frequency.value = 420; g.gain.value = 0; src.connect(f).connect(g).connect(bus); src.start(); roll = g.gain && { gain: g.gain, freq: f.frequency };
+    tape = makeTape();
   } catch { ac = bus = null; }
 }
+/* the sound of time itself, for as long as it is bent: a tape machine. One voice that keeps sliding in pitch, some hiss, and a chopper that cuts both into pieces.
+   voice pitch, slide (up or down), slides a second, chops a second, chop depth, lowpass, hiss pitch, voice volume, hiss volume */
+const TAPE = { rewind: [900, 650, 11, 22, .5, 3200, 4200, .1, .22], forward: [1500, -500, 15, 30, .5, 3600, 5200, .012, .03], slow: [92, -16, .9, 1.8, .42, 340, 420, .065, .05] };
+function makeTape() {
+  const N = (k, o) => Object.assign(ac[k](), o), out = N('createGain'), chop = N('createGain'), v = N('createOscillator', { type: 'sawtooth' }), lp = N('createBiquadFilter', { type: 'lowpass' }), vg = N('createGain'), sl = N('createOscillator', { type: 'sawtooth' }), sd = N('createGain'), cl = N('createOscillator', { type: 'triangle' }), cd = N('createGain'), hs = N('createBufferSource', { buffer: noiseBuf, loop: true }), hf = N('createBiquadFilter', { type: 'bandpass' }), hg = N('createGain');
+  out.gain.value = 0; sl.connect(sd).connect(v.frequency); cl.connect(cd).connect(chop.gain); v.connect(lp).connect(vg).connect(chop); hs.connect(hf).connect(hg).connect(chop); chop.connect(out).connect(bus); for (const q of [v, sl, cl, hs]) q.start(); let now = '';
+  return k => {
+    if (k === now) return; now = k; const t = ac.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(k ? 1 : 0, t, k ? .05 : .03); if (!k) return;
+    const c = TAPE[k]; [[v.frequency, c[0]], [sd.gain, c[1]], [sl.frequency, c[2]], [cl.frequency, c[3]], [cd.gain, c[4]], [chop.gain, 1 - c[4]], [lp.frequency, c[5]], [hf.frequency, c[6]], [vg.gain, c[7]], [hg.gain, c[8]]].forEach(([q, x]) => q.setTargetAtTime(x, t, .02));
+  };
+}
+const bent = () => phase === 'rewind' ? 'rewind' : phase !== 'play' || lasts('pause') > 0 ? '' : lasts('slow') > 0 ? 'slow' : S.pw.forward > 0 ? 'forward' : '', PITCH = { slow: .5, forward: 1.5 };
+// a machine winding up or down, in steps like a tape reel
+function reel(f0, f1, dur, n, vol = .05) { for (let i = 0, t = 0; i < n; i++) { const q = i / (n - 1), f = f0 * (f1 / f0) ** q, d = dur / n * (f1 > f0 ? 1.6 - 1.2 * q : .4 + 1.2 * q); tone(f, f * (f1 > f0 ? 1.25 : .8), d * .8, 'square', vol, t); t += d; } }
 function tone(f0, f1, dur, type = 'square', vol = .07, at = 0) {
   if (!ac || !sound) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(bus); o.start(t); o.stop(t + dur);
@@ -1999,10 +2026,15 @@ const SFX = {
   coo: (v = .035) => { tone(330, 300, .16, 'sine', v); tone(300, 390, .22, 'sine', v * 1.4, .17); tone(380, 290, .3, 'sine', v * 1.2, .4); },
   buzz: () => { for (const f of [196, 247]) tone(f, f * .985, .9, 'sawtooth', .09); }, lap: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .14, 'triangle', .08, i * .06)),
   tick: () => { tone(988, 990, .07, 'square', .05); tone(1480, 1482, .12, 'square', .05, .07); },
-  push: () => burst(700, .16, .35), turn: () => burst(1300, .24, .4), rewound: () => tone(700, 300, .12, 'triangle', .08),
+  push: () => burst(700, .16, .35), turn: () => burst(1300, .24, .4), rewound: () => { burst(2400, .05, .5); burst(300, .12, .5); tone(1500, 420, .16, 'square', .05); tone(330, 440, .16, 'triangle', .09, .14); },
   gem: () => { tone(880, 890, .08, 'triangle', .14); tone(1320, 1330, .14, 'triangle', .14, .07); }, bank: () => { [523, 659, 784].forEach((f, i) => tone(f, f, .14, 'triangle', .1, i * .06)); },
-  charge: () => [659, 880, 1175].forEach((f, i) => tone(f, f, .18, 'square', .05, .15 + i * .07)), power: e => { tone(900, 110, .5, 'sawtooth', .08); if (e?.power === 'forward') { burst(700, .5, .55); tone(130, 760, .4, 'sawtooth', .07); } }, powerEnd: () => tone(140, 700, .25, 'sawtooth', .05),
-  bail: () => { burst(260, .35, .6); tone(420, 90, .4, 'square', .06); }, rewind: () => tone(200, 1400, .75, 'sawtooth', .05), bop: () => { tone(700, 180, .18, 'square', .09); burst(900, .12, .3); },
+  charge: () => [659, 880, 1175].forEach((f, i) => tone(f, f, .18, 'square', .05, .15 + i * .07)), power: e => {
+    if (e?.power === 'slow') { tone(620, 46, 1.1, 'sawtooth', .09); tone(930, 69, 1.1, 'triangle', .1, .02); burst(260, .9, .35); }
+    else if (e?.power === 'forward') { reel(240, 1900, .5, 9); burst(700, .5, .55); tone(130, 900, .45, 'sawtooth', .07); }
+    else tone(900, 110, .5, 'sawtooth', .08);
+  },
+  powerEnd: e => { if (e?.power === 'slow') { tone(60, 640, .55, 'sawtooth', .07); tone(90, 960, .55, 'triangle', .08); } else if (e?.power === 'forward') reel(1500, 220, .4, 7, .04); else tone(140, 700, .25, 'sawtooth', .05); },
+  bail: () => { burst(260, .35, .6); tone(420, 90, .4, 'square', .06); }, rewind: () => { burst(2400, .06, .6); burst(300, .1, .5); tone(260, 2100, .3, 'sawtooth', .06); }, bop: () => { tone(700, 180, .18, 'square', .09); burst(900, .12, .3); },
   goal: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .2, 'square', .06, i * .09)), freeze: () => { tone(900, 220, .22, 'triangle', .09); burst(1800, .12, .15); }, unfreeze: () => tone(260, 820, .16, 'triangle', .07), nope: () => tone(160, 120, .12, 'square', .05), splash: () => burst(800, .5, .4), splosh: e => { burst(520, .45, .5 * e.k); burst(1700, .3, .28 * e.k); },
 };
 
@@ -2169,7 +2201,7 @@ async function boot() {
     while (acc >= 1 / 120) { acc -= 1 / 120; if (still) continue; if (phase === 'play') step(1 / 120); else if (phase === 'rewind') stepRewind(1 / 120); }
     for (let i = 0; i < events.length; i++) { const e = events[i]; SFX[e.type]?.(e); react(e); R3.react(e); if (tut) lessonSees(e); else if (inCity()) { storySees(e); if (e.type === 'rewound' && e.lost > 0) addRep(-e.lost / 25); } else if (inPlace()) placeSees(e); } events.length = 0;
     if (still) ; else if (tut && phase === 'play') tutStep(dt); else if (inCity() && phase === 'play') storySees(null, dt);
-    if (roll) { const [v, f] = rollOf(S.p); roll.gain.value = phase === 'play' && sound && !still ? v : 0; roll.freq.value = f; }
+    if (roll) { const [v, f] = rollOf(S.p); roll.gain.value = phase === 'play' && sound && !still ? v : 0; const k = bent(); roll.freq.value = f * (PITCH[k] || 1); tape?.(sound && !still ? k : ''); }
     if (!window.__quiet) { hud(dt); R3.draw(still ? 0 : dt); recPic(); }
   };
   window.__game = { beginPlace, REAL, MAPS, inSolid, roofAt, moveNames: () => [...FLIPS, ...GRABS, ...GRINDS, ...LIPS].map(q => q[0]).concat(GRINDS.map((_, i) => gname({ gk: i, dark: 1 }))), bladeName: n => BLADE[n] || n, words: { WORDS, HUGE, POWERW, comic, five: fiveShow, comboWord, get pop() { return popv; } }, get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };

@@ -180,7 +180,7 @@ function filmFrame(dt) {
   const { a, b } = f.clip; let go = 0, t0 = f.t; if (f.on && !f.ask) { if (t0 >= b - 1e-6 || t0 < a - 1e-6) { if (out) return void filmDone(); t0 = f.t = a; f.seek = true; } if (!f.seek) { go = Math.min(dt * cur().sp, b - t0); f.t = t0 + go; } }
   dress(f.t * TFPS); if (f.seek) filmWarm(); const move = f.seek ? 0 : go || Math.min(.05, Math.abs(f.t - f.drawn)), star = f.clip.star; f.drawn = f.t; filmPut(f.t * TFPS); phase = 'play';
   if (go > 0) { S = f.F[0]; RAT = f.looks[0]; view.a = S.va || 0; R3.turn(0); for (const e of f.ev) if (e[0] > t0 && e[0] <= f.t) { const q = { ...(e[2] || {}), type: e[1] }; SFX[q.type]?.(q); R3.react(q); } }
-  S = f.F[star]; RAT = f.looks[star] || RAT; view.a = S.va || 0; if (roll) { const [v, f] = rollOf(S.p); roll.gain.value = go > 0 && sound ? v : 0; roll.freq.value = f; }
+  S = f.F[star]; RAT = f.looks[star] || RAT; view.a = S.va || 0; if (roll) { const [v, f] = rollOf(S.p); const k = go > 0 && sound ? bent() : ''; roll.gain.value = go > 0 && sound ? v : 0; roll.freq.value = f * (PITCH[k] || 1); tape?.(k); }
   filmEye(go, f.seek || !go); f.seek = false; if (!window.__quiet) R3.drawFilm(move); phase = 'menu'; if (window.__quiet) return;
   if (out) filmCopy(); { const cv = $('fmt'), k = Math.min(devicePixelRatio, 2), w = Math.round(f.box.w * k), h = Math.round(f.box.h * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const g = cv.getContext('2d'); g.clearRect(0, 0, w, h); if (f.clip.titles) filmTitles(g, w, h); } filmClock();
 }
@@ -264,7 +264,7 @@ function saveClip() {
 function closeFilm(sureNow) {
   if (film.out) return filmStop(); if (film.ask && !sureNow) return filmAsk(); if (film.wide) return filmWide(false);
   if (film.dirty && !sureNow) return filmAsk('Save this clip before you go?', '', [['Save clip', () => { saveClip(); closeFilm(true); }], ['Leave without saving', () => closeFilm(true)], ['Keep editing', () => filmAsk()]]);
-  if (film.ask) filmAsk(); const q = film.back; film = null; if (roll) roll.gain.value = 0; document.body.classList.remove('film'); $('film').hidden = true; $('menu').classList.remove('in'); story = q.story; tut = q.tut; document.body.classList.toggle('tut', !!tut); setMap(q.map); phase = 'menu'; padWas = { ...HELD, m_ok: true, m_back: true, m_l: true, m_r: true };
+  if (film.ask) filmAsk(); const q = film.back; film = null; tape?.(''); if (roll) roll.gain.value = 0; document.body.classList.remove('film'); $('film').hidden = true; $('menu').classList.remove('in'); story = q.story; tut = q.tut; document.body.classList.toggle('tut', !!tut); setMap(q.map); phase = 'menu'; padWas = { ...HELD, m_ok: true, m_back: true, m_l: true, m_r: true };
   if (q.duo) { duo = q.duo; take(duo.ps[0]); view.a = q.a; R3.cast([RAT]); R3.clean(); R3.fit(); duoOn(); for (const i of [1, 0]) as(i, () => emit('place')); } else { S = q.S; hist = q.hist; view.a = q.a; RAT = q.RAT; R3.cast([RAT]); R3.clean(); R3.fit(); emit('place'); }
   showCard('tapes'); drawTapes(); ($('tlist').querySelector('button') || $('tapb')).focus();
 }
@@ -272,7 +272,7 @@ function closeFilm(sureNow) {
 function filmSay(t) { const e = $('fmsay'); e.textContent = t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function filmAsk(title, text, list, url) { // without a title the question goes away again
   const f = film, el = $('fmask'), v = $('fmvid'); if (f.url) { v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(f.url); f.url = null; } if (!title) { f.ask = null; el.hidden = true; $('fmplay').focus(); return; }
-  f.ask = true; f.held = {}; if (roll) roll.gain.value = 0; $('fmat').textContent = title; $('fmap').textContent = text; $('fmap').hidden = !text; v.hidden = !url; if (url) { f.url = url; v.src = url; }
+  f.ask = true; f.held = {}; tape?.(''); if (roll) roll.gain.value = 0; $('fmat').textContent = title; $('fmap').textContent = text; $('fmap').hidden = !text; v.hidden = !url; if (url) { f.url = url; v.src = url; }
   $('fmab').innerHTML = list.map(([n], i) => `<button${i ? ' class="alt"' : ''}>${esc(n)}</button>`).join(''); [...$('fmab').children].forEach((b, i) => { b.onclick = list[i][1]; }); el.hidden = false; $('fmab').firstChild?.focus();
 }
 function filmWide(on) { film.wide = on; $('film').classList.toggle('wide', on); R3.fit(); if (on) { document.activeElement?.blur(); filmSay(`${using === 'pad' ? 'Start' : 'H'} brings the controls back.`); } else $('fmplay').focus(); }
