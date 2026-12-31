@@ -10,7 +10,7 @@ if(!m)console.log(await pg.evaluate(()=>{const G=__game,o=[],P=()=>G.S.p,nm=i=>{
  // from a full game: get on by mashing Y, chain
  H.go(4,0);P().vz=13.5;let seq=[];const log=()=>{const k=P().st+(P().st==='grind'?':'+nm(P().rail):'');if(seq.at(-1)!==k)seq.push(k)};H.run(.6);H.jump(.12);for(let i=0;i<30*120;i++){H.auto();if(P().st==='grind'&&P().gA>.5&&P().gA<.51)H.tap('grind');else H.one();log()}o.push('chain '+seq.join(' ')+' '+(G.S.combo?G.S.combo.mult+'x':'')+G.S.score);
  // lip
- H.go(28,2);Object.assign(P(),{vs:13,vz:0});G.press('grab');H.run(2,undefined,s=>s.p.st==='lip');H.run(.3);const a=P().st;H.tap('grind');const h=P().hop&&nm(P().hop.i);H.run(1.6,undefined,s=>s.p.st==='grind');G.release('grab');o.push('lip: '+a+' > '+h+' '+P().st);
+ H.go(28,2);Object.assign(P(),{vs:13,vz:0});G.press('grind');H.run(2,undefined,s=>s.p.st==='lip');H.run(.3);const a=P().st;G.release('grind');H.run(.03);H.tap('grind');const h=P().hop&&nm(P().hop.i);H.run(1.6,undefined,s=>s.p.st==='grind');G.release('grind');o.push('lip: '+a+' > '+h+' '+P().st);
  // rewind through a hop
  on(1,94,10);H.run(.1);H.tap('grind');H.run(.1);const q=P().hopT;G.press('rewind');H.run(.5);G.release('rewind');H.run(.1);o.push(`rewind mid hop: ${q.toFixed(2)} > ${P().st} hop ${!!P().hop}`);H.run(1);o.push('after '+P().st);
  // tricks on the way

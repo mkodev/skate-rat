@@ -138,6 +138,7 @@
       if (ch > 0) { bt[0] -= .14 * ch; bt[3] += .3 * ch; }
       if (inv) { const I = BINV[p.lk - NLIP]; I[17].forEach((x, i) => { bt[8 + i] = x; }); I[18].forEach((x, i) => { bt[14 + i] = x; }); LH = I[19]; RH = I[20]; rate = 14; yr = 14; }
     }
+    else if (p.st === 'wall') { blend(BP.low, .55); bt[20] = .5; bt[21] = .1; bt[23] = -.5; bt[24] = .1; rate = 20; if (ch > 0) blend(BP.low, .55 + .45 * ch); }
     if (onB) { blend(BP.show, 1); rate = 9; }
     // a flip cut short by a landing or a rail goes the short way round; a Barani comes down backwards and turns out of it
     if (twB && !(p.flip > 0 && p.flipKind === 6)) { over += twB; bq.premultiply(bq2.setFromAxisAngle(UP, -twB)); twB = 0; }
@@ -151,7 +152,7 @@
     torso.position.set(bc[1], bc[0], bc[2]); torso.rotation.set(bc[3], bc[5], bc[4]); head.rotation.set(-bc[3] * .62 + bc[7], bc[6] + Math.sin(vis * 1.3) * .06, 0); torso.position.z += 0;
     freeArm(armL, bc[20], bc[21], bc[22]); freeArm(armR, bc[23], bc[24], bc[25]);
     if (LH) hl = LH; if (RH) hr = RH; hlw = clamp(hlw + (LH ? dt * 9 : -dt * 7), 0, 1); hrw = clamp(hrw + (RH ? dt * 9 : -dt * 7), 0, 1);
-    wheelA = (wheelA + (p.st === 'ground' || p.st === 'air' ? v : 0) * dt / WR) % TAU; for (const s of skates) for (const w of s.wheels) w.rotation.x = wheelA;
+    wheelA = (wheelA + (p.st === 'ground' || p.st === 'air' || p.st === 'wall' ? v : 0) * dt / WR) % TAU; for (const s of skates) for (const w of s.wheels) w.rotation.x = wheelA;
     legF.g.visible = legB.g.visible = false;
   }
   const freeArm = (l, x, y, z) => { iC.set(x, y, z).normalize(); l.g.quaternion.setFromUnitVectors(iDown, iC); l.g.scale.y = 1; l.g.children[1].scale.y = 1; };

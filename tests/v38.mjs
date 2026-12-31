@@ -25,7 +25,7 @@ await show(()=>{const G=__game;const INV=['Invert','Spider','Hand Spin','Headpla
  let bad=0,n=0,ends={};for(const wait of[6,10,20,30,40,50,60,70,80])for(const gap of[0,3,8,15])for(const ord of[[1,3],[3,1]]){up(16);until(p=>p.st==='air');A(wait);if(P().st!=='air')continue;B(ord[0],1);A(gap);B(ord[1],1);n++;let e='';for(let i=0;i<150;i++){A(1);if(inv())bad++;if(!e&&P().st!=='air')e=P().st+(P().st==='lip'?' '+nm().split('+').at(-1):'')}ends[e.split(' ')[0]]=(ends[e.split(' ')[0]]||0)+1;B(1,0);B(3,0);A(4)}
  ok('coming down from an air: never upside down',bad===0,`${n} tries, ended in ${JSON.stringify(ends)}`);
  // an edge trick caught on the way down, then Y: stays an ordinary edge trick
- let c2=0,m=0;for(const w of[.2,.6]){up(16);until(p=>p.st==='air');until(p=>p.vy<0&&(p.y-RR)/-p.vy<.09,200);B(1,1);until(p=>p.st==='lip',60);if(P().st==='lip'){m++;A(6);T(3);A(20);T(2);A(20);if(inv())c2++}else o.push('     '+P().st+' y '+P().y.toFixed(1)+' '+nm());B(1,0);A(5)}ok('edge trick from above, then Y and X: not upside down',m>0&&!c2,`${m} caught`);
+ let c2=0,m=0;for(const w of[.2,.6]){up(16);until(p=>p.st==='air');until(p=>p.vy<0&&(p.y-RR)/-p.vy<.09,200);B(3,1);until(p=>p.st==='lip',60);if(P().st==='lip'){m++;A(6);T(1);A(20);T(2);A(20);if(inv())c2++}else o.push('     '+P().st+' y '+P().y.toFixed(1)+' '+nm());B(3,0);A(5)}ok('edge trick from above, then B and X: not upside down',m>0&&!c2,`${m} caught`);
  // ollie towards the ramp with a grab: not upside down until it rolls up
  G.begin();clr();Object.assign(P(),{s:2,x:2,z:28,vs:12,vz:.5});B(0,1);A(20);B(0,0);A(6);B(1,1);A(2);B(3,1);let q=0;while(P().st==='air'&&q++<100)A(1);ok('ollie at the ramp with both held lands first',P().st==='ground'&&!inv(),nm());B(1,0);B(3,0);
  return out()});

@@ -338,6 +338,7 @@
     else if (p.st === 'ground') { const sp = Math.hypot(p.vs, p.vz) || 1; F.set(p.vs * Math.cos(q.th), p.vs * q.g * Math.sin(q.th), p.vz).divideScalar(sp); U.set(-q.g * Math.sin(q.th), Math.cos(q.th), 0); if (p.up > .5) { F.y = p.up / 13; F.normalize(); } }
     else if (p.st === 'grind') { F.set(...(p.tan || [0, 0, 1])); U.set(0, 1, 0); if (RAILS[p.rail].wire) { const u = wireDir(RAILS[p.rail], p); U.set(-F.y * p.rdir * u[0], (F.x * u[0] + F.z * u[1]) * p.rdir, -F.y * p.rdir * u[1]); } }
     else if (p.st === 'lip') { F.set(p.lg, 0, 0); U.set(0, 1, 0); }
+    else if (p.st === 'wall') { F.set(p.vx, clamp(p.vy, -5, 5) * .9, p.vz).normalize(); U.set(p.wx * .93, .37, p.wz * .93); }
     else if (p.st === 'air' && p.vert) { const k = clamp((p.vy0 - p.vy) / (2 * p.vy0), 0, 1) * Math.PI, s = p.vz < 0 ? -1 : 1, lean = clamp(Math.abs(p.vz) / 14, .15, .8) * Math.cos(k) ** 2; F.set(0, Math.cos(k), s * (Math.sin(k) + lean)).normalize(); U.set(-p.vert, 0, 0); }
     else { F.set(p.vx, p.st === 'air' ? clamp(p.vy, -4, 4) * .5 : 0, p.vz); if (F.lengthSq() < .01) F.set(0, 0, 1); F.normalize(); U.set(0, 1, 0); }
     X.crossVectors(U, F).normalize(); U.crossVectors(F, X); M.makeBasis(X, U, F); qT.setFromRotationMatrix(M);
@@ -347,13 +348,13 @@
     tx += (tb * .7 * -p.vert - tx) * (1 - Math.exp(-dt * 20));
     rat.position.set(p.x + tx, p.y, p.z);
     // locking onto a rail glides over a few frames instead of snapping
-    if (p.st === 'grind' && wasSt !== 'grind' && phase === 'play') { slip.set(px0 - p.x, py0 - p.y, dz(pz0, p.z)); if (slip.length() > 2.5) slip.set(0, 0, 0); } else if (p.st !== 'grind') slip.set(0, 0, 0);
+    if (['grind', 'lip', 'wall'].includes(p.st) && wasSt !== p.st && phase === 'play') { slip.set(px0 - p.x, py0 - p.y, dz(pz0, p.z)); if (slip.length() > 2.5) slip.set(0, 0, 0); } else if (!['grind', 'lip', 'wall'].includes(p.st)) slip.set(0, 0, 0);
     wasSt = p.st; px0 = p.x; py0 = p.y; pz0 = p.z; slip.multiplyScalar(Math.exp(-dt * 14)); rat.position.add(slip);
     // pose
     const tu = p.st === 'ground' && p.gt > 0 ? 1 - p.gt / T.turnTime : -1;
     if (blade) { if (rag) { fallOn(dt, p); invert(dt, p); } else { bladePose(dt, p); invert(dt, p); bladeLegs(p); } }
     else {
-      const crouch = clamp(p.charge / T.chargeTime, 0, 1) * .75 + (p.grab > 0 ? .6 : 0) + (p.st === 'air' ? .25 : 0) + (p.gt > 0 ? (p.gm ? .2 : .55) * Math.sin(Math.PI * clamp(p.gt / T.turnTime, 0, 1)) : 0), ease = 1 - Math.exp(-dt * 16), B = p.st === 'bail';
+      const crouch = clamp(p.charge / T.chargeTime, 0, 1) * .75 + (p.grab > 0 ? .6 : 0) + (p.st === 'air' ? .25 : p.st === 'wall' ? .45 : 0) + (p.gt > 0 ? (p.gm ? .2 : .55) * Math.sin(Math.PI * clamp(p.gt / T.turnTime, 0, 1)) : 0), ease = 1 - Math.exp(-dt * 16), B = p.st === 'bail';
       const eas = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, near = a => Math.atan2(Math.sin(a), Math.cos(a)), step2 = tu >= 0 ? clamp((tu - .42) / .58, 0, 1) : 0;
       const flow = tu >= 0 && p.gm, s2 = flow ? eas((tu - .3) / .7) : eas(step2); // in a manual the slide and the step round are one long turn
       if (tu >= 0) { const k = flow ? eas(tu / .7) : 1 - (1 - clamp(tu / .5, 0, 1)) ** 2; fv = p.tc * Math.PI * k; fb = p.tc * Math.PI * (k + s2); }
@@ -377,7 +378,7 @@
       torso.position.y = lerp(torso.position.y, .8 - crouch * .42, ease); torso.rotation.set(lerp(torso.rotation.x, .15 + crouch * .5 + (p.manual ? (flow ? lerp(p.nose ? -.25 : .3, p.nose ? .3 : -.25, s2) : p.nose ? .3 : -.25) + p.b * .5 : 0), ease), lerp(torso.rotation.y, .35, ease), lerp(torso.rotation.z, lean, ease));
       head.rotation.set(-torso.rotation.x * .8, -.35 + Math.sin(vis * 1.3) * .08 + (1 - Math.cos(fb)) * .45 * (p.tc || 1), 0); // eyes stay on the road while the body turns
       tuckS = lerp(tuckS, p.push > 0 ? 0 : tucked(p), 1 - Math.exp(-dt * 10)); const ab = tuckS * .85; // in a crouch the arms go back, out of the wind
-      const out = p.st === 'grind' || p.st === 'lip' || p.manual || p.skid > 0 || p.gt > 0 ? 1.45 : p.st === 'air' ? 1.1 : .35; armL.g.rotation.set(ab, 0, lerp(armL.g.rotation.z, p.grab > 0 ? .25 : out + p.b * .5, ease)); armR.g.rotation.set(p.grab > 0 ? -.6 : ab, 0, lerp(armR.g.rotation.z, p.grab > 0 ? -.05 : -out + p.b * .5, ease));
+      const out = p.st === 'grind' || p.st === 'lip' || p.st === 'wall' || p.manual || p.skid > 0 || p.gt > 0 ? 1.45 : p.st === 'air' ? 1.1 : .35; armL.g.rotation.set(ab, 0, lerp(armL.g.rotation.z, p.grab > 0 ? .25 : out + p.b * .5, ease)); armR.g.rotation.set(p.grab > 0 ? -.6 : ab, 0, lerp(armR.g.rotation.z, p.grab > 0 ? -.05 : -out + p.b * .5, ease));
       for (const [l, s] of [[legF, 1], [legB, -1]]) { l.g.position.y = .84 - crouch * .28; l.g.scale.y = 1 - crouch * .42; l.g.rotation.x = s * -.12; l.g.rotation.z = s * .08; }
       if (fr > .01 || fu > .01) {
         torso.position.y = lerp(torso.position.y, .42, fr); torso.rotation.x = lerp(torso.rotation.x, .95, fr); torso.rotation.y = lerp(torso.rotation.y, .1, fr); head.rotation.x = -torso.rotation.x * .6;
@@ -405,6 +406,7 @@
     if (tu >= 0 && tu < .5 && phase === 'play') puff(p.x, p.y + .1, p.z, 2, '#efe4d2', 4, 1.6);
     if (p.slide > 0) puff(p.x, p.y + .1, p.z, 1, '#efe4d2', 4, 2);
     if (p.st === 'grind' && phase === 'play') puff(p.x, p.y, p.z, 2, RAILS[p.rail].jet ? '#e4fffb' : RAILS[p.rail].wire && p.wired ? (Math.random() < .5 ? '#7fe9ff' : '#ffffff') : '#ffd95a', 5, 3);
+    if (p.st === 'wall' && phase === 'play') puff(p.x, p.y, p.z, 2, '#efe4d2', 4, 1.6);
     baseZ = rat.position.z;
   }
   // stand where the viewer sees this rat: the drain is a loop, so it may be one lap away

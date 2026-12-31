@@ -2,7 +2,7 @@
    A recording is not a video. Thirty times a second it writes down where the rat is and what it does, so the take can be looked at again
    from any side. Rewinding cuts the end off the take the moment the rewind is over, so only the final try is left.
    Every value has a column of its own that only holds its changes: [frame, value], [frame, value] ... */
-const TFPS = 30, TMAX = 300, PKEYS = 'b ba bk br bump charge dark fd ff flip flipKind fn fs gk gm grab grabKind gt lg lk lt manual nose push rail rd rdir revT rv s skA skid slide spin st sw tc tw twd twg up vert vs vx vy vy0 vz wired x y z'.split(' ');
+const TFPS = 30, TMAX = 300, PKEYS = 'b ba bk br bump charge dark fd ff flip flipKind fn fs gk gm grab grabKind gt lg lk lt manual nose push rail rd rdir revT rv s skA skid slide spin st sw tc tw twd twg up vert vs vx vy vy0 vz wired wx wz x y z'.split(' ');
 // how far a value may move from one frame to the next and still be drawn in between. More than that is a jump. 'z' runs round the loop, 'a' is an angle
 const PMIX = { x: 4, y: 4, s: 4, z: 'z', skA: 'a', ba: 'a', spin: 1.2, b: .6, vs: 9, vx: 9, vy: 9, vz: 9, rv: 9 };
 const r3 = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v ?? null, downOf = v => v > 100 ? 999 : r3(clamp(v || 0, 0, 1)), mmss1 = t => `${Math.floor(t / 60)}:${(Math.floor(t * 10) / 10 % 60).toFixed(1).padStart(4, '0')}`;
@@ -71,7 +71,7 @@ function recCut() {
 }
 // a small picture for the list: the biggest combo so far, in the air or on a rail
 function recPic() {
-  if (!rec || !rec.n || phase !== 'play') return; const c = S.combo, v = c ? c.pts * c.mult : 0, up = S.p.st === 'air' || S.p.st === 'grind' || S.p.st === 'lip'; if (rec.pic && !(up && v > rec.picV * 1.15 && rec.n - rec.picF > 15)) return;
+  if (!rec || !rec.n || phase !== 'play') return; const c = S.combo, v = c ? c.pts * c.mult : 0, up = S.p.st === 'air' || S.p.st === 'grind' || S.p.st === 'lip' || S.p.st === 'wall'; if (rec.pic && !(up && v > rec.picV * 1.15 && rec.n - rec.picF > 15)) return;
   rec.pic ||= Object.assign(document.createElement('canvas'), { width: 256, height: 144 }); shrink(rec.pic, duo ? duo.i : -1); rec.picV = v; rec.picF = rec.n - 1;
 }
 function shrink(to, half = -1) { const cv = R3.canvas, w = cv.width / (half < 0 ? 1 : 2), h = cv.height, k = Math.min(w / 16, h / 9), x = (half > 0 ? w : 0) + (w - k * 16) / 2, g = to.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, x, (h - k * 9) / 2, k * 16, k * 9, 0, 0, to.width, to.height); }

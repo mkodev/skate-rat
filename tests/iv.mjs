@@ -7,7 +7,7 @@ if(mode==='logic')console.log((await pg.evaluate(()=>{const o=[],P=()=>G.S.p;
  for(const sg of[1,-1])for(const [a,b]of[['grab','grind'],['grind','grab']])for(const gap of[0,4,9])go(`near flat ${sg} ${a} gap${gap}`,sg*7,sg*13,a,b,gap);
  for(const [a,b]of[['grab','grind'],['grind','grab']])for(const gap of[0,5,9])go(`on ramp ${a} gap${gap}`,13.5,12,a,b,gap);
  go('tap only',8,13,'grab','grind',0,0);go('slow ride',9.5,6,'grab','grind',0);
- at({s:0,vs:0,vz:14});G.press('grab');G.press('grind');A(12);o.push('flat far: '+nm());at({s:5,vs:13});A(1);G.press('grab');until(p=>p.st==='lip');A(10);o.push('B alone: '+nm());G.press('grind');A(4);G.release('grind');o.push('late Y: '+nm());G.press('flip');A(1);G.release('flip');A(25);o.push('switch: '+nm());G.release('grab');A(80);o.push(P().st);
+ at({s:0,vs:0,vz:14});G.press('grab');G.press('grind');A(12);o.push('flat far: '+nm());at({s:5,vs:13});A(1);G.press('grind');until(p=>p.st==='lip');A(10);o.push('Y alone: '+nm());G.press('grab');A(4);G.release('grab');o.push('late B: '+nm());G.press('flip');A(1);G.release('flip');A(25);o.push('switch: '+nm());G.release('grind');A(80);o.push(P().st);
  at({s:9,vs:15});until(p=>p.st==='air');A(12);o.push('air '+P().st+P().vert);G.press('grab');G.press('grind');const k=until(p=>p.st==='lip');o.push('from air: '+k+nm());A(60);G.press('jump');A(20);G.release('jump');A(4);o.push('jump out '+P().st);until(p=>p.st==='ground');o.push(P().st+' '+(P().why||''));
  G.setEasy(0);at({s:8,vs:13});G.press('grab');G.press('grind');until(p=>p.st==='lip');until(p=>p.st==='bail',900);A(20);o.push('hard: '+P().st+' '+P().why);G.setEasy(1);
  // birds

@@ -40,11 +40,13 @@ Jump                A / Space   (hold to crouch: you gain speed, and the
 Push, flip,
 switch grinds       X / J
 Grab; on a rail,
-flip the board;
-at the half pipe
-edge, lip tricks    B / L
+flip the board      B / L
 Manual              RT / K      (again for a nose manual)
 Ground revert       Y / I
+Lip tricks          Y / I at the top edge of the half pipe. Hold a
+                    direction to pick one, press again to change it
+Ride a wall         jump next to it, then Y / I in the air. Jump again
+                    to leap off it, higher than from the ground
 Every move          Move list, in the pause menu
 Pop Shove-it        A + X / Space + J together   (Heel Click on rollerblades),
                     on the ground or in the air
