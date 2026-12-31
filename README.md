@@ -1,5 +1,7 @@
 # Skate Rat
 
+**Play it: https://mkodev.github.io/skate-rat/**
+
 A game about skateboarding rats that collect gems and bend time. This is the browser prototype. It uses three.js and plays on a keyboard or a controller.
 
 ## Build and play
@@ -22,6 +24,7 @@ Then open `out/index.html` through a local web server, for example `npx serve ou
 - `src/film.js`: recordings and the clip editor
 - `src/index.html`: the page, menus and styles
 - `mk.py` joins everything into one file, and `pack.py` makes the zip.
+- `docs/index.html`: the playable page that GitHub Pages serves. `npm run pages` rebuilds it.
 - `tests/`: automated checks used during development. They expect this folder at `~/skate` and Playwright with Chromium.
 
 ## Versions

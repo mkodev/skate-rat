@@ -4,7 +4,8 @@
   "description": "Skate Rat browser prototype",
   "scripts": {
     "build": "mkdir -p out site && python3 mk.py",
-    "pack": "npm run build && python3 pack.py"
+    "pack": "npm run build && python3 pack.py",
+    "pages": "npm run pack && mkdir -p docs && cp 'pack/Skate Rat/Skate Rat.html' docs/index.html && cp 'pack/Skate Rat/LICENSES.txt' docs/"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^6.0.1",
