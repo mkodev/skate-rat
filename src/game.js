@@ -817,7 +817,18 @@ Object.assign(view, savedZoom());
 function stepView(dt) {
   const p = S.p, f = surf(p.s); view.free = Math.max(0, view.free - dt); if (S.bs) { view.a = view.free = 0; return; }
   if (lookX && !(Math.abs(lookY) > Math.abs(lookX) * 1.6)) { view.a -= lookX * 2.8 * dt; view.free = HOLD; view.home = 0; return; }
-  if (view.free > 0 || p.st === 'bail' || p.vert) return;
+  if (view.free > 0 || p.st === 'bail') { view.dr = 0; return; }
+  // coming back down above the half pipe: swing round to the way the rat will roll in, in time for the landing, and stay with it down the ramp
+  if (p.vert && p.st === 'air') {
+    view.dr = p.vy < .35 * (p.vy0 || 0) ? 1 : 0; if (!view.dr) return; view.home = 0;
+    const g = T.gAir * (S.pw.slow > 0 ? .5 : 1), v = Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - R))), left = (p.vy + v) / g, d = angDiff(Math.atan2(-p.vert * Math.max(v, 4), p.vz), view.a);
+    view.a += clamp(d * dt / Math.max(left - .12, .12), -5.5 * dt, 5.5 * dt); return;
+  }
+  if (view.dr) {
+    if (p.st === 'ground' && zone(p.s) === 'ramp' && p.vs * f.g < 0 && p.y > R * .3) { view.a += angDiff(Math.atan2(p.vs, p.vz), view.a) * (1 - Math.exp(-dt * 6)); return; }
+    view.dr = 0;
+  }
+  if (p.vert) return;
   if (view.home > 0) { view.home -= dt; const q = p.st === 'grind' && p.tan ? Math.atan2(p.tan[0] * p.rdir, p.tan[2] * p.rdir) : Math.atan2(p.st === 'ground' ? p.vs : p.vx, p.vz); view.a += angDiff(q, view.a) * (1 - Math.exp(-dt * 7)); return; }
   const t = p.tan || [0, 0, 1], vx = p.st === 'ground' ? p.vs * Math.cos(f.th) : p.st === 'grind' ? t[0] * p.rv : p.vx, vz = p.st === 'grind' ? t[2] * p.rv : p.vz, sp = Math.hypot(vx, vz);
   // skating towards the camera leaves it where it is, so holding the stick back keeps going that way
@@ -2133,7 +2144,7 @@ function build(THREE) {
   // rooftops beyond the walls
   for (let i = 0; i < 40; i++) { const g = i % 2 ? 1 : -1, h = 8 + (i * 7) % 17; add(box(9 + (i * 5) % 6, h, 11), mat(['#c9796a', '#d79c78', '#b9727a', '#8f9ea0'][i % 4]), g * (34 + (i * 11) % 14), R + 6 + h / 2, i * 7, { cast: false }); }
   // bridges
-  for (const z of [140, 272]) { add(box(2 * XD, 1.6, 5), mat('#b7a898'), 0, 17, z); add(box(2 * XD, .7, .4), red, 0, 18.1, z - 2.4); add(box(2 * XD, .7, .4), red, 0, 18.1, z + 2.4); }
+  const spans = [140, 272].map(z => { const M = [mat('#b7a898').clone(), red.clone()]; add(box(2 * XD, 1.6, 5), M[0], 0, 17, z); add(box(2 * XD, .7, .4), M[1], 0, 18.1, z - 2.4); add(box(2 * XD, .7, .4), M[1], 0, 18.1, z + 2.4); return { z, M, k: 1 }; });
   // stream down the middle
   const wtex = tex(128, 256, (g, w, h) => { g.fillStyle = '#4fc0bd'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d5f7ee'; g.lineWidth = 4; for (let i = 0; i < 9; i++) { g.beginPath(); const x = 8 + i * 14; g.moveTo(x, (i * 47) % h); g.lineTo(x, (i * 47) % h + 60); g.stroke(); } }, 1, 24);
   add(new THREE.PlaneGeometry(2.2, L), new THREE.MeshBasicMaterial({ map: wtex }), -9.2, .03, L / 2, { r: [-Math.PI / 2, 0, 0], cast: false });
@@ -2680,8 +2691,11 @@ function build(THREE) {
     const spd = phase === 'play' && !rag ? speedNow(p) : 0; rush = lerp(rush, clamp((spd - 15.5) / (T.pushMax - 15.5), 0, 1.5), 1 - Math.exp(-dt * (spd > 15.5 ? 5 : 8))); punch = Math.max(0, punch - dt * 3.2); const k1 = Math.min(1, rush), low = camV && !menu, sh = low && !rag ? .55 : 0, back0 = (low ? 4.5 + (calm ? 0 : k1 * .5) : 7.6 + (calm ? 0 : k1 * .9)) * zm, up0 = 1.3 + ((low ? 1.75 - (calm ? 0 : k1 * .25) : 3.5 - (calm ? 0 : k1 * .8)) - 1.3) * zm, tl = clamp(Math.atan2(up0 - 1.3, back0) + (menu ? 0 : view.t), .02, 1.38), rd = Math.hypot(back0, up0 - 1.3), back = rd * Math.cos(tl), ahead = 3 * lerp(.15, 1, near1) * clamp(1.25 - Math.max(0, view.t), .1, 1);
     speedLines(dt, k1); if (k1 > .25 && phase === 'play' && p.st !== 'lip' && Math.random() < k1) puff(p.x + (Math.random() - .5) * 1.6, p.y + Math.random() * 1.6, p.z, 1, '#ffffff', 1.5, .3);
     F.set(fx - dir.x * (menu ? mD : back), fy + (menu ? mY + .35 : 1.3 + rd * Math.sin(tl)), fz - dir.z * (menu ? mD : back)); F.x -= dir.z * sh; F.z += dir.x * sh; F.x = clamp(F.x, -XD + 1.2, XD - 1.2); { const gy = groundY(F.x, wrap(F.z)); F.y = Math.max(F.y, (inCity() && gy > fy + 3 ? fy : gy) + (low ? .75 : lerp(.7, 1.4, Math.min(near1, 1 + Math.min(0, view.t) * 2.5)))); }
-    const npc = inCity() && talk && !menu ? talk.who === WIZ.name ? wizard?.g.position : talk.who === WHEAT && wheat?.g.visible ? wheat.g.position : null : null, chat = npc && Math.hypot(npc.x - fx, npc.z - fz) < 9; if (chat) { const a = Math.atan2(npc.x - fx, npc.z - fz), sx = Math.sin(a), sz = Math.cos(a); F.set(fx - sx * 2.6 - sz * 2.7, fy + 2.5, fz - sz * 2.6 + sx * 2.7); }
-    const fast = chat ? 6 : low ? 16 : phase === 'rewind' ? 12 : 9; camP.lerp(F, 1 - Math.exp(-dt * fast)); if (menu) { U.set(fx + dir.z * side, fy + mY, fz - dir.x * side); F.x += dir.z * side; F.z -= dir.x * side; camP.lerp(F, 1 - Math.exp(-dt * 6)); } else U.set(fx + dir.x * (rag ? Math.min(1, ahead) : ahead) - dir.z * sh, fy + (low ? 1.45 : 1.3), fz + dir.z * (rag ? Math.min(1, ahead) : ahead) + dir.x * sh); if (chat) U.set(lerp(fx, npc.x, .8), fy + .95, lerp(fz, npc.z, .8)); look.lerp(U, 1 - Math.exp(-dt * (chat ? 7 : 14)));
+    const npc = inCity() && talk && !menu ? talk.who === WIZ.name ? wizard?.g.position : talk.who === WHEAT && wheat?.g.visible ? wheat.g.position : null : null, chat = npc && Math.hypot(npc.x - fx, npc.z - fz) < 9; view.dw = menu ? 0 : lerp(view.dw || 0, view.dr && (phase === 'play' || phase === 'menu') && !rag ? 1 : 0, 1 - Math.exp(-dt * (view.dr ? 7 : 4))); const dw3 = view.dw, zd = clamp(zm, .7, 1.7);
+    if (inDrain()) for (const q of spans) { const k = 1 - .88 * clamp(dw3 * 1.6 - .02, 0, 1) * clamp((15 - Math.abs(nearZ(q.z, fz) - fz)) / 4, 0, 1); if (k !== q.k) { q.k = k; for (const m of q.M) { if (m.transparent !== k < 1) { m.transparent = k < 1; m.needsUpdate = true; } m.opacity = k; m.depthWrite = k >= 1; } } } // a bridge overhead turns to glass while it would hide the landing
+    if (dw3 > .002) { F.x = lerp(F.x, clamp(fx - dir.x * 3.2 * zd, -XD + 1.2, XD - 1.2), dw3); F.y = lerp(F.y, fy + .8 + 6.8 * zd, dw3); F.z = lerp(F.z, fz - dir.z * 3.2 * zd, dw3); if (fy < 15 && F.y > 15.4 && inCity() && fx < -18 && Math.abs(fz - 71) < 12) F.y = 15.4; /* stays under a bridge the rat has dropped below */ } // above and behind, looking down on the landing
+    if (chat) { const a = Math.atan2(npc.x - fx, npc.z - fz), sx = Math.sin(a), sz = Math.cos(a); F.set(fx - sx * 2.6 - sz * 2.7, fy + 2.5, fz - sz * 2.6 + sx * 2.7); }
+    const fast = chat ? 6 : low ? 16 : phase === 'rewind' ? 12 : 9; camP.lerp(F, 1 - Math.exp(-dt * fast)); if (menu) { U.set(fx + dir.z * side, fy + mY, fz - dir.x * side); F.x += dir.z * side; F.z -= dir.x * side; camP.lerp(F, 1 - Math.exp(-dt * 6)); } else U.set(fx + dir.x * (rag ? Math.min(1, ahead) : ahead) - dir.z * sh, fy + (low ? 1.45 : 1.3), fz + dir.z * (rag ? Math.min(1, ahead) : ahead) + dir.x * sh); if (dw3 > .002) { const air = p.st === 'air' && p.vert, h = air ? Math.max(0, fy - R) : 0; U.x = lerp(U.x, fx + dir.x * 1.6, dw3); U.y = lerp(U.y, fy - Math.min(h, 4) * .8, dw3); U.z = lerp(U.z, fz + dir.z * 1.6, dw3); } if (chat) U.set(lerp(fx, npc.x, .8), fy + .95, lerp(fz, npc.z, .8)); look.lerp(U, 1 - Math.exp(-dt * (chat ? 7 : 14)));
     if (inBoss() && !menu) bossCam(dt, fx, fy, fz, k1); if (inCity() && !menu) clearCam(fx, fy + 1.3, fz); shake = Math.max(0, shake - dt * 2); cam.position.copy(camP); cam.position.x += Math.sin(vis * 70) * shake * .2; cam.position.y += Math.cos(vis * 63) * shake * .2; if (!calm && k1 > .3) { const j = (k1 - .3) * .045 + Math.max(0, rush - 1) * .05; cam.position.x += Math.sin(vis * 47) * j; cam.position.y += Math.sin(vis * 59 + 1) * j; } if (inBoss()) { cam.position.y -= (cam.position.z - p.z) * BSLOPE; U.copy(look); U.y -= (U.z - p.z) * BSLOPE; cam.lookAt(U); } else cam.lookAt(look);
     { const tr = dt > 0 ? angDiff(view.a, wasA) / dt : 0; wasA = view.a; roll2 = lerp(roll2, calm ? 0 : clamp(tr * .05, -.09, .09) * k1, 1 - Math.exp(-dt * 6)); cam.rotateZ(roll2); } window.__shotCam?.(cam, p);
     const wantF = menu ? 40 : (inBoss() ? 58 : low ? 72 : 68) + (S.pw.slow > 0 ? -8 : 0) + (calm ? k1 * 8 : clamp(rush, 0, 1.4) * 20 + punch * 5); if (Math.abs(cam.fov - wantF) > .1) { cam.fov = lerp(cam.fov, wantF, 1 - Math.exp(-dt * 7)); cam.updateProjectionMatrix(); }
