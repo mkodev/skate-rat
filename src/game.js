@@ -6,7 +6,7 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module
 const T = {
   run: 120, runMax: 240, gemTime: 5, cruise: 13.5, accel: 10, coast: 1.5, push: 5.5, pushMax: 31.3, pushCd: .38, steer: 2.3, ffSpeed: 1.5, ffMin: 21, ffKick: 8, ffPush: 36, // Fast Forward: times this, at least this fast, at least this much more, and how hard it keeps pushing
  
-  gAir: 25.5, gRamp: 10.8, jumpMin: 5.6, jumpMax: 13.5, chargeTime: .8, fingerWind: .1, chord: .2, turnTime: .54, airTop: 46.7, hopR: 5.75, fingerHop: 6.8, popMin: 1.6, popMax: 8.6, spin: 7.1,
+  gAir: 25.5, gRamp: 10.8, jumpMin: 5.6, jumpMax: 13.5, chargeTime: .8, fingerWind: .1, chord: .2, pair: .1, turnTime: .54, airTop: 46.7, hopR: 5.75, fingerHop: 6.8, popMin: 1.6, popMax: 8.6, spin: 7.1,
   skid: 1.1, grindSwitch: .28, grindKick: .4, slowDur: 7, pauseDur: 6, forwardDur: 7, slowScale: .28, rewindBack: 3, rewindMax: 7, rewindRate: 2.4, bailWindow: 1.5, maxCharges: 10, soloWait: .11, cheeseDur: 10, cheeseBack: 40, smashBack: 25,
   repeat: [1, .9, .75, .5, .25],
 };
@@ -444,7 +444,7 @@ let down = {}, hit = {}, rel = {};
 // Fixed, and never offered for an action: arrows (move), Esc and P (pause), N (skip lesson), Enter (choose in menus).
 const KEYS0 = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', jump: 'Space', flip: 'KeyJ', grab: 'KeyL', grind: 'KeyI', manual: 'KeyK', shift: 'ShiftLeft', rewind: 'KeyR', power: 'KeyT', slow: 'KeyQ', pause: 'KeyE', forward: 'KeyF' };
 const PAD0 = { jump: 0, grab: 1, flip: 2, grind: 3, power: 4, manual: 7, shift: 6, rewind: 5, start: 9 };
-const ACTS = { up: 'Skate up', left: 'Skate left', down: 'Skate down', right: 'Skate right', jump: 'Ollie', flip: 'Push and flip', grab: 'Fingerflip and grab (with revert: Varial Fingerflip)', grind: 'Ground revert, grind and jump between rails', manual: 'Manual (with revert: Pop Shove-it)', shift: 'Revert and upper deck', rewind: 'Rewind', slow: 'Slow', pause: 'Pause time', forward: 'Fast Forward', power: 'Stop time and pick a power', start: 'Pause menu' };
+const ACTS = { up: 'Skate up', left: 'Skate left', down: 'Skate down', right: 'Skate right', jump: 'Ollie', flip: 'Push and flip (with jump: Pop Shove-it)', grab: 'Fingerflip and grab (with revert: Varial Fingerflip)', grind: 'Ground revert, grind and jump between rails', manual: 'Manual', shift: 'Revert and upper deck', rewind: 'Rewind', slow: 'Slow', pause: 'Pause time', forward: 'Fast Forward', power: 'Stop time and pick a power', start: 'Pause menu' };
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const canon = c => c === 'ShiftRight' ? 'ShiftLeft' : c, keyOk = c => /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal)|Space|ShiftLeft|Minus|Equal|Bracket(Left|Right)|Semicolon|Quote|Comma|Period|Slash|Backslash|Backquote|IntlBackslash)$/.test(c) && c !== 'KeyP' && c !== 'KeyN';
 const inOk = v => Number.isInteger(v) ? v >= 0 && v < 40 : !!v && [v.a, v.base, v.s].every(Number.isFinite), stdOk = v => Number.isInteger(v) && v >= 0 && v < 17 && ![8, 9, 12, 13, 14, 15].includes(v);
@@ -575,7 +575,7 @@ function padUI() {
   $('padst').textContent = padBlocked ? 'This page is not allowed to read controllers here.' : padObj ? `Connected: ${padObj.id.replace(/\(.*$/, '').trim() || 'controller'}. Press a button to see what it does.` : 'Press any button on your controller to connect it.';
 }
 /* the controls table: every button and key can be set on its own */
-const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual. Hold it and press ground revert, on the ground or in the air: a Pop Shove-it'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
+const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail. Together with jump, on the ground or in the air: a Pop Shove-it'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
 function drawControls() {
   const f = document.activeElement?.dataset, cell = (d, a) => `<button class="bk${bind && bind.d === d && bind.a === a ? ' wait' : ''}" data-d="${d}" data-a="${a}" aria-label="${act(a)}, ${d === 'pad' ? 'controller' : 'keyboard'}: ${esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}. Change">${bind && bind.d === d && bind.a === a ? '...' : esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}</button>`;
   $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>${p?.[0] === 'power' ? `<tr><td><kbd>${esc(btn('power'))}</kbd> + <kbd>${esc(btn('jump'))}</kbd></td><td><kbd>${esc(kname(KEYS.power))}</kbd> + <kbd>${esc(kname(KEYS.jump))}</kbd></td><td>Start and stop a recording. Anything you rewind is left out of it. Watch it and make clips under Recordings</td></tr>` : ''}`).join('') + `<tr><td><kbd>Right stick</kbd></td><td><kbd>-</kbd> <kbd>=</kbd></td><td>Camera: left and right turn it, up and down zoom. Press the stick in and move it to tilt, click it to reset. Mouse: wheel zooms, drag turns and tilts. The 0 key resets</td></tr>`;
@@ -655,7 +655,7 @@ const chargeCount = () => POWERS.reduce((n, k) => n + S.ch[k], 0);
 function addTime(sec) { const a = Math.min(sec, S.left); S.clock += a; S.left -= a; }
 function bank() {
   const c = S.combo; if (!c) return; fives();
-  const total = Math.round(c.pts * Math.max(1, c.mult)); S.combo = null; S.score += total; S.top = Math.max(S.top || 0, total);
+  const total = Math.round(c.pts * Math.max(1, c.mult)); S.combo = null; S.score += total; S.top = Math.max(S.top || 0, total); S.long = Math.max(S.long || 0, c.names.length);
   S.rush = Math.min(1, S.rush + total / 9000);
   let gained = inBoss() ? bossBank(total) : '';
   for (const type of POWERS) {
@@ -669,7 +669,7 @@ function bank() {
     }
   }
   if (S.tray.length === 4) { S.score += 1000; S.tray = []; gained = 'Mixed gems: +1,000'; }
-  emit('bank', { total, gained }); if (storyOn()) storyBank(total);
+  emit('bank', { total, gained, tg: c.tg || 0, tm: c.tm || 0, hi: c.hi || 0 }); if (storyOn()) storyBank(total);
   if (S.score >= 15000) goal('s1');
   if (S.score >= 60000) goal('s2');
 }
@@ -868,27 +868,23 @@ function fingerflip() {
   p.flipKind = va ? 6 : 5; p.flip = p.fd = 2 * T.fingerHop / (T.gAir * (S.pw.slow > 0 ? .5 : 1)) * .88; p.grabLock = down.grab ? 1 : 0;
   if (va) { trick('Varial Fingerflip', 300, again ? 0 : 1); c.vfing = 1; delete hit.grind; } else { trick('Fingerflip', 150, again ? 0 : 1); c.fing = 1; } emit('ollie'); emit('flip'); // more in the same combo add points, not multiplier
 }
-// The manual button and the ground revert together, in either order: the board pops and turns half way round under the rat, who keeps facing the way it goes.
-// On rollerblades both heels are knocked together out to one side. A manual or a revert that only just started belongs to the press and is taken back;
-// a manual that was already rolling is popped out of, and the combo goes on.
-function popPress(p) {
-  const now = k => hit[k] !== undefined && S.t - hit[k] < T.chord, young = p.manual > 0 && S.t - p.ms < T.chord;
-  if (p.gt > 0) { if (!(S.t - p.gs < T.chord && now('manual'))) return false; undoRevert(); return true; }
-  if (!now('grind') || !(down.manual || now('manual') || young)) return false;
-  if (young && p.um && S.combo) { const c = S.combo, u = p.um; c.pts = u.pts; c.mult = u.mult; c.names.length = u.n; S.reps = { ...u.reps }; } p.um = null; return true;
-}
+// Jump and flip pressed together, in either order: a Pop Shove-it. The board pops and turns half way round under the rat, who keeps facing the way it goes.
+// On rollerblades both heels are knocked together out to one side. Both buttons have to be down at once, so a quick ollie with a flip after it stays a kickflip.
+// A push or a flip that the first button already started belongs to the press and is taken back.
+const pair = t => down.jump && down.flip && hit.jump !== undefined && S.t - hit.jump < T.pair && (hit.flip !== undefined ? S.t - hit.flip < T.pair : t !== undefined && S.t - t < T.pair);
+const unpush = p => { if (p.pf === undefined || S.t - p.pf >= T.pair) return; const v = Math.hypot(p.vs, p.vz), k = v > .1 ? Math.max(0, v - p.pa) / v : 1; p.vs *= k; p.vz *= k; p.push = 0; delete p.pf; };
 function popShove() {
   const p = S.p, lift = Math.max(0, p.up) * .6, y = p.y, c = inCombo(), again = c.psh;
   takeOff(0, false); p.vx = p.vs; p.vy = T.fingerHop + lift; p.y = y + .05; p.nose = 0; p.fs = Math.abs(turnIn()) > .3 ? Math.sign(turnIn()) : 1; p.clk = 0;
-  p.flipKind = 7; p.flip = p.fd = 2 * T.fingerHop / (T.gAir * (S.pw.slow > 0 ? .5 : 1)) * .88; delete hit.grind; delete hit.manual;
+  p.flipKind = 7; p.flip = p.fd = 2 * T.fingerHop / (T.gAir * (S.pw.slow > 0 ? .5 : 1)) * .88; delete hit.jump; delete hit.flip; delete rel.jump; p.charge = 0;
   trick('Pop Shove-it', 200, again ? 0 : 1); c.psh = 1; emit('ollie'); emit('flip');
 }
 // the same two buttons in the air, without a new hop
-const airPop = () => { const now = k => hit[k] !== undefined && S.t - hit[k] < T.chord; return now('grind') && (down.manual || now('manual')); };
 function airShove(g) {
-  const p = S.p, left = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - (p.vert ? R : groundY(p.x, p.z)))))) / g;
+  const p = S.p, u = p.fu, left = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - (p.vert ? R : groundY(p.x, p.z)))))) / g;
+  if (p.flip > 0 && u && S.combo) { const c = S.combo; c.pts = u.pts; c.mult = u.mult; c.names.length = u.n; S.reps = { ...u.reps }; S.rush = u.rush; } p.fu = null;
   p.flipKind = 7; p.flip = p.fd = clamp(left * .9, .26, .47); p.ap = 1; p.clk = 0; p.grab = 0; p.grabLock = down.grab ? 1 : 0; p.fs = Math.abs(turnIn()) > .3 ? Math.sign(turnIn()) : 1;
-  delete hit.grind; delete hit.manual; trick('Pop Shove-it', 200); emit('flip');
+  delete hit.jump; delete hit.flip; delete rel.jump; p.charge = 0; trick('Pop Shove-it', 200); emit('flip');
 }
 // the revert was only the first half of a two-button press: take it back as if it had never started
 // both buttons of the invert, in either order
@@ -908,7 +904,7 @@ function groundRevert() {
   else if (fresh2) p.link = .9; // spinning on the spot can't hold a combo open for ever
 }
 function startManual() {
-  const p = S.p, c = inCombo(); p.um = { pts: c.pts, mult: c.mult, n: c.names.length, reps: { ...S.reps } }; p.ms = S.t; p.manual = 1; p.nose = 0; p.b = 0; p.bv = (Math.random() - .5) * .5; p.link = 0; p.needRevert = 0; trick('Manual', 100);
+  const p = S.p, c = inCombo(); p.ms = S.t; p.manual = 1; p.nose = 0; p.b = 0; p.bv = (Math.random() - .5) * .5; p.link = 0; p.needRevert = 0; trick('Manual', 100);
 }
 function balance(dt, neg, pos, use) {
   if (S.big > 0 || easy) { S.p.b *= 1 - 8 * dt; S.p.bv = 0; return false; }
@@ -1105,6 +1101,7 @@ function stepGround(dt) {
   if (p.latch > 0) { p.latch -= dt; if (mv.m < .3 || Math.abs(angDiff(Math.atan2(mv.l, mv.u), Math.atan2(p.lx, p.ly))) > .6 || Math.abs(angDiff(mv.a, a)) < 1) p.latch = 0; }
   p.slide = Math.max(0, p.slide - dt); p.push = Math.max(0, p.push - dt);
   if (!down.grab) p.grabLock = 0;
+  if (z0 !== 'ramp' && !(p.skid > 0) && !(p.ff > 0) && !p.needRevert && !p.plan && pair(p.pf)) { unpush(p); return popShove(); }
   if (S.bs) { [sp, a] = bossRoll(dt, sp, a, k); p.skid = 0; }
   else if (p.skid > 0) { p.skid -= dt; sp *= Math.exp(-(z0 === 'ramp' ? 1.5 : 4.5) * dt); if (sp < .4 && z0 !== 'ramp') p.skid = Math.min(p.skid, .15); }
   else if (p.manual) { a += turnIn() * T.steer * .5 * dt; sp = Math.max(sp - .5 * dt, 4); }
@@ -1118,7 +1115,7 @@ function stepGround(dt) {
     }
   } else if (z0 !== 'ramp' && !(p.push > 0)) sp = Math.max(0, sp - T.coast * dt); // no slowing down in the middle of a kick, so steady kicks hold 70
   if (S.pw.forward > 0 && !S.bs && !(p.slide > 0) && sp < T.ffMin && (z0 !== 'ramp' || p.vs * f.g < 0)) sp = Math.min(T.ffMin, sp + T.ffPush * dt); // Fast Forward keeps pushing until it runs out, with or without the stick
-  if (z0 !== 'ramp' && !p.manual && !(p.skid > 0) && !down.jump && p.push <= 0 && !(p.gt > .08) && took('flip', p.gs !== undefined && hit.flip >= p.gs ? .6 : .2)) { sp = Math.max(sp, Math.min(sp + T.push, (S.bs ? 25 : T.pushMax) * k)); p.push = T.pushCd; emit('push'); }
+  if (z0 !== 'ramp' && !p.manual && !(p.skid > 0) && !down.jump && rel.jump === undefined && p.push <= 0 && !(p.gt > .08) && (p.pf = hit.flip, took('flip', p.gs !== undefined && hit.flip >= p.gs ? .6 : .2))) { const was = sp; sp = Math.max(sp, Math.min(sp + T.push, (S.bs ? 25 : T.pushMax) * k)); p.pa = sp - was; p.push = T.pushCd; emit('push'); }
   if (z0 !== 'ramp') sp = Math.max(sp, .05);
   p.vs = Math.sin(a) * sp; p.vz = Math.cos(a) * sp;
   if (z0 === 'ramp') p.vs -= f.g * T.gRamp * Math.sin(f.th) * dt;
@@ -1173,7 +1170,6 @@ function stepGround(dt) {
   // Press the revert button with it, in either order, and the board turns end for end as it flips: a Varial Fingerflip.
   if (p.ff > 0) { p.ff -= dt; if (took('grind', .2)) p.vf = 1; if (p.vf && ((z0 === 'ramp' && p.vs * f.g > 0) || rampAhead(p))) plan(p); else if (z0 === 'ramp' || zone(p.s) === 'ramp') p.ff = p.vf = 0; else if (p.ff <= 0) return fingerflip(); }
   else if (z0 !== 'ramp' && zone(p.s) !== 'ramp' && !(p.skid > 0) && !down.jump && took('grab', .14)) { p.ff = T.fingerWind; p.vf = 0; if (p.gt > 0 && S.t - p.gs < T.chord) { undoRevert(); p.vf = 1; } }
-  if (z0 !== 'ramp' && zone(p.s) !== 'ramp' && !(p.skid > 0) && !(p.ff > 0) && !p.needRevert && !down.jump && popPress(p)) return popShove();
   if (p.gt > 0) p.gt -= dt;
   else if (z0 !== 'ramp' && zone(p.s) !== 'ramp' && !(p.skid > 0) && !(p.ff > 0) && !p.needRevert && !down.jump && took('grind', .3)) groundRevert();
   if (z0 !== 'ramp') p.pop = 0;
@@ -1212,11 +1208,10 @@ function stepAir(dt) {
   if (!turn && Math.abs(p.spin) > .15) { const n = Math.round(p.spin / Math.PI) * Math.PI; if (Math.abs(p.spin - n) < .7) p.spin += clamp(n - p.spin, -4 * dt, 4 * dt); }
   // tricks
   if (p.tw > 0) { /* busy spinning */ }
+  else if (!p.hop && !(p.bump > 0) && p.air > .04 && (p.flip > 0 ? p.fu && p.flipKind < 5 && pair(p.fu.t) : pair())) airShove(g);
   else if (p.flip > 0) { p.flip -= dt; if (p.flip <= 0) p.flip = 0; if (p.flipKind === 7 && !p.clk && p.flip < p.fd * .54) { p.clk = 1; emit('click'); } }
-  else if (!p.hop && !(p.bump > 0) && p.air > .04 && airPop()) {
-    if (hit.manual === undefined && tryGrind()) { delete hit.grind; return; } // the manual button was only still held from before: a rail in reach comes first
-    airShove(g);
-  } else if (p.grab <= 0 && p.air > .04 && took('flip', .2)) {
+  else if (p.grab <= 0 && p.air > .04 && (p.fu = null, hit.flip !== undefined) && (p.fu = { t: hit.flip }, took('flip', .2))) {
+    const c = inCombo(); Object.assign(p.fu, { pts: c.pts, mult: c.mult, n: c.names.length, reps: { ...S.reps }, rush: S.rush });
     p.flip = blades() ? clamp((p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - (p.vert ? R : groundY(p.x, p.z)))))) / g * .92, .3, .6) : .42; p.flipKind = dirIdx();
     if (down.grab && S.rush >= 1) { p.flip = .7; trick('Signature: Cheese Roll', 1500); S.rush = .5; } else trick(...FLIPS[p.flipKind]); p.fn = p.flip;
     emit('flip');
@@ -1460,10 +1455,10 @@ function bossHint() {
 function bossReact(e) {
   const near = clamp(1 - (e.gap ?? 30) / 55, .1, 1);
   if (e.type === 'stomp') rumble(70, .5 * near * near, 0); else if (e.type === 'rage') { say(`${BOSS} is sprinting!`, '', 1.6); rumble(500, .9, .5); }
-  else if (e.type === 'stumble') { comic(['WHOA!', 'OOF!', 'YIKES!'][wordN % 3], 0, e.why, .8, true); rumble(260, .9, .5); }
-  else if (e.type === 'slam') rumble(260, 1, .3); else if (e.type === 'laser') rumble(300, .4, 1); else if (e.type === 'bonk') comic('BONK!', 0, 'Too cheesy to catch', 1);
-  else if (e.type === 'ready') say(`${PNAME[e.power]} ready`, `Press ${key(e.power)}`, 1.5); else if (e.type === 'caught') { comic('GOTCHA!', 0, '', 1.1, true); rumble(600, 1, 1); }
-  else if (e.type === 'escape') say('You made it!', 'Watch this', 3); else if (e.type === 'robocrash') { comic('KRAKOOM!', 5000, 'Too big for the bridge', 1.3); rumble(700, 1, 1); }
+  else if (e.type === 'stumble') { comic(['WHOA!', 'OOF!', 'YIKES!'][wordN % 3], 0, e.why, .8, 'fall'); rumble(260, .9, .5); }
+  else if (e.type === 'slam') rumble(260, 1, .3); else if (e.type === 'laser') rumble(300, .4, 1); else if (e.type === 'bonk') comic('BONK!', 0, 'Too cheesy to catch', 1, 'cat');
+  else if (e.type === 'ready') say(`${PNAME[e.power]} ready`, `Press ${key(e.power)}`, 1.5); else if (e.type === 'caught') { comic('GOTCHA!', 0, '', 1, 'fall'); rumble(600, 1, 1); }
+  else if (e.type === 'escape') say('You made it!', 'Watch this', 3); else if (e.type === 'robocrash') { comic('KRAKOOM!', 5000, 'Too big for the bridge', 1, 'cat'); rumble(700, 1, 1); }
   else if (e.type === 'bossstart') say('Run!', `${BOSS} wants his cheese back`, 2.2); else if (e.type === 'power') seen.bossPow = 1; else if (e.type === 'knock') rumble(100, .5, .4);
 }
 
@@ -1472,7 +1467,7 @@ function step(dt) {
   S.t += dt; const p = S.p;
   p.railCd = Math.max(0, p.railCd - dt); p.safe = Math.max(0, p.safe - dt); p.revT = Math.max(0, p.revT - dt); if (p.st !== 'ground') p.gt = 0; if (p.st !== 'air') p.hop = null; if (p.st === 'ground') p.hopFrom = -1;
   if (took('rewind', .3)) { startRewind(); if (phase !== 'play') return; }
-  if (p.st !== 'bail') { for (const k of POWERS) if (took(k)) usePower(k); if (S.combo) S.combo.t += dt; }
+  if (p.st !== 'bail') { for (const k of POWERS) if (took(k)) usePower(k); if (S.combo) { const c = S.combo; c.t += dt; if (p.st === 'grind') c.tg = (c.tg || 0) + dt; else if (p.manual && p.st === 'ground') c.tm = (c.tm || 0) + dt; else if (p.vert && p.st === 'air') c.hi = Math.max(c.hi || 0, p.y - R); } }
   if (storyOn() && tryTalk()) return;
   ({ ground: stepGround, air: stepAir, grind: stepGrind, lip: stepLip, bail: stepBail })[p.st](dt);
   if (phase !== 'play') return;
@@ -1604,9 +1599,9 @@ const LESSONS = [
   { id: 'grab', ch: 'Basics', t: 'Grab tricks', at: FLAT, d: () => `Ollie high, then hold ${kb('grab')} in the air. Holding longer scores more. ${using === 'pad' ? 'Hold the stick up, down, left or right' : `Hold ${dk('up')}, ${dk('left')}, ${dk('down')} or ${dk('right')}`} as you press it to add to the trick: each direction is its own grab.`, tasks: [['Do a grab', oneOf(GRABS)], ['Add a directional input to your trick', withDir(GRABS)]] },
   { id: 'spin', ch: 'Basics', t: 'Spins', at: FLAT, d: () => `Ollie high and hold ${using === 'pad' ? 'the stick left or right' : `${dk('left')} or ${dk('right')}`} to spin. Landing sideways skids you to a stop.`, tasks: [['Land a 180 or more', e => ev('land')(e) && !!S.combo?.names.some(n => /^(180|360|540|720)/.test(n))]] },
   { id: 'finger', ch: 'Basics', t: 'Fingerflip', at: FLAT, d: () => `Press ${kb('grab')} while rolling on flat ground.`, tasks: [['Do a Fingerflip', did('Fingerflip')]] },
-  { id: 'turn', ch: 'Basics', t: 'Ground revert', at: FLAT, d: () => `Press ${kb('grind')} while rolling on flat ground to slide the board around. The rat then steps around to face forward. It links into manuals and other tricks. In a manual, let go of ${kb('manual')} first, then a ground revert swaps between Manual and Nose Manual.`, tasks: [['Do a Ground Revert', did('Ground Revert')], ['Link one into a manual', () => !!S.p.manual && !!S.combo?.gr], ['Ground Revert during a manual', e => did('Ground Revert')(e) && !!S.p.manual]] },
+  { id: 'turn', ch: 'Basics', t: 'Ground revert', at: FLAT, d: () => `Press ${kb('grind')} while rolling on flat ground to slide the board around. The rat then steps around to face forward. It links into manuals and other tricks. In a manual, a ground revert swaps between Manual and Nose Manual.`, tasks: [['Do a Ground Revert', did('Ground Revert')], ['Link one into a manual', () => !!S.p.manual && !!S.combo?.gr], ['Ground Revert during a manual', e => did('Ground Revert')(e) && !!S.p.manual]] },
   { id: 'varial', ch: 'Basics', t: 'Varial Fingerflip', at: FLAT, d: () => `Press ${kb('grind')} and ${kb('grab')} together while rolling on flat ground. It mixes a shove-it with a kickflip: the board turns end for end while it flips over once.`, tasks: [['Do a Varial Fingerflip', did('Varial Fingerflip')]] },
-  { id: 'popshove', ch: 'Basics', t: 'Pop Shove-it', at: FLAT, d: () => `Press ${kb('manual')} and ${kb('grind')} together while rolling on flat ground. The board pops up and turns half way round under the rat, who keeps facing forward. It also gets you out of a manual without ending the combo, and it works in the air after an ollie.`, tasks: [['Do a Pop Shove-it', did('Pop Shove-it')], ['Do one in the air, after an ollie', e => did('Pop Shove-it')(e) && S.p.ap], ['Pop out of a manual with one', (e, m) => { if (!e) { if (S.p.manual > 0 && S.p.st === 'ground' && S.t - S.p.ms > .3) m.t = S.t; return false; } return did('Pop Shove-it')(e) && S.t - (m.t ?? -9) < .2; }]] },
+  { id: 'popshove', ch: 'Basics', t: 'Pop Shove-it', at: FLAT, d: () => `Press ${kb('jump')} and ${kb('flip')} together while rolling on flat ground. The board pops up and turns half way round under the rat, who keeps facing forward. It also gets you out of a manual without ending the combo, and it works in the air after an ollie: press both again.`, tasks: [['Do a Pop Shove-it', did('Pop Shove-it')], ['Do one in the air, after an ollie', e => did('Pop Shove-it')(e) && S.p.ap], ['Pop out of a manual with one', (e, m) => { if (!e) { if (S.p.manual > 0 && S.p.st === 'ground' && S.t - S.p.ms > .3) m.t = S.t; return false; } return did('Pop Shove-it')(e) && S.t - (m.t ?? -9) < .2; }]] },
   { id: 'manual', ch: 'Combos', t: 'Manuals', at: FLAT, d: () => `Press ${kb('manual')} to ride on the back wheels${easy ? '. On Easy the rat balances by itself' : `, and push ${using === 'pad' ? 'the stick up or down' : `${dk('up')} or ${dk('down')}`} to balance`}. Press again for the front wheels, and a third time to put all four down.`, tasks: [['Manual', did('Manual')], ['Nose Manual', did('Nose Manual')], ['Put all four wheels down', (e, m) => { if (did('Nose Manual')(e)) m.n = 1; return m.n && ev('bank')(e); }]] },
   { id: 'combo', ch: 'Combos', t: 'Combos', at: FLAT, d: () => `Every trick you link raises the multiplier. Do a trick in the air, press ${kb('manual')} as you land to keep the combo alive, then ollie into another.`, tasks: [['Link three tricks', () => S.combo?.names.length > 2], ['Land and bank a combo of three', (e, m) => { if (!e && S.combo) m.n = S.combo.names.length; const ok = ev('bank')(e) && m.n > 2; if (ev('bank')(e) || ev('bail')(e)) m.n = 0; return ok; }]] },
   { id: 'rewind', ch: 'Combos', t: 'Rewind', at: FLAT, d: () => `Hold ${kb('rewind')} at any time to run back up to 7 seconds. You lose the points from that time. After a fall, a quick tap puts you back on your board.`, tasks: [['Rewind at least 2 seconds', e => ev('rewound')(e) && e.sec > 1.9]] },
@@ -1635,7 +1630,7 @@ const LBL = {
   finger: { t: 'Cartwheel', n: ['Do a Cartwheel'] },
   turn: { t: 'Cess slide', d: () => `Press ${kb('grind')} while rolling on flat ground to throw both skates sideways and slide. It links into manuals and other tricks. In a manual, let go of ${kb('manual')} first, then it spins the rat around once, from heels to toes or back.`, n: ['Do a Cess Slide', 'Link one into a manual', 'Spin around during a manual'] },
   varial: { t: 'Barani', d: () => `Press ${kb('grind')} and ${kb('grab')} together while rolling on flat ground. It is a front flip with half a turn in it: the rat comes down backwards and turns out of it.`, n: ['Do a Barani'] },
-  popshove: { d: () => `Press ${kb('manual')} and ${kb('grind')} together while rolling on flat ground. The rat hops, kicks both legs out to one side and knocks the heels together. It also gets you out of a manual without ending the combo, and it works in the air after a jump.`, n: ['Do a Heel Click', 'Do one in the air, after a jump', 'Hop out of a manual with one'] },
+  popshove: { d: () => `Press ${kb('jump')} and ${kb('flip')} together while rolling on flat ground. The rat hops, kicks both legs out to one side and knocks the heels together. It also gets you out of a manual without ending the combo, and it works in the air after a jump: press both again.`, n: ['Do a Heel Click', 'Do one in the air, after a jump', 'Hop out of a manual with one'] },
   manual: { d: () => `Press ${kb('manual')} to roll on your heels${easy ? '. On Easy the rat balances by itself' : `, and push ${using === 'pad' ? 'the stick up or down' : `${dk('up')} or ${dk('down')}`} to balance`}. Press again for your toes, and a third time to put all the wheels down.`, n: ['Heel Manual', 'Toe Manual', 'Put all the wheels down'] },
   dark: { d: () => `On the rail, press ${kb('grab')} to turn the grind over. Every grind has a second one that comes at the rail from the other side. Hold ${kb('jump')} and let go to hop, and come down on the rail again.`, n: ['Turn the grind over', 'Hop and land back on the rail'] },
 };
@@ -1786,7 +1781,7 @@ function storyBank(total) { // called when a combo lands
 }
 function claim(b) {
   const t = TURFS[b.i], first = !story.own[t.id]; story.own[t.id] = Math.max(b.score, story.own[t.id] || 0); S.bt = null; hist = []; saveStory(); emit('goal', { quiet: 1 }); emit('claim', { i: b.i });
-  comic(first ? 'YOUR TURF!' : 'NEW BEST!', b.score, t.name, 1.25); if (first) { S.won = { i: b.i, t: 2.4 }; addRep(300); }
+  comic(first ? 'BODEGA BOSS!' : 'NEW BEST!', b.score, first ? `${t.name} is your turf` : t.name, 1, 'city'); if (first) { S.won = { i: b.i, t: 2.4 }; addRep(300); }
 }
 function endBattle() {
   const b = S.bt, t = TURFS[b.i], own = story.own[t.id]; S.bt = null; hist = [];
@@ -1796,7 +1791,7 @@ function endBattle() {
 function storySees(e, dt = 0) {
   if (!warm || warm.wait > 0) return; const l = WARM[spotOf(warm.i).id](), wz = warm.i === 'wiz'; if (wz) for (let g = WG0; g < GEMS.length; g++) S.gem[g] = Math.min(S.gem[g], 3);
   l.forEach(([, f], n) => { if (!warm.done[n] && f(e, warm.mem[n], dt)) { warm.done[n] = 1; emit('tick'); } });
-  if (warm.done.every(Boolean)) { warm.wait = 1.2; if (wz) { const first = !story.wiz; story.wiz = 1; addRep(first ? 200 : 0); saveStory(); comic('TIME LORD!', 0, first && !earned.wiz ? 'Unlocked: Hourglass' : 'Lesson done', 1.1); return; } story.warm[TURFS[warm.i].id] = 1; addRep(50); comic(['NICE!', 'GOT IT!', 'RAT ON!'][warm.i % 3], 0, 'Warm-up done', .95); }
+  if (warm.done.every(Boolean)) { warm.wait = 1.2; if (wz) { const first = !story.wiz; story.wiz = 1; addRep(first ? 200 : 0); saveStory(); comic('TIME LORD!', 0, first && !earned.wiz ? 'Unlocked: Hourglass' : 'Lesson done', 1, 'rewind'); return; } story.warm[TURFS[warm.i].id] = 1; addRep(50); comic(['NICE!', 'GOT IT!', 'RAT ON!'][warm.i % 3], 0, 'Warm-up done', .95); }
 }
 /* the cat cops: they walk a beat, chase what they see, and give up when they lose sight of it */
 const freshCops = () => COPS.map(k => ({ x: k.p[0], z: k.p[1], y: 0, a: 0, st: 'walk', w: 1, t: 0, cool: 0, down: 0, stuck: 0 }));
@@ -1823,7 +1818,7 @@ function stepCops(dt, w) {
 }
 function stepStory(dt) {
   const p = S.p, alive = p.st !== 'bail', cy = p.y + .8; stepCops(dt, flow()); if (duo) return cityEnds(p);
-  if (alive) SLICES.forEach((s, i) => { if (story.slices.includes(i) || Math.hypot(p.x - s.x, cy - s.y, p.z - s.z) > 1.7) return; story.slices.push(i); saveStory(); emit('slice', { x: s.x, y: s.y, z: s.z }); const n = story.slices.length; comic('PIZZA!', 0, `Slice ${n} of ${SLICES.length}${n > earned.slices ? `. Unlocked: ${UNLOCKS[n - 1][2]}` : ''}`, 1.1); addRep(100); });
+  if (alive) SLICES.forEach((s, i) => { if (story.slices.includes(i) || Math.hypot(p.x - s.x, cy - s.y, p.z - s.z) > 1.7) return; story.slices.push(i); saveStory(); emit('slice', { x: s.x, y: s.y, z: s.z }); const n = story.slices.length; comic('PIZZA THE ACTION!', 0, `Slice ${n} of ${SLICES.length}${n > earned.slices ? `. Unlocked: ${UNLOCKS[n - 1][2]}` : ''}`, 1, 'city'); addRep(100); });
   const at = turfAt(p); if (at !== place) { place = at; if (at >= 0 && !S.bt && !(msgT > .5)) { const t = TURFS[at]; say(t.name, story.own[t.id] ? 'Your turf' : `${WHEAT}'s turf`, 1.8); } }
   if (S.won && p.st === 'ground' && !S.combo && (S.won.t -= dt) <= 0) {
     const t = TURFS[S.won.i], all = owned() === TURFS.length; S.won = null;
@@ -1961,26 +1956,61 @@ $('icSlow').innerHTML = icon('slow'); $('icPause').innerHTML = icon('pause'); $(
 /* ---------- HUD ---------- */
 const speedNow = p => p.st === 'grind' ? p.rv : p.st === 'air' ? Math.hypot(p.vert ? p.vy : p.vx, p.vz) : Math.hypot(p.vs, p.vz);
 let msgT = 0, hintT = 0, dial = 0, popv = null;
-// comic pop-ups: bigger landings get bigger words
-const WORDS = [[12000, 1.3, ['RAT-DICULOUS!', 'RATASTROPHIC!', 'THE BIG CHEESE!']], [5000, 1.15, ['RATASTIC!', 'GNAWESOME!', 'WHISKER-LICIOUS!']], [2000, 1, ['AWESOME!', 'RAD-ENT!', 'SQUEAK-TACULAR!']], [700, .85, ['WOW!', 'CHEESY!', 'KAPOW!']], [150, .7, ['BAM!', 'POW!', 'ZIP!']]];
-const POPC = [['#ee4b2b', '#ffc21a'], ['#0f8a8a', '#fff6e4'], ['#1f8fff', '#ffc21a'], ['#ffc21a', '#fff6e4']];
+// Comic pop-ups. They stand at the left edge, clear of the combo meter, the points and the balance meter. Each kind of moment has its own words and color.
+const WORDS = {
+  quick: ['BAM!', 'RAT ON!', 'POW!', 'SCURRY UP!', 'ZIP!', 'WHISKER FLICK!'],
+  small: ['SQUEAKY CLEAN!', 'WOW!', 'NICE & CHEESY!', 'KAPOW!', 'GNAW-TY!', 'CHEESY!', 'WHISKER FLICK!'],
+  big: ['UN-BRIE-LIEVABLE!', 'AWESOME!', 'GOUDA-MIGHTY!', 'RAD-ENT!', 'RAT-ICAL!', 'SQUEAK-TACULAR!'],
+  bigger: ['FUR-OCIOUS!', 'RATASTIC!', 'THE BIG CHEESE!', 'GNAWESOME!', 'RODENT RAGE!', 'WHISKER-LICIOUS!', 'RAT-DICULOUS!'],
+  air: ['HOLY SWISS!', 'HIGH STEAKS, HIGHER CHEESE!', 'RAT-MOSPHERE!', 'CHEDDAR IN THE CLOUDS!'],
+  grind: ['GRATED!', 'PARMA-SHRED!', 'RAIL RAT!', 'TAIL ON THE RAIL!'],
+  manual: ['TIPPY-CLAWS!', 'TAIL HEAVY!', 'CHEESE WHEELIE!'],
+  cat: ['CAT-ASTROPHE!', 'HISS-TORY!', 'PAWS OFF!', 'LITTER-ALLY WRECKED!', 'CAT GOT SERVED!', 'SCRAM, CAT!'],
+  smash: ['SMASH!', 'BUSTED!', 'KRAK!'],
+  fall: ['RAT-SPLAT!', 'AW, RATS!', 'SWISS CHEESED!', "THAT'S GONNA LEAVE A MOUSE!"],
+  bump: ['CRUMBS!', 'BONK!', 'DOINK!'],
+};
+// from here up a combo gets one fixed sign, a bigger one at each step
+const HUGE = [[100000, 'ALL HAIL THE RAT KING!'], [60000, 'RAT-SURRECTION!'], [35000, 'RATMAGEDDON!'], [20000, 'SEWER-IOUSLY?!'], [12000, 'RAT-TASTROPHIC!']];
+const POWERW = { slow: 'SLOW-ZARELLA!', pause: 'PAWS!', forward: 'FAST FUR-WARD!' };
+const POPC = { quick: '#0f8a8a', small: '#0f8a8a', big: '#ee4b2b', bigger: '#ee4b2b', huge: '#a05be0', air: '#1f8fff', grind: '#ff8a1f', manual: '#2f9e55', cat: '#ee4b2b', smash: '#ee4b2b', fall: '#6b6472', bump: '#6b6472', city: '#ffb400', cheese: '#ffb400', slow: '#ffb400', pause: '#2f9bff', forward: '#ff8a1f', rewind: '#a05be0' };
 let wordN = 0;
-const burst2 = (n, r1, r2) => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, r = i % 2 ? r2 : r1 * (.9 + .1 * Math.sin(i * 2.7)); return `${(150 + Math.cos(a) * r * 1.5).toFixed(1)},${(75 + Math.sin(a) * r * .78).toFixed(1)}`; }).join(' ');
-const BURST = burst2(15, 98, 72);
-function comic(word, pts, note = '', size = 1, low = false) {
-  const el = $('pop'), [bg, fg] = POPC[wordN++ % POPC.length];
-  el.innerHTML = `<div class="b"><svg viewBox="0 0 300 150" aria-hidden="true"><polygon points="${BURST}" fill="#23202b" transform="translate(6 6)"/><polygon points="${BURST}" fill="${bg}" stroke="#23202b" stroke-width="5" stroke-linejoin="round"/><text x="150" y="80" text-anchor="middle" dominant-baseline="middle" fill="${fg}" stroke="#23202b" stroke-width="9" paint-order="stroke" stroke-linejoin="round" font-size="${Math.min(54, 310 / word.length).toFixed(0)}">${word}</text></svg></div><div class="num" id="pp"></div><p id="pn"></p>`;
-  el.style.setProperty('--s', size); el.classList.toggle('low', low); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
-  $('pn').textContent = note; popv = { pts, t: 0 };
+const wordAt = {}, word = kind => { const w = WORDS[kind], i = wordAt[kind] ?? Math.floor(Math.random() * w.length); wordAt[kind] = (i + 1) % w.length; return w[i]; }; // goes round the list, so nothing comes twice in a row
+// what a landed combo is called: huge ones by their points, others by what they were mostly made of
+function comboWord(e) {
+  const huge = HUGE.find(q => e.total >= q[0]); if (huge) return [huge[1], 'huge', 1];
+  if (e.total < 150) return null;
+  const size = e.total >= 5000 ? .95 : e.total >= 2000 ? .88 : e.total >= 700 ? .8 : .72, tier = e.total >= 5000 ? 'bigger' : e.total >= 2000 ? 'big' : e.total >= 700 ? 'small' : 'quick';
+  const own = [['air', e.hi / 4], ['grind', e.tg / 1.6], ['manual', e.tm / 1.5]].filter(q => q[1] >= 1).sort((a, b) => b[1] - a[1])[0]?.[0], turn = wordAt.turn = (wordAt.turn || 0) + 1;
+  if (inCity() && turn % 3 === 0) { if (own === 'grind') return ['SUBWAY SURFUR!', 'city', size]; if (e.total >= 2000) return ['FUHGEDD-ABOUD-CHEESE!', 'city', size]; }
+  const kind = own && (e.total < 2000 || turn % 2) ? own : tier; return [word(kind), kind, size];
+}
+const burst2 = (n, r1, r2) => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, r = i % 2 ? r2 : r1 * (.95 + .05 * Math.sin(i * 2.7)); return `${(150 + Math.cos(a) * r * 1.5).toFixed(1)},${(75 + Math.sin(a) * r * .78).toFixed(1)}`; }).join(' ');
+const BURST = burst2(12, 98, 78);
+// long words go on two or three lines, whichever lets the letters be biggest
+function wordLines(text) {
+  const bits = text.split(/ |(?<=-)/), n = bits.length; let best = null;
+  for (let m = 0; m < 1 << (n - 1); m++) {
+    const L = [bits[0]]; for (let i = 1; i < n; i++) if (m >> (i - 1) & 1) L.push(bits[i]); else L[L.length - 1] += (L.at(-1).endsWith('-') ? '' : ' ') + bits[i];
+    if (L.length > 3) continue; const f = Math.min(56, 262 / (Math.max(...L.map(q => q.length)) * .8), 122 / L.length / .98); if (!best || f > best.f + .5) best = { f, L };
+  }
+  return best;
+}
+const sign = (text, color) => { const { f, L } = wordLines(text), y = 77 - (L.length - 1) * f * .49; return `<svg viewBox="0 0 300 150" aria-hidden="true"><polygon points="${BURST}" fill="${color}" stroke="#23202b" stroke-width="5" stroke-linejoin="round"/><text text-anchor="middle" dominant-baseline="middle" fill="#fff" stroke="#23202b" stroke-width="${(f * .2).toFixed(1)}" paint-order="stroke" stroke-linejoin="round" font-size="${f.toFixed(1)}">${L.map((q, i) => `<tspan x="150" y="${(y + i * f * .98).toFixed(1)}">${q.replace(/&/g, '&amp;')}${q.endsWith('-') ? '' : ' '}</tspan>`).join('')}</text></svg>`; };
+function comic(text, pts, note = '', size = 1, kind = 'big') {
+  if (popv && popv.t < .45 && size < popv.size && !['fall', 'rewind'].includes(kind)) return; // a small word doesn't push a big one away at once
+  const el = $('pop'); wordN++;
+  el.innerHTML = `<div class="b">${sign(text, POPC[kind])}</div><div class="num" id="pp"></div><p id="pn"></p>`;
+  el.style.setProperty('--s', Math.min(1, size)); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  $('pn').textContent = note; popv = { pts, t: 0, size };
 }
 const say = (a, b = '', t = 1.4) => { $('m1').textContent = a; $('m2').textContent = b; msgT = t; };
 const seen = {};
 // the burst for every fifth combo step: its own sign, a flash round the screen, and a number that keeps glowing until the combo ends
 const FIVEC = ['#ffc21a', '#ff8a1f', '#ff3b4e', '#c04bff', '#1fb8ff', '#3fdc8a'], FIVEW = ['ON FIRE!', 'BLAZING!', 'UNREAL!', 'RAT-POCALYPSE!', 'LEGENDARY!', 'INFINITE CHEESE!'], fiveK = n => n <= 30 ? n / 5 - 1 : (n / 5 - 1) % 6; let fiveT = 0;
-const RAYS = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU, b = a + .16, q = (r, t) => `${(150 + Math.cos(t) * r * 1.25).toFixed(1)} ${(100 + Math.sin(t) * r * .9).toFixed(1)}`; return `M${q(70, a - .08)}L${q(i % 2 ? 128 : 150, (a + b) / 2 - .08)}L${q(70, b)}Z`; }).join('');
 function fiveShow(n) {
   const k = fiveK(n), c = FIVEC[k], el = $('five'), w = FIVEW[Math.min(5, n / 5 - 1)]; fiveT = 1.5;
-  el.innerHTML = `<svg viewBox="0 0 300 200" aria-hidden="true"><path class="ry" d="${RAYS}" fill="${c}" stroke="#23202b" stroke-width="4" stroke-linejoin="round"/><g transform="translate(0 25)"><polygon points="${BURST}" fill="#23202b" transform="translate(6 7)"/><polygon points="${BURST}" fill="${c}" stroke="#fff" stroke-width="13" stroke-linejoin="round"/><polygon points="${BURST}" fill="${c}" stroke="#23202b" stroke-width="5" stroke-linejoin="round"/><text x="150" y="46" text-anchor="middle" font-size="25" fill="#fff6e4" stroke="#23202b" stroke-width="7" paint-order="stroke" stroke-linejoin="round">COMBO</text><text x="150" y="103" text-anchor="middle" font-size="64" fill="#fff" stroke="#23202b" stroke-width="12" paint-order="stroke" stroke-linejoin="round">×${n}</text></g></svg><p>${w}</p>`;
+  el.innerHTML = `${sign('×' + n, c)}<p>${w}</p>`;
   el.style.setProperty('--c', c); el.classList.remove('go'); $('flash').classList.remove('go'); void el.offsetWidth; $('flash').style.setProperty('--c', c); el.classList.add('go'); $('flash').classList.add('go'); const s = $('cs'); s.classList.remove('hit'); void s.offsetWidth; s.classList.add('hit');
 }
 function fiveHud(dt) { if (fiveT > 0 && (fiveT -= dt) <= 0) { $('five').classList.remove('go'); $('flash').classList.remove('go'); } const n = S.combo?.five || 0, el = $('combo'); if (el.dataset.f !== String(n)) { el.dataset.f = n; el.classList.toggle('lit', n > 0); if (n) el.style.setProperty('--c', FIVEC[fiveK(n * 5)]); } }
@@ -1989,14 +2019,19 @@ function topHud() {
   const el = $('tc'), v = S.top || 0, was = +(el.dataset.v || 0); if (v === was && el.dataset.v) return;
   el.dataset.v = v; el.textContent = v.toLocaleString('en-US'); const w = $('topw'); w.classList.remove('new'); if (v > was && phase === 'play') { void w.offsetWidth; w.classList.add('new'); }
 }
-const renew = () => { recEnd(); const top = S.top || 0; S = fresh(); S.top = top; };
+// the longest combo: the most tricks landed in one, kept the same way
+function longHud() {
+  const el = $('lc'), v = S.long || 0, was = +(el.dataset.v || 0); if (v === was && el.dataset.v) return;
+  el.dataset.v = v; el.textContent = `${v} trick${v === 1 ? '' : 's'}`; const w = $('lng'); w.classList.remove('new'); if (v > was && phase === 'play') { void w.offsetWidth; w.classList.add('new'); }
+}
+const renew = () => { recEnd(); const { top = 0, long = 0 } = S; S = fresh(); S.top = top; S.long = long; };
 function hud(dt) {
   const p = S.p, c = S.combo;
   $('sc').textContent = Math.round(S.score).toLocaleString('en-US'); $('best').textContent = Math.max(best, 0).toLocaleString('en-US');
   const t = Math.ceil(duo ? duo.clock : S.clock); $('ck').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; $('clock').classList.toggle('low', t <= 10);
   [...$('tray').children].forEach((el, i) => { const v = S.tray[i] || ''; if (el.dataset.v !== v) { el.dataset.v = v; el.className = v; el.innerHTML = v ? icon(v) : ''; } });
   for (const [k, id] of [['slow', 'Slow'], ['pause', 'Pause'], ['forward', 'Forward']]) { const run = S.pw[k] > 0; $('n' + id).textContent = run ? S.pw[k].toFixed(1) : S.big > 0 ? '∞' : S.ch[k]; $('p' + id).classList.toggle('off', !run && !S.ch[k] && !(S.big > 0)); $('p' + id).classList.toggle('run', run); }
-  topHud(); recHud(dt); (pane ? pane.el : document.body).classList.toggle('still', frozen);
+  topHud(); longHud(); recHud(dt); (pane ? pane.el : document.body).classList.toggle('still', frozen);
   if (frozen) {
     for (const k of POWERS) {
       const el = $('pk_' + k), run = S.pw[k] > 0, set = (q, v) => { const e = el.querySelector(q); if (e.textContent !== v) e.textContent = v; };
@@ -2067,32 +2102,32 @@ async function boot() {
     if (roll) { const p = S.p, on = phase === 'play' && sound && !still; roll.gain.value = !on ? 0 : p.st === 'grind' ? .1 : p.st === 'ground' ? .04 * Math.min(1, Math.hypot(p.vs, p.vz) / 12) : 0; roll.freq.value = p.st === 'grind' ? 2400 : 420; }
     if (!window.__quiet) { hud(dt); R3.draw(still ? 0 : dt); recPic(); }
   };
-  window.__game = { get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
+  window.__game = { words: { WORDS, HUGE, POWERW, comic, five: fiveShow, comboWord, get pop() { return popv; } }, get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
   requestAnimationFrame(frame);
 }
 function react(e) {
   if (e.type === 'five') { fiveShow(e.n); rumble(140 + Math.min(260, e.n * 8), .5, 1); }
   if (S.bs) bossReact(e); if (e.type === 'siren' && e.boss) { say('Cop cat!', 'He is coming up beside you', 1.1); rumble(160, .3, .7); return; }
   if (e.type === 'land' && e.hard > .5) rumble(90, .35, .3); else if (e.type === 'bail') rumble(320, 1, .7); else if (e.type === 'bop') rumble(150, .7, .6);
-  else if (e.type === 'grind') rumble(110, .15, .6); else if (e.type === 'switch') rumble(60, .1, .4); else if (e.type === 'turn') rumble(160, .35, .3); else if (e.type === 'skid') rumble(400, .5, .4); else if (e.type === 'power') rumble(220, .25, .8); else if (e.type === 'charge') rumble(120, 0, .7);
-  if (e.type === 'bank') { const w = WORDS.find(q => e.total >= q[0]); if (w) comic(w[2][wordN % 3], e.total, e.gained, w[1]); else if (e.gained) say(e.gained); }
-  else if (e.type === 'bop') comic(['BONK!', 'BAM!', 'SCRAM, CAT!'][wordN % 3], e.pts || 0, '', .8);
-  else if (e.type === 'bail') comic(['SPLAT!', 'OUCH!', 'CRUNCH!'][wordN % 3], 0, '', .75, true);
+  else if (e.type === 'grind') rumble(110, .15, .6); else if (e.type === 'switch') rumble(60, .1, .4); else if (e.type === 'turn') rumble(160, .35, .3); else if (e.type === 'skid') rumble(400, .5, .4); else if (e.type === 'power') { comic(POWERW[e.power], 0, '', .85, e.power); rumble(220, .25, .8); } else if (e.type === 'charge') rumble(120, 0, .7);
+  if (e.type === 'bank') { const w = comboWord(e); if (w) comic(w[0], e.total, e.gained, w[2], w[1]); else if (e.gained) say(e.gained); }
+  else if (e.type === 'bop') comic(word('cat'), e.pts || 0, '', .85, 'cat');
+  else if (e.type === 'bail') comic(word('fall'), 0, '', .85, 'fall');
   else if (e.type === 'trick' && LIPS.some(l => l[0] === e.name)) seen.lip = 1;
   else if (e.type === 'trick' && e.name === 'Light Post') seen.post = 1;
   else if (e.type === 'trick' && e.name === 'Grind Hop') seen.hop = 1;
-  else if (e.type === 'cheese') { comic('SPECIAL CHEESE!', 0, '', 1.1); rumble(400, .4, .9); }
-  else if (e.type === 'cheeseEnd') say('Cheese is gone', '', 1);
+  else if (e.type === 'cheese') { comic('SPECIAL CHEESE!', 0, '', 1, 'cheese'); rumble(400, .4, .9); }
+  else if (e.type === 'cheeseEnd') comic("THYME'S UP, CHEESE!", 0, 'Special Cheese is gone', .85, 'cheese');
   else if (e.type === 'pigeons') rumble(e.n > 12 ? 160 : 90, .2, .35);
-  else if (e.type === 'smash') { comic(e.kind === 'fan' ? 'KRAKOOM!' : ['SMASH!', 'BUSTED!', 'KRAK!'][wordN % 3], e.pts, '', e.kind === 'fan' ? 1.2 : .85); rumble(e.kind === 'fan' ? 380 : 180, 1, .8); seen.trap = 1; }
+  else if (e.type === 'smash') { comic(e.kind === 'fan' ? 'KRAKOOM!' : word(e.kind === 'cat' ? 'cat' : 'smash'), e.pts, '', e.kind === 'fan' ? 1 : .85, 'smash'); rumble(e.kind === 'fan' ? 380 : 180, 1, .8); seen.trap = 1; }
   else if (e.type === 'snap') { seen.trap = 1; rumble(200, 1, .3); }
   else if (e.type === 'zap') rumble(90, .1, .7);
   else if (e.type === 'push') { const d = $('speed'); d.classList.remove('kick'); void d.offsetWidth; d.classList.add('kick'); }
-  else if (e.type === 'rewind') { popv = null; $('pop').classList.remove('go'); }
+  else if (e.type === 'rewind') { popv = null; comic('SQUEAK-WIND!', 0, '', .85, 'rewind'); }
   else if (e.type === 'rewound') say(`Back ${e.sec.toFixed(1)} s`, e.lost > 0 ? `-${e.lost.toLocaleString('en-US')} points` : '', 1.2);
   else if (e.type === 'goal') { if (!e.quiet) say('Goal done', e.name, 2.2); }
   else if (e.type === 'siren') { say('Cop cat!', 'Outrun it', 1.1); rumble(200, .3, .8); }
-  else if (e.type === 'claim') rumble(500, .8, .9); else if (e.type === 'thud') rumble(90, .5, .3); else if (e.type === 'bump') { rumble(180, .5 + .5 * e.k, .5); if (e.k > .45) comic(['BONK!', 'BUMP!', 'DOINK!'][wordN % 3], 0, '', .75, true); }
+  else if (e.type === 'claim') rumble(500, .8, .9); else if (e.type === 'thud') rumble(90, .5, .3); else if (e.type === 'bump') { rumble(180, .5 + .5 * e.k, .5); if (e.k > .45) comic(inCity() && wordN % 2 ? "I'M SKATIN' HERE!" : word('bump'), 0, '', .75, 'bump'); }
   else if (e.type === 'start') say('Go!', '', 1);
   else if (e.type === 'land') seen.v = seen.v || S.p.needRevert;
 }

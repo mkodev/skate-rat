@@ -80,7 +80,7 @@ function duoClock(dt) {
 function endDuo() {
   const f = duo.final, w = f[0] === f[1] ? -1 : f[0] > f[1] ? 0 : 1; if (w >= 0) duo.wins[w]++; SFX.claim();
   openMenu(w < 0 ? "It's a tie!" : `${duoName(w)} wins!`, w < 0 ? 'Same score. Go again and settle it.' : `By ${fmt(Math.abs(f[0] - f[1]))} points.`, 'Rematch');
-  $('rseats').innerHTML = [0, 1].map(i => `<div class="seat ok"><b>${esc(duoName(i))}</b><p>${fmt(f[i])}</p><em>Best combo ${fmt((i === duo.i ? S : duo.ps[i].S).top || 0)}</em><em>Rounds won ${duo.wins[i]}</em></div>`).join(''); showCard('res');
+  $('rseats').innerHTML = [0, 1].map(i => `<div class="seat ok"><b>${esc(duoName(i))}</b><p>${fmt(f[i])}</p><em>Best combo ${fmt((i === duo.i ? S : duo.ps[i].S).top || 0)}</em><em>Longest combo ${(i === duo.i ? S : duo.ps[i].S).long || 0} tricks</em><em>Rounds won ${duo.wins[i]}</em></div>`).join(''); showCard('res');
 }
 function duoFrame(dt, acc) {
   const still = [0, 1].map(i => { sw(i); return freeze(dt); }); let vol = 0, fr = 420;
