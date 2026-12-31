@@ -575,7 +575,7 @@ function padUI() {
   $('padst').textContent = padBlocked ? 'This page is not allowed to read controllers here.' : padObj ? `Connected: ${padObj.id.replace(/\(.*$/, '').trim() || 'controller'}. Press a button to see what it does.` : 'Press any button on your controller to connect it.';
 }
 /* the controls table: every button and key can be set on its own */
-const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual. Hold it and press ground revert: a Pop Shove-it'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
+const ROWS = [[['jump'], ['jump'], 'Ollie: hold longer to jump higher, on rails too'], [['flip'], ['flip'], 'Push for speed; flip trick in the air; switch grinds on a rail'], [['grab'], ['grab'], 'Fingerflip on flat ground. With ground revert: a Varial Fingerflip on flat ground, an upside-down stall on the half pipe. Grab in the air; 360 above the half pipe; edge tricks; flip the board on a rail'], [['grind'], ['grind'], 'Ground revert: smashes cats and the fan, swaps manuals; grind a ramp edge; while grinding, jump to a rail close by'], [['manual'], ['manual'], 'Manual; press again for a nose manual. Hold it and press ground revert, on the ground or in the air: a Pop Shove-it'], [['shift'], ['shift'], 'Revert as you land; hold it up the ramp to reach the upper deck'], [['rewind'], ['rewind'], 'Rewind: hold to go back up to 7 seconds'], [['power'], ['power', 'slow', 'pause', 'forward'], ''], [null, ['up', 'left', 'down', 'right'], 'Skate, spin and balance; the arrow keys work too'], [['start'], null, 'Pause menu (always)']];
 function drawControls() {
   const f = document.activeElement?.dataset, cell = (d, a) => `<button class="bk${bind && bind.d === d && bind.a === a ? ' wait' : ''}" data-d="${d}" data-a="${a}" aria-label="${act(a)}, ${d === 'pad' ? 'controller' : 'keyboard'}: ${esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}. Change">${bind && bind.d === d && bind.a === a ? '...' : esc(d === 'pad' ? btn(a) : kname(KEYS[a]))}</button>`;
   $('ctab').innerHTML = ROWS.map(([p, k, t]) => `<tr><td>${!p ? '<kbd>Stick</kbd>' : p[0] === 'start' && isStd() ? '<kbd>Start</kbd>' : p.map(a => cell('pad', a)).join('')}</td><td>${k ? k.map(a => cell('keys', a)).join('') : '<kbd>P</kbd> <kbd>Esc</kbd>'}</td><td>${t ? rt(t) : `Hold by itself to stop time and see your powers, or press it together with ${esc(btn('flip'))}, ${esc(btn('grind'))} or ${esc(btn('grab'))} to use Slow, Pause or Fast Forward without stopping. On the keyboard, hold ${esc(kname(KEYS.power))}, or press ${esc(kname(KEYS.slow))}, ${esc(kname(KEYS.pause))} or ${esc(kname(KEYS.forward))}`}</td></tr>${p?.[0] === 'power' ? `<tr><td><kbd>${esc(btn('power'))}</kbd> + <kbd>${esc(btn('jump'))}</kbd></td><td><kbd>${esc(kname(KEYS.power))}</kbd> + <kbd>${esc(kname(KEYS.jump))}</kbd></td><td>Start and stop a recording. Anything you rewind is left out of it. Watch it and make clips under Recordings</td></tr>` : ''}`).join('') + `<tr><td><kbd>Right stick</kbd></td><td><kbd>-</kbd> <kbd>=</kbd></td><td>Camera: left and right turn it, up and down zoom. Press the stick in and move it to tilt, click it to reset. Mouse: wheel zooms, drag turns and tilts. The 0 key resets</td></tr>`;
@@ -826,14 +826,14 @@ function stepView(dt) {
 }
 function takeOff(vy, vert) {
   const p = S.p, f = surf(p.s);
-  p.skid = 0; p.tw = 0; p.twn = 0; p.ff = 0; p.fd = 0; p.st = 'air'; p.air = 0; p.spin = 0; p.flip = 0; p.grab = 0; p.manual = 0; p.link = 0;
+  p.skid = 0; p.tw = 0; p.twn = 0; p.ff = 0; p.fd = 0; p.ap = 0; p.st = 'air'; p.air = 0; p.spin = 0; p.flip = 0; p.grab = 0; p.manual = 0; p.link = 0;
   if (vert) { vy = Math.min(vy, T.airTop); p.vert = f.g; p.x = f.g * (XL - .05); p.y = R + .02; p.vx = 0; p.vy = vy; p.vy0 = vy; }
   else p.vert = 0;
 }
 function land() {
   const p = S.p, odd = Math.abs(p.spin) % Math.PI, off = Math.min(odd, Math.PI - odd);
   const skid = off > 1.02 && !S.bs, half = skid ? Math.floor(Math.abs(p.spin) / Math.PI) : Math.round(Math.abs(p.spin) / Math.PI), wasVert = p.vert, side = Math.sign(p.spin) || 1;
-  const fing = p.flipKind >= 5 && p.fd > 0; p.fd = 0;
+  const fing = p.flipKind >= 5 && p.fd > 0 && !p.ap; p.fd = 0; p.ap = 0;
   p.flip = 0; p.grab = 0; p.tw = 0; p.grabLock = down.grab && !fing ? 1 : 0; // holding grab through a landing is fine; the next grab needs a new press
   if (half && S.combo) { S.combo.mult += half * .5; S.combo.names.push(`${half * 180}`); }
   else if (half) trick(`${half * 180} Ollie`, 60 * half, .5 * half);
@@ -872,6 +872,13 @@ function popShove() {
   p.flipKind = 7; p.flip = p.fd = 2 * T.fingerHop / (T.gAir * (S.pw.slow > 0 ? .5 : 1)) * .88; delete hit.grind; delete hit.manual;
   trick('Pop Shove-it', 200, again ? 0 : 1); c.psh = 1; emit('ollie'); emit('flip');
 }
+// the same two buttons in the air, without a new hop
+const airPop = () => { const now = k => hit[k] !== undefined && S.t - hit[k] < T.chord; return now('grind') && (down.manual || now('manual')); };
+function airShove(g) {
+  const p = S.p, left = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - (p.vert ? R : groundY(p.x, p.z)))))) / g;
+  p.flipKind = 7; p.flip = p.fd = clamp(left * .9, .26, .47); p.ap = 1; p.clk = 0; p.grab = 0; p.grabLock = down.grab ? 1 : 0; p.fs = Math.abs(turnIn()) > .3 ? Math.sign(turnIn()) : 1;
+  delete hit.grind; delete hit.manual; trick('Pop Shove-it', 200); emit('flip');
+}
 // the revert was only the first half of a two-button press: take it back as if it had never started
 // both buttons of the invert, in either order
 const both = p => { const near = k => down[k] || (hit[k] !== undefined && S.t - hit[k] < T.chord), fresh = k => hit[k] !== undefined && S.t - hit[k] < T.chord; return near('grab') && near('grind') && (fresh('grab') || fresh('grind')) && !(down.grab && p.grabLock && !fresh('grab') && !(p.st === 'air' && p.flip > 0 && p.flipKind >= 5)); };
@@ -904,7 +911,7 @@ function balance(dt, neg, pos, use) {
 // auto: fires by itself on the way down near a rail. Ramp edges are left out during ramp air,
 // otherwise every air above a ramp would end in a grind; press grind for those.
 function tryGrind(auto) {
-  if (auto && S.p.flipKind >= 5 && S.p.flip > 0) return false; // let a fingerflip finish before a rail can catch it
+  if (auto && S.p.flipKind >= 5 && S.p.flip > 0 && !(S.p.ap && S.p.clk)) return false; // let a fingerflip finish before a rail can catch it
   const p = S.p; let bestD = 9, pick = null;
   const vx = p.vert ? 0 : p.vx;
   RAILS.forEach((r, i) => {
@@ -1182,7 +1189,7 @@ function stepAir(dt) {
   // Right on the edge, going up or coming down, it does a lip trick instead.
   // both buttons for the upside-down stall count only on the way up: rolling at the ramp (a fingerflip hop may have started already),
   // or just leaving its edge. Never coming down from a trick.
-  if (!p.plan && (p.vert ? p.air < .07 && p.vy > 0 : p.fd > 0 && p.flipKind >= 5 && rampAhead(p)) && both(p)) { plan(p); if (p.vert) return startLip(p.vert); }
+  if (!p.plan && (p.vert ? p.air < .07 && p.vy > 0 : p.fd > 0 && p.flipKind >= 5 && !p.ap && rampAhead(p)) && both(p)) { plan(p); if (p.vert) return startLip(p.vert); }
   if (p.vert && hit.grab !== undefined && S.t - hit.grab < .12 && !(p.tw > 0)) {
     let left = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - R)))) / g;
     if (p.air < .07 || left < .12) return startLip(p.vert);
@@ -1195,7 +1202,10 @@ function stepAir(dt) {
   // tricks
   if (p.tw > 0) { /* busy spinning */ }
   else if (p.flip > 0) { p.flip -= dt; if (p.flip <= 0) p.flip = 0; if (p.flipKind === 7 && !p.clk && p.flip < p.fd * .54) { p.clk = 1; emit('click'); } }
-  else if (p.grab <= 0 && p.air > .04 && took('flip', .2)) {
+  else if (!p.hop && !(p.bump > 0) && p.air > .04 && airPop()) {
+    if (hit.manual === undefined && tryGrind()) { delete hit.grind; return; } // the manual button was only still held from before: a rail in reach comes first
+    airShove(g);
+  } else if (p.grab <= 0 && p.air > .04 && took('flip', .2)) {
     p.flip = blades() ? clamp((p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * (p.y - (p.vert ? R : groundY(p.x, p.z)))))) / g * .92, .3, .6) : .42; p.flipKind = dirIdx();
     if (down.grab && S.rush >= 1) { p.flip = .7; trick('Signature: Cheese Roll', 1500); S.rush = .5; } else trick(...FLIPS[p.flipKind]); p.fn = p.flip;
     emit('flip');
@@ -1585,7 +1595,7 @@ const LESSONS = [
   { id: 'finger', ch: 'Basics', t: 'Fingerflip', at: FLAT, d: () => `Press ${kb('grab')} while rolling on flat ground.`, tasks: [['Do a Fingerflip', did('Fingerflip')]] },
   { id: 'turn', ch: 'Basics', t: 'Ground revert', at: FLAT, d: () => `Press ${kb('grind')} while rolling on flat ground to slide the board around. The rat then steps around to face forward. It links into manuals and other tricks. In a manual, let go of ${kb('manual')} first, then a ground revert swaps between Manual and Nose Manual.`, tasks: [['Do a Ground Revert', did('Ground Revert')], ['Link one into a manual', () => !!S.p.manual && !!S.combo?.gr], ['Ground Revert during a manual', e => did('Ground Revert')(e) && !!S.p.manual]] },
   { id: 'varial', ch: 'Basics', t: 'Varial Fingerflip', at: FLAT, d: () => `Press ${kb('grind')} and ${kb('grab')} together while rolling on flat ground. It mixes a shove-it with a kickflip: the board turns end for end while it flips over once.`, tasks: [['Do a Varial Fingerflip', did('Varial Fingerflip')]] },
-  { id: 'popshove', ch: 'Basics', t: 'Pop Shove-it', at: FLAT, d: () => `Press ${kb('manual')} and ${kb('grind')} together while rolling on flat ground. The board pops up and turns half way round under the rat, who keeps facing forward. It also gets you out of a manual without ending the combo.`, tasks: [['Do a Pop Shove-it', did('Pop Shove-it')], ['Pop out of a manual with one', (e, m) => { if (!e) { if (S.p.manual > 0 && S.p.st === 'ground' && S.t - S.p.ms > .3) m.t = S.t; return false; } return did('Pop Shove-it')(e) && S.t - (m.t ?? -9) < .2; }]] },
+  { id: 'popshove', ch: 'Basics', t: 'Pop Shove-it', at: FLAT, d: () => `Press ${kb('manual')} and ${kb('grind')} together while rolling on flat ground. The board pops up and turns half way round under the rat, who keeps facing forward. It also gets you out of a manual without ending the combo, and it works in the air after an ollie.`, tasks: [['Do a Pop Shove-it', did('Pop Shove-it')], ['Do one in the air, after an ollie', e => did('Pop Shove-it')(e) && S.p.ap], ['Pop out of a manual with one', (e, m) => { if (!e) { if (S.p.manual > 0 && S.p.st === 'ground' && S.t - S.p.ms > .3) m.t = S.t; return false; } return did('Pop Shove-it')(e) && S.t - (m.t ?? -9) < .2; }]] },
   { id: 'manual', ch: 'Combos', t: 'Manuals', at: FLAT, d: () => `Press ${kb('manual')} to ride on the back wheels${easy ? '. On Easy the rat balances by itself' : `, and push ${using === 'pad' ? 'the stick up or down' : `${dk('up')} or ${dk('down')}`} to balance`}. Press again for the front wheels, and a third time to put all four down.`, tasks: [['Manual', did('Manual')], ['Nose Manual', did('Nose Manual')], ['Put all four wheels down', (e, m) => { if (did('Nose Manual')(e)) m.n = 1; return m.n && ev('bank')(e); }]] },
   { id: 'combo', ch: 'Combos', t: 'Combos', at: FLAT, d: () => `Every trick you link raises the multiplier. Do a trick in the air, press ${kb('manual')} as you land to keep the combo alive, then ollie into another.`, tasks: [['Link three tricks', () => S.combo?.names.length > 2], ['Land and bank a combo of three', (e, m) => { if (!e && S.combo) m.n = S.combo.names.length; const ok = ev('bank')(e) && m.n > 2; if (ev('bank')(e) || ev('bail')(e)) m.n = 0; return ok; }]] },
   { id: 'rewind', ch: 'Combos', t: 'Rewind', at: FLAT, d: () => `Hold ${kb('rewind')} at any time to run back up to 7 seconds. You lose the points from that time. After a fall, a quick tap puts you back on your board.`, tasks: [['Rewind at least 2 seconds', e => ev('rewound')(e) && e.sec > 1.9]] },
@@ -1614,7 +1624,7 @@ const LBL = {
   finger: { t: 'Cartwheel', n: ['Do a Cartwheel'] },
   turn: { t: 'Cess slide', d: () => `Press ${kb('grind')} while rolling on flat ground to throw both skates sideways and slide. It links into manuals and other tricks. In a manual, let go of ${kb('manual')} first, then it spins the rat around once, from heels to toes or back.`, n: ['Do a Cess Slide', 'Link one into a manual', 'Spin around during a manual'] },
   varial: { t: 'Barani', d: () => `Press ${kb('grind')} and ${kb('grab')} together while rolling on flat ground. It is a front flip with half a turn in it: the rat comes down backwards and turns out of it.`, n: ['Do a Barani'] },
-  popshove: { d: () => `Press ${kb('manual')} and ${kb('grind')} together while rolling on flat ground. The rat hops, kicks both legs out to one side and knocks the heels together. It also gets you out of a manual without ending the combo.`, n: ['Do a Heel Click', 'Hop out of a manual with one'] },
+  popshove: { d: () => `Press ${kb('manual')} and ${kb('grind')} together while rolling on flat ground. The rat hops, kicks both legs out to one side and knocks the heels together. It also gets you out of a manual without ending the combo, and it works in the air after a jump.`, n: ['Do a Heel Click', 'Do one in the air, after a jump', 'Hop out of a manual with one'] },
   manual: { d: () => `Press ${kb('manual')} to roll on your heels${easy ? '. On Easy the rat balances by itself' : `, and push ${using === 'pad' ? 'the stick up or down' : `${dk('up')} or ${dk('down')}`} to balance`}. Press again for your toes, and a third time to put all the wheels down.`, n: ['Heel Manual', 'Toe Manual', 'Put all the wheels down'] },
   dark: { d: () => `On the rail, press ${kb('grab')} to turn the grind over. Every grind has a second one that comes at the rail from the other side. Hold ${kb('jump')} and let go to hop, and come down on the rail again.`, n: ['Turn the grind over', 'Hop and land back on the rail'] },
 };
