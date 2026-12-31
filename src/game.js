@@ -217,7 +217,7 @@ const TURFS = [
 ];
 // the wizard rat, and his three practice rows of gems on the harbor street
 const WIZ = { id: 'wiz', name: 'Gouda the Timewise', at: [25, 25.5, .6] }, WG0 = CGEMS.length;
-[['slow', 34], ['pause', 30], ['forward', 26]].forEach(([type, z]) => [36, 41, 46].forEach(x => CGEMS.push({ type, x, y: 1.15, z })));
+[['slow', 36], ['pause', 30], ['forward', 24]].forEach(([type, z]) => [35, 41, 47].forEach(x => CGEMS.push({ type, x, y: 1.15, z })));
 const spotOf = i => i === 'wiz' ? WIZ : TURFS[i];
 /* ---------- the boss hill: a long street that drops away downhill ----------
    The rat always rolls towards +z, towards a camera that looks back up the hill, with the giant robot cat behind.
@@ -2282,7 +2282,8 @@ function build(THREE) {
     for (const q of SHAPES[k]) for (const v of q) { const c = new THREE.CylinderGeometry(.05, .05, GD, 6); c.rotateX(Math.PI / 2); c.translate(v[0] * .8, v[1] * .8, 0); parts.push([c, '#17141d']); }
     gemGeo[k] = paint(parts); gemGeo[k + '-edge'] = ext(shapes, GD + .16, .1); gemGeo[k + '-halo'] = ext(shapes, GD + .3, .19);
   }
-  const makeGem = k => { const m = new THREE.Mesh(gemGeo[k], gemMat); m.castShadow = true; m.add(new THREE.Mesh(gemGeo[k + '-edge'], edgeMat), new THREE.Mesh(gemGeo[k + '-halo'], haloMat)); return m; };
+  const GEMSIZE = .68; // smaller than the reach of a pickup (1.3 m), so rows stay apart on screen and the way ahead stays visible
+  const makeGem = k => { const m = new THREE.Mesh(gemGeo[k], gemMat); m.castShadow = true; m.add(new THREE.Mesh(gemGeo[k + '-edge'], edgeMat), new THREE.Mesh(gemGeo[k + '-halo'], haloMat)); m.scale.setScalar(GEMSIZE); return m; };
   // gems face the camera with a small sway, so the sign always reads the right way round
   const faceCam = (m, i) => { m.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z) + Math.sin(vis * 1.8 + i) * .62; };
   const gemOf = g => { const m = makeGem(g.type); m.position.set(g.x, g.y, 0); return put(m, g.z); }; let gemM = GEMS.map(gemOf);
