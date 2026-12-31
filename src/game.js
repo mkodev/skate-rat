@@ -720,10 +720,27 @@ function shove() {
 function bail(why) {
   const p = S.p; if (p.st === 'bail' || p.safe > 0 || S.big > 0) return false;
   if (p.st !== 'ground') { p.vs = p.vx; }
-  p.st = 'bail'; p.br = 1 + Math.floor(Math.random() * 1e6); p.bt = 0; p.vert = 0; p.manual = 0; p.why = why; delete hit.rewind;
+  view.free = 0; p.bump = 0; p.st = 'bail'; p.br = 1 + Math.floor(Math.random() * 1e6); p.bt = 0; p.vert = 0; p.manual = 0; p.why = why; delete hit.rewind;
   if (p.vy > 3) p.vy = 3;
   p.bf = Math.sign(p.vz || 1); if (/wall|housing|fan|cat/.test(why)) { p.vs *= -.35; p.vz *= -.35; p.vy = 0; } // knocked back off whatever was hit
   emit('bail', { why }); return true;
+}
+// Running straight into something that stands still: no fall. The rat bonks into it, is knocked back a step and stays on its feet.
+// (kx, kz) is the way it is knocked, ba the way it keeps looking. For the first moment it can't steer.
+const BUMPT = .95, BLOCK = .4, bumped = p => p.bump > BUMPT - BLOCK;
+function bump(vx, vz, kx, kz, quiet) {
+  const p = S.p, v = Math.hypot(vx, vz), a = v > .1 ? Math.atan2(vx, vz) : Math.atan2(-kx, -kz); if (p.st === 'bail' || bumped(p)) return;
+  if (p.st === 'grind' || p.st === 'lip') Object.assign(p, { st: 'air', air: 0, vy: 0, vert: 0, dark: 0, railCd: .6, spin: 0 });
+  Object.assign(p, { bump: BUMPT, bk: clamp((v - 2) / 18, .3, 1), ba: a, kx, kz, bat: S.t, manual: 0, gt: 0, ff: 0, vf: 0, skid: 0, slide: 0, push: 0, plan: 0, latch: 0, up: 0, hop: null });
+  p.vx = p.vs = Math.sin(a) * .05; p.vz = Math.cos(a) * .05; if (p.st === 'ground') p.link = Math.max(p.link, .3); if (S.pw.forward > 0) S.pw.forward = .001;
+  emit('bump', { k: p.bk, x: p.x - kx * .8, y: p.y, z: p.z - kz * .8 });
+}
+const direct = (v, sp) => v > (S.t - (S.p.bat ?? -9) < 2 ? 9 : 5) && v > sp * .55;
+// one moment of being knocked back: quick at first, and never through or off anything
+function knock(dt) {
+  const p = S.p, t = BUMPT - p.bump, v = (2.5 + 5 * p.bk) * Math.exp(-t * 7) * dt, ns = (p.st === 'ground' ? p.s : p.x) + p.kx * v, nz = wrap(p.z + p.kz * v);
+  if (p.st === 'air') { if (Math.abs(ns) < W && solidH(ns, nz) <= p.y + .1) { p.x = ns; p.z = nz; } return; }
+  if (zone(ns) !== zone(p.s) || Math.abs(ns) > SD - .8) return; const q = surf(ns), y = zone(ns) === 'flat' ? solidH(q.x, nz) : q.y; if (Math.abs(y - p.y) > .3) return; p.s = ns; p.x = q.x; p.y = y; p.z = nz;
 }
 // Rewind restores saved moments, newest first. Everything goes back together: rat, clock, gems, powers and score.
 // Only the last 7 seconds are kept, and rewinding uses them up until you skate on and record more.
@@ -776,7 +793,9 @@ function moveIn() { const l = turnIn(), u = pitchIn(), m = Math.min(1, Math.hypo
    Right stick up and down zooms, pressed in it tilts, a click puts it back. Mouse wheel and drag, or - and =, do the same. */
 const ZIN = Math.log(.4), ZIN2 = Math.log(.62), ZOUT = Math.log(2.4), camHeld = {}; let camDirty = false;
 const zoomBy = d => { view.z[camV] = clamp(view.z[camV] + d, camV ? ZIN2 : ZIN, ZOUT); camDirty = true; }, tiltBy = d => { view.t = clamp(view.t + d, -.4, 1.05); camDirty = true; };
-function camHome() { view.z[camV] = 0; view.t = 0; view.free = 0; camDirty = true; }
+// an angle picked by hand stays for a minute, or until a crash or a click on the right stick
+const HOLD = 60;
+function camHome() { view.z[camV] = 0; view.t = 0; view.free = 0; view.home = 1; seen.camB = 9; camDirty = true; }
 function camLook(dt) {
   const y = Math.abs(lookY) > .25 && Math.abs(lookY) > Math.abs(lookX) * .9 ? lookY : 0, k = using === 'keys' || !duo ? (camHeld.Equal ? 1 : 0) - (camHeld.Minus ? 1 : 0) : 0;
   if (y && look3) { look3 = 2; tiltBy(y * 1.3 * dt); } else if (y || k) zoomBy(-(y || k) * 1.5 * dt);
@@ -791,14 +810,15 @@ function camKey(e, on) {
 { let drag = null; const mine2 = (x, f) => duo ? as(x > innerWidth / 2 ? 1 : 0, f) : f(), can = () => phase === 'play' && !film;
   addEventListener('wheel', e => { if (!can() || e.ctrlKey) return; e.preventDefault(); const d = clamp(e.deltaY * (e.deltaMode ? 33 : 1), -150, 150); mine2(e.clientX, () => zoomBy(d * .0016)); }, { passive: false });
   addEventListener('pointerdown', e => { if (can() && !e.target.closest?.('button,input,a')) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.clientX }; });
-  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!can()) { drag = null; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; mine2(drag.at, () => { if (!S.bs) view.a += dx * .006; view.free = 2.2; if (dy) tiltBy(dy * .005); }); });
+  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!can()) { drag = null; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; mine2(drag.at, () => { if (!S.bs) { view.a += dx * .006; if (dx) { view.free = HOLD; view.home = 0; } } if (dy) tiltBy(dy * .005); }); });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; }); }
-function camTip(dt) { if (seen.cam || duo || tut || phase !== 'play' || S.combo || S.bs || S.t < 14 || S.p.st !== 'ground') return ''; if ((seen.camT = (seen.camT || 0) + dt) > 5) seen.cam = 1; return using === 'pad' ? 'Right stick up or down zooms the camera' : 'Mouse wheel zooms the camera, drag to look around'; }
+function camTip(dt) { if (!duo && !tut && phase === 'play' && !S.bs && view.free > 0 && view.free < HOLD - 1.5 && (seen.camB || 0) < 4) { seen.camB = (seen.camB || 0) + dt; return using === 'pad' ? 'Click the right stick to put the camera behind your rat again' : 'Press 0 to put the camera behind your rat again'; } if (seen.cam || duo || tut || phase !== 'play' || S.combo || S.bs || S.t < 14 || S.p.st !== 'ground') return ''; if ((seen.camT = (seen.camT || 0) + dt) > 5) seen.cam = 1; return using === 'pad' ? 'Right stick up or down zooms the camera' : 'Mouse wheel zooms the camera, drag to look around'; }
 Object.assign(view, savedZoom());
 function stepView(dt) {
   const p = S.p, f = surf(p.s); view.free = Math.max(0, view.free - dt); if (S.bs) { view.a = view.free = 0; return; }
-  if (lookX && !(Math.abs(lookY) > Math.abs(lookX) * 1.6)) { view.a -= lookX * 2.8 * dt; view.free = 1.6; return; }
+  if (lookX && !(Math.abs(lookY) > Math.abs(lookX) * 1.6)) { view.a -= lookX * 2.8 * dt; view.free = HOLD; view.home = 0; return; }
   if (view.free > 0 || p.st === 'bail' || p.vert) return;
+  if (view.home > 0) { view.home -= dt; const q = p.st === 'grind' && p.tan ? Math.atan2(p.tan[0] * p.rdir, p.tan[2] * p.rdir) : Math.atan2(p.st === 'ground' ? p.vs : p.vx, p.vz); view.a += angDiff(q, view.a) * (1 - Math.exp(-dt * 7)); return; }
   const t = p.tan || [0, 0, 1], vx = p.st === 'ground' ? p.vs * Math.cos(f.th) : p.st === 'grind' ? t[0] * p.rv : p.vx, vz = p.st === 'grind' ? t[2] * p.rv : p.vz, sp = Math.hypot(vx, vz);
   // skating towards the camera leaves it where it is, so holding the stick back keeps going that way
   const back = !p.manual && p.st === 'ground' && pitchIn() < -.35 ? 0 : 1;
@@ -1060,6 +1080,7 @@ function stepGrind(dt) {
   }
 }
 function stepGround(dt) {
+  if (S.p.bump > 0 && bumped(S.p)) { const p = S.p; p.bump -= dt; knock(dt); if (down.jump) p.charge = Math.min(p.charge + dt, 1); return; } S.p.bump = Math.max(0, (S.p.bump || 0) - dt);
   const p = S.p, z0 = zone(p.s), f = surf(p.s); let sp = Math.hypot(p.vs, p.vz), a = Math.atan2(p.vs, p.vz);
   const mv = moveIn(), k = ffK();
   // after a ramp landing the stick still points up the ramp: ignore it until it moves or the camera has swung round
@@ -1098,15 +1119,21 @@ function stepGround(dt) {
     const up = Math.abs(p.vs); if (rel.jump !== undefined || down.jump) p.pop = popV(p.charge);
     p.s = f.g * SL; p.z = nz; takeOff(up + p.pop, true); if (p.pop) emit('ollie'); p.pop = 0; p.charge = 0; delete rel.jump; return;
   }
-  if (Math.abs(ns) > SD - .8) { ns = Math.sign(ns) * (SD - .8); p.vs *= -.4; }
+  if (Math.abs(ns) > SD - .8) { const v = Math.abs(p.vs), g = Math.sign(ns); ns = g * (SD - .8); if (direct(v, sp)) { p.s = ns; p.x = surf(ns).x; return bump(p.vs, p.vz, -g, 0); } p.vs *= -.4; }
+  // straight into a wall: stopped with the nose of the board against it. The feelers look a little ahead for things too high to roll onto
+  if (zone(ns) === 'flat' && !(S.big > 0 && inDrain())) {
+    const hi = p.y + .95, lo = p.y + .5, ex = Math.sign(p.vs) * .75, ez = Math.sign(p.vz) * .75, wall = (x, z, x2, z2) => solidH(x, z) > lo || solidH(x2, z2) > hi;
+    if (wall(ns, nz, ns + ex, nz + ez)) { const hx = wall(ns, p.z, ns + ex, p.z), hz = wall(p.s, nz, p.s, wrap(nz + ez)), X = hx && direct(Math.abs(p.vs), sp), Z = hz && direct(Math.abs(p.vz), sp);
+      if (X || Z) return bump(p.vs, p.vz, X ? -Math.sign(p.vs) : 0, Z ? -Math.sign(p.vz) : 0); }
+  }
   if (!inDrain() && zone(ns) === 'flat') {
     const top = p.y + .5, hit2 = solidH(ns, nz) > top; if (hit2) { const hx = solidH(ns, p.z) > top, hz = solidH(p.s, nz) > top, both = hx === hz, v = Math.max(hx || both ? Math.abs(p.vs) : 0, hz || both ? Math.abs(p.vz) : 0);
-      if (S.pw.forward > 0 && v > 9) S.pw.forward = .001; else if (v > 24 && bail('Hit a wall')) return; if (hx || both) { ns = p.s; p.vs *= -.05; } if (hz || both) { nz = p.z; p.vz *= -.05; } if (v > 7 && !(p.thud > S.t)) { p.thud = S.t + .5; emit('thud'); } }
+      if (S.pw.forward > 0 && v > 9) S.pw.forward = .001; if (hx || both) { ns = p.s; p.vs *= -.05; } if (hz || both) { nz = p.z; p.vz *= -.05; } if (v > 7 && !(p.thud > S.t)) { p.thud = S.t + .5; emit('thud'); } }
   }
   const q = surf(ns); let ny = q.y;
   if (zone(ns) === 'flat') {
     const oldY = p.y, h = solidH(q.x, nz);
-    if (h > oldY + .5 && !(S.big > 0)) { p.vs *= -.3; p.vz *= -.3; if (S.pw.forward > 0) S.pw.forward = .001; else if (sp > 9 && bail('Hit a wall')) return; p.y = oldY; return; }
+    if (h > oldY + .5 && !(S.big > 0)) { const hx = solidH(q.x, p.z) > oldY + .5, hz = solidH(p.x, nz) > oldY + .5, c = hx === hz; if (hx || c) p.vs *= -.1; if (hz || c) p.vz *= -.1; if (S.pw.forward > 0 && sp > 9) S.pw.forward = .001; p.y = oldY; return; }
     if (h < oldY - .25) { p.s = ns; p.x = q.x; p.z = nz; const sl = p.up; takeOff(0, false); p.y = oldY; p.vx = p.vs; p.vy = sl > 0 ? sl * 1.15 + 1.5 : 0; return; }
     const rise = (h - oldY) / dt;
     if (p.up > 2 && rise < p.up * .35) { const v = p.up; p.s = ns; p.x = q.x; p.z = nz; const c = down.jump || rel.jump !== undefined ? popV(p.charge) : 0; if (rel.jump !== undefined || down.jump) { delete rel.jump; p.charge = 0; emit('ollie'); } takeOff(0, false); p.y = Math.max(oldY, h) + .03; p.vx = p.vs; p.vy = v + 1 + c; return; }
@@ -1189,13 +1216,14 @@ function stepAir(dt) {
   }
   if (S.bs) { const ax = (turn * p.vx < 0 ? 60 : 30) * dt; p.vx += clamp(turn * 9 - p.vx, -ax, ax); if (p.vz < 17) p.vz = Math.min(17, p.vz + 7 * dt); }
   if (!inDrain() && Math.abs(p.x) < W) { // buildings and boxes stop the rat in the air instead of knocking it down
-    const top = p.y + .7, nx = p.x + p.vx * dt, nz = wrap(p.z + p.vz * dt); if (Math.abs(nx) < W && solidH(nx, nz) > top) { const hx = solidH(nx, p.z) > top, hz = solidH(p.x, nz) > top, both = hx === hz; if (hx || both) p.vx *= -.25; if (hz || both) p.vz *= -.25; if (!(p.thud > S.t)) { p.thud = S.t + .5; emit('thud'); } }
+    const top = p.y + .7, nx = p.x + p.vx * dt, nz = wrap(p.z + p.vz * dt); if (Math.abs(nx) < W && solidH(nx, nz) > top) { const hx = solidH(nx, p.z) > top, hz = solidH(p.x, nz) > top, both = hx === hz; if (!(p.bump > 0) && ((hx || both) && direct(Math.abs(p.vx), Math.hypot(p.vx, p.vz)) || (hz || both) && direct(Math.abs(p.vz), Math.hypot(p.vx, p.vz)))) bump(p.vx, p.vz, hx || both ? -Math.sign(p.vx) : 0, hz || both ? -Math.sign(p.vz) : 0); if (hx || both) p.vx *= -.25; if (hz || both) p.vz *= -.25; if (!(p.thud > S.t)) { p.thud = S.t + .5; emit('thud'); } }
   }
-  const oy = p.y; p.vy -= g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = wrap(p.z + p.vz * dt);
+  if (p.bump > 0) { if (bumped(p)) { p.vx = Math.sin(p.ba) * .05; p.vz = Math.cos(p.ba) * .05; knock(dt); } p.bump = Math.max(0, p.bump - dt); }
+  const oy = p.y, ox = p.x, oz = p.z; p.vy -= g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = wrap(p.z + p.vz * dt);
   if (Math.abs(p.x) > XD - .8) { p.x = Math.sign(p.x) * (XD - .8); p.vx *= -.4; }
   const gy = groundY(p.x, p.z);
   if (p.y <= gy) {
-    if (Math.abs(p.x) < W && oy < gy - .7 && !(S.big > 0) && inDrain()) { p.vz *= -.3; if (bail('Hit a wall')) return; }
+    if (Math.abs(p.x) < W && oy < gy - .7 && !(S.big > 0) && inDrain()) { const hx = groundY(p.x, oz) > oy + .7, hz = groundY(ox, p.z) > oy + .7, c = hx === hz; p.x = ox; p.z = oz; bump(p.vx, p.vz, hx || c ? -Math.sign(p.vx) : 0, hz || c ? -Math.sign(p.vz) : 0); p.vy = Math.min(p.vy, 0); return; }
     p.y = gy; if (p.vy < 2) land(); else p.y = gy + .01;
   }
 }
@@ -1288,7 +1316,7 @@ function stepWorld(dt) {
       const ang = Math.atan2(cy - FAN.y, p.x), blade = [0, 1, 2].some(i => { let d = ang - S.fan - i * TAU / 3; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) < .3; });
       if (w === 1) bail('Shredded by the fan'); else if (blade) bail('Clipped a fan blade');
       else { trick('Fan Slip', 800); goal('fan'); if (p.st === 'ground' && !p.manual && p.link <= 0) p.link = .5; }
-    } else if (rr < FAN.rim && Math.abs(p.x) < FAN.rim) bail('Hit the fan housing');
+    } else if (rr < FAN.rim && Math.abs(p.x) < FAN.rim) { const g = Math.sign(S.fz) || -1, vz = p.st === 'grind' ? -g * p.rv : p.vz; p.z = wrap(FAN.z + g * .8); bump(p.st === 'ground' ? p.vs : p.st === 'grind' ? 0 : p.vx, vz, 0, g); S.fz = g * .8; return; }
   }
   S.fz = now;
 }
@@ -1313,7 +1341,7 @@ function stumble(why) {
   const p = S.p, b = S.bs; if (S.big > 0 || p.safe > 0 || p.st === 'bail') return; p.vz *= .6; p.vs *= .3; p.vx *= .3; p.manual = 0; p.link = 0; p.push = 0; b.slow = .45; p.safe = .6; S.combo = null; emit('stumble', { why });
 }
 const bossBlocked = (x, z) => BOBS.some((o, i) => !S.bs.ob[i] && Math.abs(o.x - x) < BK[o.k].w + .6 && z > o.z - BK[o.k].d - 7 && z < o.z + BK[o.k].d + .6) || solidH(x, z) > 0;
-const BSMASH = { car: ['Car Crunch', 800], bar: ['Barricade Smash', 300], crate: ['Crate Smash', 150], cone: ['Cone Punt', 50] }, BWHY = { car: 'Crashed into a police car', bar: 'Tripped on a barricade' };
+const BSMASH = { car: ['Car Crunch', 800], bar: ['Barricade Smash', 300], crate: ['Crate Smash', 150], cone: ['Cone Punt', 50] };
 function bossHits() {
   const p = S.p, b = S.bs; if (p.st === 'bail' || b.won) return;
   for (let i = 0; i < BOBS.length; i++) {
@@ -1322,7 +1350,8 @@ function bossHits() {
     if (p.y > K.h - .1) { if (o.k === 'car' && p.st === 'air' && p.vy < 0 && p.y < K.h + .3) { p.vy = 9; p.air = 0; trick('Car Hop', 250); emit('ollie'); emit('thud'); } continue; }
     if (tough()) { b.ob[i] = 1; smash(o.k, ...BSMASH[o.k], o.x, .7, o.z); continue; }
     if (o.k === 'cone' || o.k === 'crate') { b.ob[i] = 1; p.vz *= o.k === 'cone' ? .85 : .55; emit('knock', { k: o.k, x: o.x, z: o.z }); continue; }
-    if (bail(BWHY[o.k])) { p.vz *= -.22; p.vs *= -.2; p.vy = 3; if (o.k === 'bar') { b.ob[i] = 1; emit('knock', { k: 'bar', x: o.x, z: o.z }); } } return;
+    if (p.safe > 0) return; const sx = Math.sign(p.x - o.x) || 1, side = Math.abs(p.x - o.x) - K.w > Math.abs(p.z - o.z) - K.d && p.z > o.z - K.d, vx = p.st === 'ground' ? p.vs : p.vx || 0; bump(vx, forwardV(p), side ? sx : 0, side ? 0 : -1); if (side) p.x = o.x + sx * (K.w + .35); else p.z = o.z - K.d - .35; if (p.st === 'ground') p.s = p.x;
+    if (o.k === 'bar') { b.ob[i] = 1; emit('knock', { k: 'bar', x: o.x, z: o.z }); } return;
   }
 }
 function chaseCops(wd, fwd, prog) {
@@ -1785,7 +1814,7 @@ function stepStory(dt) {
   cityEnds(p);
 }
 function cityEnds(p) { // the ends of the island
-  if (p.z < CZ0 + .8 || p.z > CZ1 - .8) { if (p.st === 'grind') { const v = p.tan ? p.tan[2] * p.rv : 0; Object.assign(p, { st: 'air', air: 0, spin: 0, vert: 0, dark: 0, railCd: .6, vx: 0, vy: 3, vz: v }); } p.z = clamp(p.z, CZ0 + .8, CZ1 - .8); p.vz *= -.4; }
+  if (p.z < CZ0 + .8 || p.z > CZ1 - .8) { if (p.st === 'grind') { const v = p.tan ? p.tan[2] * p.rv : 0; Object.assign(p, { st: 'air', air: 0, spin: 0, vert: 0, dark: 0, railCd: .6, vx: 0, vy: 3, vz: v }); } const g = p.z < CZ0 + .8 ? -1 : 1, v = Math.abs(p.vz); p.z = clamp(p.z, CZ0 + .8, CZ1 - .8); if (!(p.bump > 0) && (p.st === 'ground' || p.st === 'air' && !p.vert) && p.vz * g > 0 && direct(v, Math.hypot(p.st === 'ground' ? p.vs : p.vx, v))) bump(p.st === 'ground' ? p.vs : p.vx, p.vz, 0, -g); else p.vz *= -.4; }
 }
 function tryTalk() { if (S.bt || S.won || S.combo || S.p.st !== 'ground') return false; const face = q => { view.a = Math.atan2(q.at[0] - S.p.x, q.at[1] - S.p.z); view.free = 0; }; if (nearWiz()) { if (!took('grind', .25)) return false; face(WIZ); meetWiz(); return true; } const i = spotNear(); if (i < 0 || !took('grind', .25)) return false; face(TURFS[i]); meet(i); return true; }
 function beginStory() {
@@ -1882,7 +1911,7 @@ const SFX = {
   ollie: () => burst(1500, .09, .35), land: () => burst(500, .14, .4), flip: () => tone(300, 620, .1, 'triangle', .08), click: () => { if (blades()) { burst(3600, .04, .6); tone(1500, 900, .05, 'square', .07); burst(2600, .05, .45); } else burst(900, .07, .3); }, skid: () => burst(1100, .55, .4), switch: () => { tone(420, 760, .08, 'triangle', .08); burst(3200, .08, .3); }, grind: () => burst(2600, .2, .3),
   smash: () => { burst(900, .3, .7); burst(2600, .18, .5); tone(260, 60, .3, 'square', .08); }, snap: () => { burst(3400, .05, .7); tone(1200, 300, .06, 'square', .08); },
   zap: () => { tone(1800, 200, .16, 'sawtooth', .05); burst(5200, .14, .25); }, cheese: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f * 1.01, .22, 'square', .06, i * .07)), cheeseEnd: () => tone(900, 260, .4, 'triangle', .1),
-  thud: () => burst(180, .16, .6), siren: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 950 : 640, i % 2 ? 640 : 950, .24, 'triangle', .07, i * .24); }, slice: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, f, .16, 'square', .06, i * .07)), claim: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, .3, 'square', .07, i * .11)),
+  thud: () => burst(180, .16, .6), bump: e => { burst(150, .16, .5 + .5 * (e?.k || 0)); tone(190, 95, .16, 'triangle', .14); tone(300, 520, .22, 'sine', .07, .1); }, siren: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 950 : 640, i % 2 ? 640 : 950, .24, 'triangle', .07, i * .24); }, slice: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, f, .16, 'square', .06, i * .07)), claim: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, .3, 'square', .07, i * .11)),
   pigeons: v => { const big = (v?.n || 6) > 12, sl = lasts('slow') > 0; for (let i = 0; i < (big ? 16 : 9); i++) setTimeout(() => burst((620 + Math.random() * 500) * (sl ? .5 : 1), sl ? .15 : .05, (big ? .34 : .22) * (1 - i / 20)), i * (sl ? 150 : 36) + Math.random() * 20); SFX.coo(.05); },
   coo: (v = .035) => { tone(330, 300, .16, 'sine', v); tone(300, 390, .22, 'sine', v * 1.4, .17); tone(380, 290, .3, 'sine', v * 1.2, .4); },
   buzz: () => { for (const f of [196, 247]) tone(f, f * .985, .9, 'sawtooth', .09); }, lap: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .14, 'triangle', .08, i * .06)),
@@ -2042,7 +2071,7 @@ function react(e) {
   else if (e.type === 'rewound') say(`Back ${e.sec.toFixed(1)} s`, e.lost > 0 ? `-${e.lost.toLocaleString('en-US')} points` : '', 1.2);
   else if (e.type === 'goal') { if (!e.quiet) say('Goal done', e.name, 2.2); }
   else if (e.type === 'siren') { say('Cop cat!', 'Outrun it', 1.1); rumble(200, .3, .8); }
-  else if (e.type === 'claim') rumble(500, .8, .9); else if (e.type === 'thud') rumble(90, .5, .3);
+  else if (e.type === 'claim') rumble(500, .8, .9); else if (e.type === 'thud') rumble(90, .5, .3); else if (e.type === 'bump') { rumble(180, .5 + .5 * e.k, .5); if (e.k > .45) comic(['BONK!', 'BUMP!', 'DOINK!'][wordN % 3], 0, '', .75, true); }
   else if (e.type === 'start') say('Go!', '', 1);
   else if (e.type === 'land') seen.v = seen.v || S.p.needRevert;
 }
@@ -2658,6 +2687,6 @@ function build(THREE) {
   function drawFilm(dt) { useMap(); lookThrough(0); vis += dt; actors(dt); view1(dt); film.F.forEach((s, i) => rigs[i].at(s.p, S.p.z)); if (!window.__norender) ren.render(scene, cam); if (inBoss()) tiltOff(); }
   function cast(looks) { while (rigs.length < looks.length) rigs.push(makeRat()); rigs.forEach((r, i) => { r.show(i < looks.length); if (looks[i]) r.wear(looks[i]); }); lookThrough(0); rig = rigs[0]; }
   function clean() { for (const v of pv) v.l = 0; pp.fill(-99); for (const b of bits) { b.l = 0; b.e.visible = false; } for (const r of rigs) r.calmDown(); shake = punch = rush = 0; }
-  return { canvas: cv, actors, drawFilm, cast, clean, fit: size, turn: i => { rig = rigs[i]; }, scene, relief, get ease() { return ease; }, hopRing, draw, draw2, eye, mate, split, rigs, views, wear: q => rig.wear(q), at: bossAt, get mitt() { return mitt; }, get camPos() { return camP; }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles }), get wheat() { return wheat; }, get rag() { return rig.rag; }, get fx() { return { rush, punch, fov: cam.fov, lines: vw.mesh.visible, streaks: vw.mt.opacity }; }, react(e) { const p = S.p; if (e.type === 'five') fiveFx(e.n); if (inBoss()) bossFx(e); if (e.type === 'land' || e.type === 'push') puff(p.x, p.y + .1, p.z, 6, '#efe4d2', 3, 1.4); if (e.type === 'bail') shake = 1; if (e.type === 'push') punch = 1; if (e.type === 'power' && e.power === 'forward') { punch = 1.7; for (const d of [.5, 1.2, 2]) puff(p.x - Math.sin(view.a) * d, p.y + .3, p.z - Math.cos(view.a) * d, 9, d > 1 ? '#ffb04d' : '#fff6e4', 5, 2.2); } if (e.type === 'smash') { const z = nearZ(e.z, p.z); if (e.kind === 'fan') { shatter(e.x, e.y, z, 30, [red, dark, fanM], .8, 12); shake = 1; } else { shatter(e.x, e.y, z, e.kind === 'cat' ? 20 : 9, e.kind === 'cat' ? [steel, dark, red] : [trapM, dark], .4, 8); shake = .5; } puff(e.x, e.y + .4, z, e.kind === 'fan' ? 60 : 24, '#ffe45c', 12, 8); } if (e.type === 'slice') puff(e.x, e.y, e.z, 40, '#ffcb3d', 8, 6); if (e.type === 'claim') { for (let i = 0; i < 5; i++) puff(p.x, p.y + 1 + i * .5, p.z, 30, ['#ffc21a', '#0f8a8a', '#ee4b2b', '#ffffff', '#1f8fff'][i], 14, 11); shake = .6; } if (e.type === 'thud') shake = Math.max(shake, .25); if (e.type === 'bop') { puff(e.x, 1.2, nearZ(e.z, p.z), 26, '#ffcf4a', 8, 6); shake = .5; } if (e.type === 'gem') puff(p.x, p.y + 1, p.z, 12, COLORS[e.power], 6, 4); if (e.type === 'place') { const a = view.a; camP.set(p.x - Math.sin(a) * 7.6, p.y + 3.5, p.z - Math.cos(a) * 7.6); look.set(p.x + Math.sin(a) * 3, p.y + 1.3, p.z + Math.cos(a) * 3); lastZ = p.z; rig.settle(p); } if (e.type === 'start') { dir.set(0, 0, 1); camP.set(0, 5, -8); look.set(0, 1, 6); lastZ = S.p.z; } } };
+  return { canvas: cv, actors, drawFilm, cast, clean, fit: size, turn: i => { rig = rigs[i]; }, scene, relief, get ease() { return ease; }, hopRing, draw, draw2, eye, mate, split, rigs, views, wear: q => rig.wear(q), at: bossAt, get mitt() { return mitt; }, get camPos() { return camP; }, info: () => ({ calls: ren.info.render.calls, tris: ren.info.render.triangles }), get wheat() { return wheat; }, get rag() { return rig.rag; }, get fx() { return { rush, punch, fov: cam.fov, lines: vw.mesh.visible, streaks: vw.mt.opacity }; }, react(e) { const p = S.p; if (e.type === 'five') fiveFx(e.n); if (inBoss()) bossFx(e); if (e.type === 'land' || e.type === 'push') puff(p.x, p.y + .1, p.z, 6, '#efe4d2', 3, 1.4); if (e.type === 'bail') shake = 1; if (e.type === 'bump') { shake = Math.max(shake, .25 + .45 * e.k); for (const c of ['#ffe45c', '#ffffff']) puff(e.x, e.y + 1.1, e.z, 5 + Math.round(9 * e.k), c, 5, 3.5); } if (e.type === 'push') punch = 1; if (e.type === 'power' && e.power === 'forward') { punch = 1.7; for (const d of [.5, 1.2, 2]) puff(p.x - Math.sin(view.a) * d, p.y + .3, p.z - Math.cos(view.a) * d, 9, d > 1 ? '#ffb04d' : '#fff6e4', 5, 2.2); } if (e.type === 'smash') { const z = nearZ(e.z, p.z); if (e.kind === 'fan') { shatter(e.x, e.y, z, 30, [red, dark, fanM], .8, 12); shake = 1; } else { shatter(e.x, e.y, z, e.kind === 'cat' ? 20 : 9, e.kind === 'cat' ? [steel, dark, red] : [trapM, dark], .4, 8); shake = .5; } puff(e.x, e.y + .4, z, e.kind === 'fan' ? 60 : 24, '#ffe45c', 12, 8); } if (e.type === 'slice') puff(e.x, e.y, e.z, 40, '#ffcb3d', 8, 6); if (e.type === 'claim') { for (let i = 0; i < 5; i++) puff(p.x, p.y + 1 + i * .5, p.z, 30, ['#ffc21a', '#0f8a8a', '#ee4b2b', '#ffffff', '#1f8fff'][i], 14, 11); shake = .6; } if (e.type === 'thud') shake = Math.max(shake, .25); if (e.type === 'bop') { puff(e.x, 1.2, nearZ(e.z, p.z), 26, '#ffcf4a', 8, 6); shake = .5; } if (e.type === 'gem') puff(p.x, p.y + 1, p.z, 12, COLORS[e.power], 6, 4); if (e.type === 'place') { const a = view.a; camP.set(p.x - Math.sin(a) * 7.6, p.y + 3.5, p.z - Math.cos(a) * 7.6); look.set(p.x + Math.sin(a) * 3, p.y + 1.3, p.z + Math.cos(a) * 3); lastZ = p.z; rig.settle(p); } if (e.type === 'start') { dir.set(0, 0, 1); camP.set(0, 5, -8); look.set(0, 1, 6); lastZ = S.p.z; } } };
 }
 padUI(); boot();

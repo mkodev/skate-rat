@@ -300,8 +300,8 @@
   const dSave = [], DO = [['look', 3], ['wave', 3.1], ['scratch', 2.5], ['stretch', 2.8], ['bounce', 2.2]], dV = new V(), dQ = new THREE.Quaternion(); let dw = 0, dT = 0, dAt = -1, dK = 0, dNext = 1.6, dSide = 1, dYaw = 0, dArm = 0;
   function unIdle() { while (dSave.length) { const [o, ps, ro, sc, k] = dSave.pop(); o.position.copy(ps); o.quaternion.copy(ro); o.scale.copy(sc); if (k !== null) o.children[1].scale.y = k; } for (const q of ears) q.e.position.set(q.x, q.y, q.e.position.z); }
   function idle(dt, p) {
-    const { menu } = stage(), held = phase === 'menu' && !menu && !film, still2 = p.st === 'ground' && !rag && (menu || (speedNow(p) < .7 && !p.manual && !(p.charge > 0) && !(p.gt > 0) && !(p.ff > 0) && !(p.push > 0) && phase !== 'rewind' && !S.bs));
-    lids.live(dt, dAt >= 0 && dK === 3 ? smooth2(clamp(Math.min(dAt - .5, 2.2 - dAt) / .25, 0, 1)) : 0); if (!held) dw = clamp(dw + (still2 ? dt * 1.6 : -dt * 6), 0, 1); if (dw <= 0) { dAt = -1; dNext = 1.6; return; }
+    const { menu } = stage(), held = phase === 'menu' && !menu && !film, still2 = p.st === 'ground' && !rag && (menu || (speedNow(p) < .7 && !p.manual && !(p.charge > 0) && !(p.gt > 0) && !(p.ff > 0) && !(p.push > 0) && !(p.bump > 0) && phase !== 'rewind' && !S.bs));
+    lids.live(dt, p.bump > .6 ? 1 : dAt >= 0 && dK === 3 ? smooth2(clamp(Math.min(dAt - .5, 2.2 - dAt) / .25, 0, 1)) : 0); if (!held) dw = clamp(dw + (still2 ? dt * 1.6 : -dt * 6), 0, 1); if (dw <= 0) { dAt = -1; dNext = 1.6; return; }
     if (!held && still2) { dT += dt; if (dAt >= 0) { dAt += dt; if (dAt > DO[dK][1]) { dAt = -1; dNext = 1.2 + Math.random() * 2.2; } } else if ((dNext -= dt) <= 0) { let k = dK; while (k === dK) k = Math.floor(Math.random() * DO.length); dK = k; dAt = 0; dSide = Math.random() < .5 ? -1 : 1; const v = dV.copy(cam.position).sub(rat.position); dQ.copy(rat.quaternion).invert(); v.applyQuaternion(dQ); dYaw = Math.atan2(v.x, v.z); } }
     for (const o of [torso, head, armL.g, armR.g, bodyG]) dSave.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), o === armL.g || o === armR.g ? o.children[1].scale.y : null]);
     const w = smooth2(dw), br = Math.sin(dT * 2.3), sh = Math.sin(dT * .8); torso.position.y += w * br * .012; torso.scale.set(1 + w * br * .012, 1 + w * br * .014, 1 + w * br * .016); torso.rotation.z += w * sh * .045; torso.position.x += w * sh * .015; head.rotation.z -= w * sh * .05; head.rotation.x += w * br * .02; armL.g.rotation.z += w * br * .03; armR.g.rotation.z -= w * br * .03;
@@ -314,6 +314,18 @@
     else if (what === 'stretch') { torso.rotation.x -= .2 * e; torso.position.y += .035 * e; head.rotation.x -= .22 * e; const j = Math.sin(dAt * 9) * .03; armTo(armL, iA.set(.5 + j, 1.42, -.05), e); armTo(armR, iB.set(-.5 + j, 1.42, -.05), e); }
     else { const b = Math.sin(dAt * 7.5); torso.position.y += Math.abs(b) * -.045 * e; torso.rotation.y += b * .1 * e; head.rotation.x += Math.abs(b) * .16 * e; armL.g.rotation.x += b * .5 * e; armR.g.rotation.x -= b * .5 * e; }
   }
+  /* ---------- bumping into something: nose against the wall, thrown back with the arms out, then a shake of the head ---------- */
+  function bonk(p) {
+    if (!(p.bump > 0) || rag || (p.st !== 'ground' && p.st !== 'air')) return; const t = .95 - p.bump, k = p.bk || .5, at = (a, b, c) => smooth2(clamp(t < b ? (t - a) / (b - a) : (c - t) / (c - b), 0, 1));
+    for (const o of [torso, head, armL.g, armR.g, bodyG, board]) dSave.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone(), o === armL.g || o === armR.g ? o.children[1].scale.y : null]);
+    const hit = at(-.05, .03, .13), back = at(.06, .22, .62) * k, dizzy = at(.38, .55, .95), rub = at(.42, .56, .93), wob = Math.sin(t * 24);
+    bodyG.position.z += .1 * hit - .12 * back; bodyG.rotation.x += .08 * hit - .16 * back; torso.scale.z *= 1 - .2 * hit; torso.scale.x *= 1 + .1 * hit; torso.rotation.x += .22 * hit - .5 * back; head.rotation.x += -.3 * hit - .3 * back; head.scale.z *= 1 - .22 * hit;
+    if (!blade && p.st === 'ground') { board.rotation.x -= .16 * back; board.position.y += .05 * back; }
+    head.rotation.y += Math.sin(t * 27) * .3 * dizzy; head.rotation.z += wob * .06 * dizzy; torso.rotation.z += Math.sin(t * 13) * .1 * back;
+    if (hit > 0) { armTo(armL, iA.set(.42, 1.05, .5), hit); armTo(armR, iB.set(-.42, 1.05, .5), hit); }
+    if (back > 0) { const u = Math.min(1, back * 1.3), s = t * 20; armTo(armL, iA.set(.85, 1.05 + Math.sin(s) * .3, .1 + Math.cos(s) * .3), u); armTo(armR, iB.set(-.85, 1.05 - Math.sin(s) * .3, .1 - Math.cos(s) * .3), u); }
+    if (rub > 0) armTo(armL, iA.set(.16, 1.12 + Math.sin(t * 30) * .02, .42), rub);
+  }
   const smooth2 = x => x * x * (3 - 2 * x);
   const kE2 = new V(), fallOn = (dt, p) => { if (phase === 'play') { rag.acc += Math.min(dt, .05); while (rag.acc >= 1 / 120) { rag.acc -= 1 / 120; ragStep(p); } } ragPose(p); };
   function pose(dt, p) {
@@ -322,7 +334,8 @@
     if (p.st === 'bail' && !rag) ragStart(p); else if (p.st !== 'bail' && rag) ragEnd(); unIdle(); unInvert();
     // facing
     const q = surf(p.s);
-    if (p.st === 'ground') { const sp = Math.hypot(p.vs, p.vz) || 1; F.set(p.vs * Math.cos(q.th), p.vs * q.g * Math.sin(q.th), p.vz).divideScalar(sp); U.set(-q.g * Math.sin(q.th), Math.cos(q.th), 0); if (p.up > .5) { F.y = p.up / 13; F.normalize(); } }
+    if (p.bump > .55 && (p.st === 'ground' || p.st === 'air')) { F.set(Math.sin(p.ba), 0, Math.cos(p.ba)); U.set(0, 1, 0); }
+    else if (p.st === 'ground') { const sp = Math.hypot(p.vs, p.vz) || 1; F.set(p.vs * Math.cos(q.th), p.vs * q.g * Math.sin(q.th), p.vz).divideScalar(sp); U.set(-q.g * Math.sin(q.th), Math.cos(q.th), 0); if (p.up > .5) { F.y = p.up / 13; F.normalize(); } }
     else if (p.st === 'grind') { F.set(...(p.tan || [0, 0, 1])); U.set(0, 1, 0); if (RAILS[p.rail].wire) { const u = wireDir(RAILS[p.rail], p); U.set(-F.y * p.rdir * u[0], (F.x * u[0] + F.z * u[1]) * p.rdir, -F.y * p.rdir * u[1]); } }
     else if (p.st === 'lip') { F.set(p.lg, 0, 0); U.set(0, 1, 0); }
     else if (p.st === 'air' && p.vert) { const k = clamp((p.vy0 - p.vy) / (2 * p.vy0), 0, 1) * Math.PI, s = p.vz < 0 ? -1 : 1, lean = clamp(Math.abs(p.vz) / 14, .15, .8) * Math.cos(k) ** 2; F.set(0, Math.cos(k), s * (Math.sin(k) + lean)).normalize(); U.set(-p.vert, 0, 0); }
@@ -376,7 +389,7 @@
       if (rag) fallOn(dt, p); else board.position.x = .25 * Math.sin(lv[2] * Math.PI) + (fq >= 0 ? .3 * Math.sin(fgz) : 0);
       invert(dt, p);
     }
-    idle(dt, p);
+    bonk(p); idle(dt, p);
     // on the board tab the board stands up beside the rat to show its underside
     const { menu, tname, onB } = stage(); bs = lerp(bs, onB && !blade ? 1 : 0, 1 - Math.exp(-dt * 10)); if (!menu || blade) bs = 0;
     if (bs > .001) { board.position.set(-1.15 * bs, 1.2 * bs, .1 * bs); board.rotation.set(-Math.PI / 2 * bs, 0, (tname === 'Wheels' ? vis * 1.1 % TAU : Math.sin(vis * .9) * .35) * bs); bodyG.position.y -= .3 * bs; }
