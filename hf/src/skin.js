@@ -55,7 +55,9 @@
       if (k.g.visible) { rel(k.foot, mA).decompose(sH, qF, tmp); if (!blade) { l.yaw = lerp(l.yaw, n ? -.1 : -.35, e); qF.multiply(qa.setFromAxisAngle(UP, l.yaw)); } tmp.copy(k.knee.position); rel(k.g, mA); sE.copy(tmp).applyMatrix4(mA); pole.copy(sE).addScaledVector(sA, -.5).addScaledVector(sH, -.5); sF.set(0, 0, 1).applyQuaternion(qF); pole.normalize().addScaledVector(sF, .5); }
       else { l.yaw = lerp(l.yaw, FY[n], e); rel(lg, mA).decompose(tmp, qF, sU); sH.set(0, -.55, 0).applyMatrix4(mA); if (!rag) { qF.copy(qB); const bx = Math.atan2(Math.sin(board.rotation.x), Math.cos(board.rotation.x)); if (Math.abs(bx) < .7) qF.multiply(qa.setFromAxisAngle(X1, bx)); } qF.multiply(qa.setFromAxisAngle(UP, l.yaw)); sF.set(0, 0, 1).applyQuaternion(qF); pole.set(0, 0, 1).applyQuaternion(qP).add(sF); }
       // the ankle sits above and behind the middle of the shoe
-      sU.set(0, 1, 0).applyQuaternion(qF); if (blade) sH.addScaledVector(sU, .02).addScaledVector(sF, -.02); else sH.addScaledVector(sU, l.H.y * K1 - .12).addScaledVector(sF, -.1);
+      sU.set(0, 1, 0).applyQuaternion(qF); if (blade) sH.addScaledVector(sU, .02).addScaledVector(sF, -.02); else { sH.addScaledVector(sU, -.12); // the sole, which never goes through the deck it stands on
+        if (!rag && Math.abs(Math.sin(board.rotation.z)) < .2 && Math.cos(board.rotation.z) > 0) { rel(board, mA); mB.copy(mA).invert(); tmp.copy(sH).applyMatrix4(mB); if (tmp.y > -.25 && tmp.y < .335 && Math.abs(tmp.x) < .4 && Math.abs(tmp.z) < .85) { tmp.y = .335; sH.copy(tmp).applyMatrix4(mA); } }
+        sH.addScaledVector(sU, l.H.y * K1).addScaledVector(sF, -.1); }
       bend(sA, sH, l.l1, l.l2, pole, sE); sP.copy(pole); frameQ(sD.subVectors(sE, sA), sP, qa).multiply(l.q1); put2(l.i, sA, qa, K1, l.A); frameQ(sD.subVectors(sH, sE), sP, qa).multiply(l.q2); put2(l.i + 1, sE, qa, K1, l.E); put2(l.i + 2, sH, qF, blade ? .35 : K1, l.H);
     });
   }
