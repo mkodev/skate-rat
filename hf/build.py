@@ -22,7 +22,7 @@ sub("async function boot() {", part('load') + "async function boot() {")
 sub("\n  /* the drain */\n", "\n" + part('world') + "\n  /* the drain */\n")
 sub("map: tex(8, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#2f9fb5');", "map: tex(4096, 2048, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#2f9fb5');")
 sub("q.addColorStop(.52, '#f7c79a'); g.fillStyle = q; g.fillRect(0, 0, w, h); })", "q.addColorStop(.52, '#f7c79a'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.drawImage(ART.img.sky, 0, 30, w, h / 2); const f = g.createLinearGradient(0, h * .47, 0, h * .516); f.addColorStop(0, 'rgba(247,199,154,0)'); f.addColorStop(1, '#f7c79a'); g.fillStyle = f; g.fillRect(0, h * .47, w, h * .05); })")
-sub("mat('#ffffff', { map: conc, side: THREE.DoubleSide })", "mat('#ffffff', { map: ART.map('concrete', 1, 1), side: THREE.DoubleSide })")
+sub("mat('#ffffff', { map: conc, side: THREE.DoubleSide })", "mat('#eadfd6', { map: ART.map('concrete', 1, 1), side: THREE.DoubleSide })")
 a = s.index("    const mural = tex(2048, 256"); b = s.index("    if (g < 0) mural.repeat.x = 4;")
 s = s[:a] + """    const mural = tex(4096, 512, (c, w, h) => { // two lengths of wall picture, with our own words painted over the calm parts
       for (const i of [0, 1]) c.drawImage(ART.img[g > 0 ? 'teal' : 'coral'], i * w / 2, 0, w / 2, h);
@@ -67,6 +67,8 @@ sub("$('play').textContent = HOME; $('storyb').focus();", "$('play').textContent
 sub("$('snd').onclick = () => {", "$('mus').onclick = () => { music = !music; $('mus').textContent = music ? 'Music on' : 'Music off'; };\n$('snd').onclick = () => {")
 page('<button id="snd" class="alt">Sound on</button>', '<button id="snd" class="alt">Sound on</button><button id="mus" class="alt">Music on</button>')
 sub("Win New Rat City one turf at a time, skate three real places in Cleveland, or outrun a giant robot cat.", "One storm drain, two minutes, five robot cats. Grab gems while you trick and bend time.")
+sub("['city', CITY], ...REAL.map(id => [id, MAPS[id].name])]", "]")
+sub("for (let z = 10; z < L; z += 35) { add(new THREE.PlaneGeometry(4.2, 4.2), drainM, g * (XD - .05), R + 2.5, z,", "for (let z = 10; z < L; z += 35) { add(new THREE.PlaneGeometry(4.2, 4.2), drainM, g * (XD - .05), R + 2.5, z + 7.6,")
 page('</style>', '#storyb,#locb,#bossb{display:none!important}</style>')
 t = '<script type="module" src="game.js"></script>'; assert h.count(t) == 1
 out = 'hf/out'; os.makedirs(out, exist_ok=True); open(f'{out}/game.js', 'w').write(s); open(f'{out}/index.html', 'w').write(h)
