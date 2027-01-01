@@ -71,6 +71,8 @@ sub("Win New Rat City one turf at a time, skate three real places in Cleveland, 
 sub("['city', CITY], ...REAL.map(id => [id, MAPS[id].name])]", "]")
 sub("for (let z = 10; z < L; z += 35) { add(new THREE.PlaneGeometry(4.2, 4.2), drainM, g * (XD - .05), R + 2.5, z,", "for (let z = 10; z < L; z += 35) { add(new THREE.PlaneGeometry(4.2, 4.2), drainM, g * (XD - .05), R + 2.5, z + 7.6,")
 page('</style>', '#storyb,#locb,#bossb{display:none!important}</style>')
+page('<title>Skate Rat prototype</title>', '<title>Skate Rat</title><meta property="og:title" content="Skate Rat"><meta property="og:description" content="Skate a storm drain as a rat who bends time. Grind, flip, rewind."><meta property="og:image" content="/cover.jpg">')
+h = re.sub(r'<meta name="claude:search"[^>]*>\n', '', h)
 t = '<script type="module" src="game.js"></script>'; assert h.count(t) == 1
 out = 'hf/out'; os.makedirs(out, exist_ok=True); open(f'{out}/game.js', 'w').write(s); open(f'{out}/index.html', 'w').write(h)
 shutil.copy('node_modules/three/build/three.module.min.js', out)
