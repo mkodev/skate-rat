@@ -11,13 +11,13 @@
     const B = {}; for (const n in h.bones) B[n] = new V(...h.bones[n]); return { g, B, n: P.length };
   })();
   const B0 = SK.B, K1 = 1.16, KH = 1.5, PY = .2, HY = .02, hipC = new V().addVectors(B0.LeftUpLeg, B0.RightUpLeg).multiplyScalar(.5), headC = new V(0, 1.42, 0);
-  const skTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 2048; c.getContext('2d').drawImage(ART.img.rat, 0, 0, 2048, 2048); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { c, t }; })();
+  const skTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 2048; c.getContext('2d', { willReadFrequently: true }).drawImage(ART.img.rat, 0, 0, 2048, 2048); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { c, t }; })();
   const bonesN = Array.from({ length: SK.n }, () => new THREE.Bone()), skel = new THREE.Skeleton(bonesN, bonesN.map(() => new THREE.Matrix4())), skinMat = mat('#ffffff', { map: skTex.t });
   for (const m of [skinMat, inkM(.008)]) { const e = new THREE.SkinnedMesh(SK.g, m); e.bindMode = THREE.DetachedBindMode; e.bind(skel, new THREE.Matrix4()); e.frustumCulled = false; e.castShadow = m === skinMat; rat.add(e); }
   // the old body still moves, but is no longer drawn
   const gone = o => o.traverse(e => e.layers.set(5)); for (const o of [...head.children]) if (o !== hatG && o !== specG) gone(o);
   for (const o of [...torso.children]) if (o !== head && o !== neckG && o !== backG && o !== tailSeg[0].parent) gone(o); gone(legF.g); gone(legB.g); for (const k of kick) for (const o of [...k.g.children]) if (o !== k.foot) gone(o); for (const k of kick) for (const o of [...k.foot.children]) if (!skates.some(s => s.g === o)) gone(o);
-  hatG.scale.setScalar(.8); hatG.position.set(0, .13, .0); specG.scale.setScalar(.74); specG.position.set(0, .04, .0); neckG.scale.set(.8, .8, .8); neckG.position.set(0, .18, .02); backG.scale.setScalar(.85); backG.position.set(0, .14, .13); tailSeg[0].parent.position.set(0, .06, -.15);
+  hatG.scale.setScalar(.8); hatG.position.set(0, .13, .0); specG.scale.setScalar(.74); specG.position.set(0, .005, .0); neckG.scale.set(.72, .74, .72); neckG.position.set(0, .22, .02); backG.scale.setScalar(.85); backG.position.set(0, .14, .13); tailSeg[0].parent.position.set(0, .06, -.15);
   // eyelids for the painted eyes: the spot on the face is looked up in the model
   const lidM = mat('#7a6a68'), lids2 = makeLids(head, lidM, [-1, 1].map(s => { const a = SK.g.attributes.position; let z = 0; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - s * .075) < .03 && Math.abs(a.getY(i) - 1.484) < .03) z = Math.max(z, a.getZ(i)); return [s * .075 * KH, (1.484 - headC.y) * KH + HY, z * KH - .045]; }), .085, .7);
   // colors: every dot of the picture belongs to the hoodie, the jeans, the fur, the skin or nothing, and keeps its own light and shade

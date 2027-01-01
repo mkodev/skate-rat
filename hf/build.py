@@ -49,7 +49,8 @@ sub("c.key.rotation.y = t * 5; });", "c.key.rotation.y = t * 5; if (c.tail) c.ta
 # the rat
 sub("const pick = {}, part = (key, name, to = head) => { const g = new THREE.Group(); to.add(g);", "const [hatG, specG, neckG, backG] = [head, head, torso, torso].map(o => { const g = new THREE.Group(); o.add(g); return g; }), onto = (k, to) => to === head ? k === 'specs' ? specG : hatG : to === torso && k === 'neck' ? neckG : to === torso && k === 'back' ? backG : to;\n  const pick = {}, part = (key, name, to = head) => { const g = new THREE.Group(); onto(key, to).add(g);")
 sub("extra = (key, name, to, f) => { const g = new THREE.Group(); to.add(g);", "extra = (key, name, to, f) => { const g = new THREE.Group(); onto(key, to).add(g);")
-sub("  return { rat, wear, pose, at, five,", part('skin') + "  return { rat, wear: q => { wear(q); tint(q); }, pose: (dt, p) => { pose(dt, p); skinOn(dt); }, at, five,")
+sub("  return { rat, wear, pose, at, five,", part('skin') + "  return { rat, wear: q => { wear(q); tint(q); }, pose: (dt, p) => { pose(dt, p); skinOn(dt); }, bonesN, at, five,")
+sub("window.__game = { beginPlace,", "window.__game = { clips: () => Object.keys(CLIP), beginPlace,")
 # sound
 sub("\n/* ---------- gem shapes:", "\n" + part('sound') + "\n/* ---------- gem shapes:")
 sub("    tape = makeTape();\n", "    tape = makeTape(); loadSound();\n")
