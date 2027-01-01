@@ -3,6 +3,8 @@
   const jointed = (name, turn, joints, part) => {
     const g = ART.geo[name].g.clone().applyMatrix4(turn), a = g.attributes.position, si = new Uint16Array(a.count * 4), sw2 = new Float32Array(a.count * 4);
     for (let i = 0; i < a.count; i++) { const [j, w] = part(a.getX(i), a.getY(i), a.getZ(i)); si[i * 4] = j; si[i * 4 + 1] = 0; sw2[i * 4] = w; sw2[i * 4 + 1] = 1 - w; }
+    if (name === 'trap') { // flat sheets between the wires would swing along with the bar: leave them out
+      const ix = g.index.array, keep = [], p0 = new V(), p1 = new V(), p2 = new V(); for (let i = 0; i < ix.length; i += 3) { const t = [ix[i], ix[i + 1], ix[i + 2]], on = t.filter(k => sw2[k * 4] > .5).length; p0.fromBufferAttribute(a, t[0]); p1.fromBufferAttribute(a, t[1]).sub(p0); p2.fromBufferAttribute(a, t[2]).sub(p0); const ar = p1.cross(p2).length() / 2; if (on === 0 || (on === 3 && ar < .02)) keep.push(...t); } g.setIndex(keep); }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw2, 4));
     return to => { const bones = joints.map(([x, y, z]) => { const b = new THREE.Bone(); b.position.set(x, y, z); return b; }), m = new THREE.SkinnedMesh(g, artM[name]), o = new THREE.SkinnedMesh(g, inkM(name === 'cat' ? .022 : .014)); for (const b of bones) to.add(b); to.add(m, o); to.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones); m.bind(sk); o.bind(sk); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = o.frustumCulled = false; return bones; };
   };

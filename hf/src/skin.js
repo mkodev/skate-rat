@@ -17,11 +17,13 @@
   // the old body still moves, but is no longer drawn
   const gone = o => o.traverse(e => e.layers.set(5)); for (const o of [...head.children]) if (o !== hatG && o !== specG) gone(o);
   for (const o of [...torso.children]) if (o !== head && o !== neckG && o !== backG && o !== tailSeg[0].parent) gone(o); gone(legF.g); gone(legB.g); for (const k of kick) for (const o of [...k.g.children]) if (o !== k.foot) gone(o); for (const k of kick) for (const o of [...k.foot.children]) if (!skates.some(s => s.g === o)) gone(o);
-  hatG.scale.setScalar(.8); hatG.position.set(0, .13, .0); specG.scale.setScalar(.74); specG.position.set(0, .04, .0); neckG.scale.set(.8, .8, .8); neckG.position.set(0, .18, .02); backG.scale.setScalar(.85); backG.position.set(0, .14, .13); tailSeg[0].parent.position.set(0, .2, -.14);
+  hatG.scale.setScalar(.8); hatG.position.set(0, .13, .0); specG.scale.setScalar(.74); specG.position.set(0, .04, .0); neckG.scale.set(.8, .8, .8); neckG.position.set(0, .18, .02); backG.scale.setScalar(.85); backG.position.set(0, .14, .13); tailSeg[0].parent.position.set(0, .06, -.15);
+  // eyelids for the painted eyes: the spot on the face is looked up in the model
+  const lidM = mat('#7a6a68'), lids2 = makeLids(head, lidM, [-1, 1].map(s => { const a = SK.g.attributes.position; let z = 0; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - s * .075) < .03 && Math.abs(a.getY(i) - 1.484) < .03) z = Math.max(z, a.getZ(i)); return [s * .075 * KH, (1.484 - headC.y) * KH + HY, z * KH - .045]; }), .085, .7);
   // colors: every dot of the picture belongs to the hoodie, the jeans, the fur, the skin or nothing, and keeps its own light and shade
   let skKey = '';
   function tint(q) {
-    const want = [q.shirtC, q.pantsC, q.fur, q.skin].join(); if (want === skKey) return; skKey = want; const c = skTex.c.getContext('2d'); c.drawImage(ART.img.rat, 0, 0, 2048, 2048);
+    const want = [q.shirtC, q.pantsC, q.fur, q.skin].join(); if (want === skKey) return; skKey = want; lidM.color.set(q.fur).multiplyScalar(.8); const c = skTex.c.getContext('2d'); c.drawImage(ART.img.rat, 0, 0, 2048, 2048);
     const base = [[250, 184, 8], [34, 88, 130], [121, 104, 103], [246, 125, 135]], stock = [RAT0.shirtC, RAT0.pantsC, RAT0.fur, RAT0.skin], rgb = h => [1, 3, 5].map(i => parseInt(h.length < 5 ? h[(i + 1) / 2] + h[(i + 1) / 2] : h.slice(i, i + 2), 16)), sel = [q.shirtC, q.pantsC, q.fur, q.skin].map((h, i) => h === stock[i] ? null : rgb(h));
     if (sel.some(Boolean)) { const im = c.getImageData(0, 0, 2048, 2048), d = im.data, lb = base.map(b => b[0] * .35 + b[1] * .5 + b[2] * .15);
       for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], hi = r > g ? (r > b ? r : b) : g > b ? g : b, lo = r < g ? (r < b ? r : b) : g < b ? g : b, s = hi ? (hi - lo) / hi : 0; let k = -1;
@@ -39,7 +41,7 @@
   const legs2 = [['LeftUpLeg', 'LeftLeg', 'LeftFoot', 7], ['RightUpLeg', 'RightLeg', 'RightFoot', 10]].map(([a, b, c, i]) => { const A = B0[a], E = B0[b], H = B0[c], fwd = new V(0, 0, 1); return { A, E, H, i, l1: A.distanceTo(E) * K1, l2: E.distanceTo(H) * K1, q1: frameQ(E.clone().sub(A), fwd, new THREE.Quaternion()).invert(), q2: frameQ(H.clone().sub(E), fwd, new THREE.Quaternion()).invert(), yaw: 0 }; });
   const sA = new V(), sH = new V(), sE = new V(), sP = new V(), sD = new V(), sF = new V(), sU = new V(), pelP = new V(), qF = new THREE.Quaternion(), FY = [-.55, -1.2]; let twist2 = -.8;
   function skinOn(dt) {
-    rat.updateMatrixWorld(true); inv.copy(rat.matrixWorld).invert(); const kicking = kick[0].g.visible, e = 1 - Math.exp(-dt * 14), sideways = !blade && !rag;
+    lids2.set(window.LIDS ?? lids.k); rat.updateMatrixWorld(true); inv.copy(rat.matrixWorld).invert(); const kicking = kick[0].g.visible, e = 1 - Math.exp(-dt * 14), sideways = !blade && !rag;
     rel(torso, mT); mT.decompose(tmp, qTo, sP); qTo.normalize(); rel(bodyG, mA).decompose(tmp, qB, sP);
     twist2 = lerp(twist2, blade ? 0 : rag ? -.3 : kicking ? -.15 : -.8, dt > 0 ? e : 0);
     // chest and hips turn on the same point; the hips follow the feet, the chest looks down the road
