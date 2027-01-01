@@ -1,14 +1,14 @@
 # Skate Rat: full history and game documentation
 
-This document covers every version of the Skate Rat prototype up to **v54** (December 31, 2026): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code.
+This document covers every version of the Skate Rat prototype up to **v55** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 changed only the picture.
 
 | | |
 |---|---|
 | Play | https://mkodev.github.io/skate-rat/ |
-| Source code | https://github.com/mkodev/skate-rat (versions v37 to v54) |
+| Source code | https://github.com/mkodev/skate-rat (versions v37 to v55) |
 | Design document | https://claude.ai/artifact/DwhVcEdJbGGp74RmgsszV7 |
 | Story and mechanic ideas, not built | https://claude.ai/artifact/QuYANn7RZJ95uPtuDhEbFx |
-| Made with | One web page, three.js 0.170.0, about 5,000 lines of source |
+| Made with | One web page, three.js 0.170.0, about 5,100 lines of source |
 | Headed for | Unreal Engine, played on a controller |
 
 All dates and times are New York time. "Claude's choice" marks a detail that the request left open and that was never explicitly confirmed, so it is the first place to look when something should feel different.
@@ -118,6 +118,7 @@ These were agreed before the first line of code:
 | v52 | Dec 31 | Crouch speed, higher airs |
 | v53 | Dec 31 | Leaving the half pipe, air camera, time sounds |
 | v54 | Dec 31 | Directional lip tricks, wall rides |
+| v55 | Jan 1 | Smaller rats, more finished objects |
 
 ### Finding the feel (v1 to v10)
 
@@ -298,6 +299,13 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 **v54, 6:35 PM: directional lip tricks and wall rides**
 - **Asked for:** lip tricks on Y with a direction; wall riding with an ollie off the wall for even more height.
 - **What:** eight directions for eight lip tricks. Wall rides work on nearly every wall and tall building, and a full jump off a wall reaches about 26 feet against 12 from the ground. A "RIDE THE WALL" wall was added to the drain.
+
+### The finish (v55)
+
+**v55, 2:20 AM on January 1: smaller rats, more finished objects**
+- **Asked for:** a slightly smaller rat, and more detail and shape on the objects for a slightly finished, polished feel, while staying low poly.
+- **What:** both rats are 14% smaller. Edges are cut at an angle so they catch the light, and things get a little darker where they meet the ground. Ramps are made of boards with a steel plate to roll in on; rails have joints, end caps and bolted feet; ledges have steel edges; cars have wheel arches, windows with pillars, bumpers and mirrors; trees have faceted leaves and branches; buildings have window sills, cornices, awnings and things on the roof. The storm drain got lit windows behind the walls, pillars, grates, bridge beams and a real fan. Robot cats got a snout, whiskers, a collar and bolted plates.
+- **Claude's choices:** the 14%, and that the menus show the rat at the same size on screen as before. Only the picture changed: speed, jumps, reach and what the rat bumps into are exactly as in v54 (checked with an identical 30-second run in both versions).
 
 ## 3. Decisions that were later replaced
 
@@ -767,6 +775,7 @@ The 20 shared colors: Cheese, Orange, Red, Pink, Purple, Denim, Blue, Sky, Teal,
 **How the picture is made**
 
 - **Toon shading:** three brightness steps on every surface.
+- **Finish (v55):** angled edges on every box above a small size, slightly lighter than the sides in the built-up maps; soft darkening near the ground; boards, trims, bolts and joints from `polish.js`. Still parts are poured together by material, so the drain needs fewer draw calls than in v54 (413 instead of 609 at the start) although it has more triangles.
 - **Light:** one warm sun with soft shadows (2048 × 2048) plus a sky light. The sky fades from teal to cream, and peach fog `#f7c79a` hides the distance between 60 and 165 meters.
 - **No image files for the world:** concrete, brick, murals, signs, shirts and board graphics are painted in code as the game starts.
 - **Shapes:** rats, cats, buildings, trains and pigeons are built in code from simple forms. No imported 3D models.
@@ -859,6 +868,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 | `film.js` | 395 | Recordings and clip editor |
 | `cleveland.js` | 287 | Layout of the three locations |
 | `index.html` | 205 | Page, menus, styles |
+| `polish.js`, `polish-drain.js` | 113 | The finish on objects: cut edges, boards, rails, cars, trees, buildings, and the storm drain's trims |
 | `blades.js` | 168 | Rollerblading rat |
 | `cleveland-look.js` | 143 | Shared drawing for the locations |
 | `duo.js` | 130 | Two players |

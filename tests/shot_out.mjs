@@ -7,7 +7,7 @@ export async function open(size={width:1280,height:760}){
  if(process.env.WHO)await pg.addInitScript(w=>{if(!localStorage.getItem('skaterat.who'))localStorage.setItem('skaterat.who',w)},process.env.WHO); const H={'access-control-allow-origin':'*'};
  await pg.route('**/*',r=>{const u=r.request().url();
   if(u.includes('three.module'))return r.fulfill({headers:H,contentType:'text/javascript',body:fs.readFileSync('/root/skate/node_modules/three/build/three.module.min.js'.replace('/root',process.env.HOME))});
-  if(u.startsWith('http://t/')){const f=process.env.HOME+'/skate/out/'+(u.slice(9)||'index.html');return fs.existsSync(f)?r.fulfill({contentType:f.endsWith('js')?'text/javascript':'text/html',body:fs.readFileSync(f)}):r.fulfill({status:404,body:''})}
+  if(u.startsWith('http://t/')){const f=u.length<10&&process.env.HTML||process.env.HOME+'/skate/out/'+(u.slice(9)||'index.html');return fs.existsSync(f)?r.fulfill({contentType:f.endsWith('js')?'text/javascript':'text/html',body:fs.readFileSync(f)}):r.fulfill({status:404,body:''})}
   return r.abort()});
  await pg.goto('http://t/'); await pg.waitForFunction(()=>window.__game&&!document.getElementById('play').disabled,null,{timeout:12000}).catch(e=>{console.log('DID NOT LOAD',errs);process.exit(1)});
  await pg.evaluate(()=>{window.__manual=true}); return {b,pg,errs};

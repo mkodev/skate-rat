@@ -1,0 +1,6 @@
+import { open } from './shot_out.mjs'; import { dlib } from './dlib.mjs'; import fs from 'fs';
+for (const f of ['bak/out.v54.html','out/index.html']) { process.env.HTML='/root/skate/'+f; const t0=Date.now(); const { b, pg, errs } = await open({ width: 640, height: 360 },'/root/skate/'+f); const t1=Date.now()-t0; await pg.evaluate(dlib);
+ const r=await pg.evaluate(()=>{window.__manual=true;window.__norender=true;const o={};const go=(n,f)=>{const t=performance.now();f();A(2);const t1=performance.now();__norender=false;for(let i=0;i<8;i++)A(1);__norender=true;o[n]=[Math.round(t1-t),Math.round((performance.now()-t1)/8),G.info().calls,G.info().tris]};go('drain',()=>G.begin());go('city',()=>G.beginStory());for(const k of ['square','ohio','wade'])go(k,()=>G.beginPlace(k));go('boss',()=>G.beginBoss());
+  // the same run, buttons pressed blindly: where does it end?
+  X(0,0,0);G.setEasy(0);G.begin();A(4);let h=0;for(let i=0;i<1800;i++){B(0,0,i%47<20);B(0,2,i%31<3);B(0,3,i%53<4);B(0,1,i%89<12);T(0,Math.sin(i*.013),-Math.cos(i*.007));A(1);const p=G.S.p;h=(h*31+Math.round(p.x*1e4)+Math.round(p.y*1e4)*7+Math.round(p.z*1e4)*13)%1e9}o.sim=[h,G.S.score];return o});
+ console.log(f,'load',t1,JSON.stringify(r),errs.filter(e=>!/GL|ERR_FAILED/.test(e)).slice(0,3)); await b.close(); }

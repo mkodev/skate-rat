@@ -6,7 +6,7 @@ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader',
 pg.on('pageerror',e=>errs.push(String(e)+(e.stack||'').split('\n')[1])); pg.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,300))});
 await pg.route('**/*',r=>{const u=r.request().url();if(u.includes('three.module'))return r.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'text/javascript',body:fs.readFileSync('/root/skate/node_modules/three/build/three.module.min.js')});
  if(u==='http://t/')return r.fulfill({contentType:'text/html',body:fs.readFileSync(html||'/root/skate/out/index.html')});return r.abort()});
-await pg.goto('http://t/');await pg.waitForFunction(()=>window.__game&&!document.getElementById('play').disabled,null,{timeout:20000});await pg.evaluate(()=>{window.__manual=true;window.__norender=true});await pg.evaluate(dlib);
+await pg.goto('http://t/');await pg.waitForFunction(()=>window.__game&&!document.getElementById('play').disabled,null,{timeout:12000}).catch(e=>{console.log(errs);process.exit(1)});await pg.evaluate(()=>{window.__manual=true;window.__norender=true});await pg.evaluate(dlib);
 await pg.evaluate(m=>{if(m==='city')G.beginStory();else if(m!=='drain')G.beginPlace(m);else G.begin();A(4);document.querySelectorAll('.hud').forEach(e=>e.style.visibility='hidden')},map);
 const t0=Date.now();
 for(let i=0;i<shots.length;i++){const [cam,at]=shots[i].split('@'),[c,t]=cam.split('>').map(q=>q.split(',').map(Number)),a=(at?at.split(',').map(Number):[t[0],t[2]]);

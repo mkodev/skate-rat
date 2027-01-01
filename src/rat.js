@@ -145,9 +145,10 @@
   }
   const tailSeg = []; { let to = new THREE.Group(); to.position.set(0, .15, -.36); torso.add(to); for (let i = 0; i < 9; i++) { const n = new THREE.Group(); n.position.z = i ? -.17 : 0; mk(n, new THREE.CapsuleGeometry(.062 - i * .005, .15, 3, 6), pink, 0, 0, -.08, [Math.PI / 2, 0, 0]); to.add(n); to = n; tailSeg.push(n); } }
   let fr = 0, fu = 0, fgz = 0, rag = null; const rA = new V(), rB = new V(), rC = new V(), rq = new THREE.Quaternion(), DOWN = new V(0, -1, 0);
-  const RREST = [[0, .05, 0], [.36, .68, 0], [-.36, .68, 0], [0, 1.2, .04]], RRAD = [.36, .26, .26, .33, .12, .12, .15, .15];
+  rat.scale.setScalar(RS);
+  const RREST = [[0, .05, 0], [.36, .68, 0], [-.36, .68, 0], [0, 1.2, .04]], RRAD = [.36, .26, .26, .33, .12, .12, .15, .15].map(v => v * RS);
   // [a, b, shortest, longest]: equal lengths are bones, a range is a loose joint
-  const RLINK = [[0, 1, .726, .726], [0, 2, .726, .726], [1, 2, .72, .72], [3, 1, .5, .72], [3, 2, .5, .72], [3, 0, .95, 1.17], [4, 1, .5, .56], [5, 2, .5, .56], [6, 0, .52, .62], [7, 0, .52, .62], [6, 7, .28, 1.05], [4, 0, .4, 9], [5, 0, .4, 9], [4, 5, .3, 9], [6, 3, 1.25, 9], [7, 3, 1.25, 9], [6, 1, .85, 9], [6, 2, .85, 9], [7, 1, .85, 9], [7, 2, .85, 9]];
+  const RLINK = [[0, 1, .726, .726], [0, 2, .726, .726], [1, 2, .72, .72], [3, 1, .5, .72], [3, 2, .5, .72], [3, 0, .95, 1.17], [4, 1, .5, .56], [5, 2, .5, .56], [6, 0, .52, .62], [7, 0, .52, .62], [6, 7, .28, 1.05], [4, 0, .4, 9], [5, 0, .4, 9], [4, 5, .3, 9], [6, 3, 1.25, 9], [7, 3, 1.25, 9], [6, 1, .85, 9], [6, 2, .85, 9], [7, 1, .85, 9], [7, 2, .85, 9]].map(([i, j, lo, hi]) => [i, j, lo * RS, hi * RS]);
   const floorAt = (x, z) => groundY(clamp(x, -XD + .5, XD - .5), wrap(z));
   function ragStart(p) {
     let sd = (p.br || 1) + 1; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 4; i++) rnd(); // the same fall looks the same in a recording
@@ -165,7 +166,7 @@
     for (let i = 0; i < P.length; i++) { const a = P[i], b = Q[i], x = a.x, y = a.y, z = a.z; a.x += (x - b.x) * .998 + (i ? 0 : tip); a.x += tx; a.y += clamp(y - b.y, -.25, .25) * .998 - g; a.z += (z - b.z) * .998 + tz; b.set(x + tx, y, z + tz); }
     for (let n = 0; n < 6; n++) {
       for (const [i, j, lo, hi] of RLINK) { rA.subVectors(P[j], P[i]); const d = rA.length() || 1e-4, w = d < lo ? lo : d > hi ? hi : d; if (w !== d) { rA.multiplyScalar((d - w) / d * .5); P[i].add(rA); P[j].sub(rA); } }
-      for (let i = 0; i < P.length; i++) { const a = P[i], b = Q[i], f = floorAt(a.x, a.z) + RRAD[i] + (blade && i > 5 ? .1 : 0); if (a.y < f) { const vy = a.y - b.y; a.y = f; if (n === 0) { b.y = a.y + Math.min(vy, 0) * .32; b.x = lerp(b.x, a.x, .07); b.z = lerp(b.z, a.z, .07); } } a.x = clamp(a.x, -XD + .6, XD - .6); }
+      for (let i = 0; i < P.length; i++) { const a = P[i], b = Q[i], f = floorAt(a.x, a.z) + RRAD[i] + (blade && i > 5 ? .1 * RS : 0); if (a.y < f) { const vy = a.y - b.y; a.y = f; if (n === 0) { b.y = a.y + Math.min(vy, 0) * .32; b.x = lerp(b.x, a.x, .07); b.z = lerp(b.z, a.z, .07); } } a.x = clamp(a.x, -XD + .6, XD - .6); }
     }
     const b = rag.b, v = rag.bv, w = rag.bw; v.y -= 24 * h; b.addScaledVector(v, h); b.x = clamp(b.x, -XD + .6, XD - .6); const s = w.length(); if (s > .01) { rq.setFromAxisAngle(rA.copy(w).divideScalar(s), s * h); rag.bq.premultiply(rq); }
     const f = floorAt(b.x, b.z); if (b.y < f) { b.y = f; if (v.y < -2) { v.y *= -.42; w.multiplyScalar(.6); } else { v.y = 0; w.multiplyScalar(.8); rA.set(0, 1, 0).applyQuaternion(rag.bq); rB.set(0, rA.y < 0 ? -1 : 1, 0); rq.setFromUnitVectors(rA, rB); rC.set(0, 0, 0); rag.bq.premultiply(new THREE.Quaternion().slerp(rq, .12)); } v.x *= .985; v.z *= .985; }
@@ -174,13 +175,13 @@
   function ragPose(p) {
     const P = rag.p; rat.position.set(p.x, p.y, p.z); rat.quaternion.identity(); spin.rotation.set(0, 0, 0); spin.position.set(0, 0, 0); bodyG.rotation.set(0, 0, 0); bodyG.position.set(0, 0, 0);
     X.subVectors(P[1], P[2]).normalize(); U.addVectors(P[1], P[2]).multiplyScalar(.5).sub(P[0]); U.addScaledVector(X, -U.dot(X)).normalize(); F.crossVectors(X, U); M.makeBasis(X, U, F); torso.quaternion.setFromRotationMatrix(M);
-    torso.position.copy(P[0]).sub(rat.position).addScaledVector(U, -.05); rq.copy(torso.quaternion).invert();
-    rA.set(0, .12, 0); rB.subVectors(P[3], rat.position).sub(torso.position).applyQuaternion(rq).sub(head.position); if (rB.lengthSq() < .001) rB.copy(rA); rB.y += .25; head.quaternion.setFromUnitVectors(rA.set(0, 1, 0), rB.normalize());
+    torso.position.copy(P[0]).sub(rat.position).divideScalar(RS).addScaledVector(U, -.05); rq.copy(torso.quaternion).invert();
+    rA.set(0, .12, 0); rB.subVectors(P[3], rat.position).divideScalar(RS).sub(torso.position).applyQuaternion(rq).sub(head.position); if (rB.lengthSq() < .001) rB.copy(rA); rB.y += .25; head.quaternion.setFromUnitVectors(rA.set(0, 1, 0), rB.normalize());
     aim(armL, P[1], P[4], rq); aim(armR, P[2], P[5], rq); const none = rq.clone().identity();
-    if (blade) { kE2.copy(F); kick.forEach((k, n) => { kA.copy(torso.position).addScaledVector(X, n ? -.14 : .14).addScaledVector(U, .05); kickTmp.copy(P[6 + n]).sub(rat.position); legTo(k, kA, kickTmp, 0, 1, 0, 0, kE2); k.g.visible = true; // the skates stay on
+    if (blade) { kE2.copy(F); kick.forEach((k, n) => { kA.copy(torso.position).addScaledVector(X, n ? -.14 : .14).addScaledVector(U, .05); kickTmp.copy(P[6 + n]).sub(rat.position).divideScalar(RS); legTo(k, kA, kickTmp, 0, 1, 0, 0, kE2); k.g.visible = true; // the skates stay on
       iA.subVectors(k.knee.position, kickTmp).normalize(); iB.copy(kE2).addScaledVector(iA, -kE2.dot(iA)).normalize(); iC.crossVectors(iA, iB); k.foot.quaternion.setFromRotationMatrix(iM.makeBasis(iC, iA, iB)); }); cuffTo(); return; }
-    for (const [l, i, s] of [[legF, 6, 1], [legB, 7, -1]]) { l.g.scale.y = 1; l.g.position.copy(P[0]).sub(rat.position).addScaledVector(F, s * .16); aim(l, rC.copy(l.g.position).add(rat.position), P[i], none); }
-    board.position.copy(rag.b).sub(rat.position); board.quaternion.copy(rag.bq);
+    for (const [l, i, s] of [[legF, 6, 1], [legB, 7, -1]]) { l.g.scale.y = 1; l.g.position.copy(P[0]).sub(rat.position).divideScalar(RS).addScaledVector(F, s * .16); aim(l, rC.copy(l.g.position).multiplyScalar(RS).add(rat.position), P[i], none); }
+    board.position.copy(rag.b).sub(rat.position).divideScalar(RS); board.quaternion.copy(rag.bq);
   }
   function ragEnd() { rag = null; torso.position.set(0, .3, 0); torso.rotation.set(.9, .35, 0); head.rotation.set(0, 0, 0); armL.g.rotation.set(0, 0, 0); armR.g.rotation.set(0, 0, 0); legF.g.position.set(.05, .84, .3); legB.g.position.set(-.05, .84, -.3); legF.g.rotation.set(0, 0, 0); legB.g.rotation.set(0, 0, 0); board.position.set(0, 0, 0); board.rotation.set(0, 0, 0); if (blade) { bc.splice(0, NB, ...BP.low); bq.identity(); by = br = brl = bup = over = twB = 0; } }
   let tuckS = 0, vfl = 0, flipZ = 0, tx = 0, bs = 0, fv = 0, fb = 0, wasSt = '', px0 = 0, py0 = 0, pz0 = 0; const slip = new V(), gv = [0, 0, 0, 0], lv = [0, 0, 0, 0], qT = new THREE.Quaternion(), qU = new THREE.Quaternion();
