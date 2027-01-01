@@ -28,6 +28,7 @@ Then open `out/index.html` through a local web server, for example `npx serve ou
 - `src/index.html`: the page, menus and styles
 - `mk.py` joins everything into one file, and `pack.py` makes the zip.
 - `docs/index.html`: the playable page that GitHub Pages serves. `npm run pages` rebuilds it.
+- [`docs/Skate-Rat-history-and-documentation.md`](docs/Skate-Rat-history-and-documentation.md): the history of every version and how the whole game works
 - `tests/`: automated checks used during development. They expect this folder at `~/skate` and Playwright with Chromium.
 
 ## Map data
