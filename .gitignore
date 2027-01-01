@@ -4,3 +4,4 @@ site/
 pack/
 *.png
 *.log
+!hf/art/*.png
