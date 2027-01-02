@@ -2331,66 +2331,25 @@ function build(THREE) {
     for (let i = 0; i < 2600; i++) { g.fillStyle = ['#cbbca7', '#e4dac9', '#c3b5a4'][i % 3]; g.globalAlpha = .5; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 4, 1 + Math.random() * 3); }
     g.globalAlpha = 1; g.strokeStyle = '#a5968a'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); g.strokeStyle = '#efe6d6'; g.lineWidth = 2; g.strokeRect(4, 4, w - 8, h - 8);
   });
-  const section = []; for (let i = 0; i <= 4; i++) section.push(-SD + i * 2); for (let i = 1; i <= 14; i++) section.push(-SL + i * (SL - W) / 14); for (let i = 1; i < 6; i++) section.push(-W + i * 2 * W / 6); for (const s of section.slice(0, 19).reverse()) section.push(-s);
-  const pos = [], uv = [], idx = [], N = section.length, Z = 28;
-  for (let j = 0; j <= Z; j++) section.forEach(s => { const q = surf(s); pos.push(q.x, q.y, j * L / Z); uv.push(s / 7.3, j * L / Z / 7); });
-  for (let j = 0; j < Z; j++) for (let i = 0; i < N - 1; i++) { const a = j * N + i, b = a + 1, c = a + N, d = c + 1; idx.push(a, c, b, b, c, d); }
-  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); dg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); dg.setIndex(idx); dg.computeVertexNormals();
   const drainG = new THREE.Group(); scene.add(drainG); let grp = drainG, world = new THREE.Group(); const world0 = world, add = (geo, m, x, y, z, o = {}) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = o.cast !== false; e.receiveShadow = true; if (o.r) e.rotation.set(...o.r); (o.to || world).add(e); return e; };
 //@include polish.js
-  add(dg, mat('#ffffff', { map: conc, side: THREE.DoubleSide }), 0, 0, 0, { cast: false });
   const red = mat('#ee4b2b'), dark = mat('#3b3644'), steel = mat('#8fa3ad'), teal = mat('#0f8a8a'), cream = mat('#fff0d2'), bulb0 = new THREE.MeshBasicMaterial({ color: '#fff3b0' });
-  for (const g of [-1, 1]) {
-    const cop = add(new THREE.CylinderGeometry(.16, .16, L, 8), red, g * XL, R, L / 2, { r: [Math.PI / 2, 0, 0] }); cop.receiveShadow = false;
-    // mural walls behind the decks
-    const mural = tex(2048, 256, (c, w, h) => {
-      c.fillStyle = g > 0 ? '#0f8a8a' : '#e9674a'; c.fillRect(0, 0, w, h);
-      const cols = g > 0 ? ['#ffc21a', '#ee4b2b', '#fff0d2', '#0b6a72'] : ['#0f8a8a', '#ffc21a', '#fff0d2', '#b83a25'];
-      for (let i = 0; i < 26; i++) { c.fillStyle = cols[i % 4]; c.beginPath(); const x = (i * 397) % w, r = 26 + (i * 53) % 74; if (i % 3) c.arc(x, h - 10 - (i * 31) % 150, r, 0, 7); else c.rect(x, 0, r, h); c.fill(); }
-      const word = (t, x, col, s) => { c.save(); c.translate(x, h * .68); c.rotate(-.05); c.font = `900 ${s}px "Bowlby One","Arial Black",sans-serif`; c.lineJoin = 'round'; c.lineWidth = 26; c.strokeStyle = '#23202b'; c.strokeText(t, 0, 0); c.lineWidth = 12; c.strokeStyle = '#fff6e4'; c.strokeText(t, 0, 0); c.fillStyle = col; c.fillText(t, 0, 0); c.restore(); };
-      word(g > 0 ? 'SKATE RAT' : 'LAND IT', 90, '#ffc21a', 130); word(g > 0 ? 'NO CATS' : 'BEND TIME', 1130, g > 0 ? '#ee4b2b' : '#1f8fff', 120);
-    }, 4, 1);
-    if (g < 0) mural.repeat.x = 4; const wall = add(new THREE.PlaneGeometry(L, 9), mat('#ffffff', { map: mural }), g * XD, R + 4.5, L / 2, { r: [0, -g * Math.PI / 2, 0], cast: false }); wall.receiveShadow = true;
-    add(box(.8, .5, L), cream, g * (XD + .1), R + 9.2, L / 2, { cast: false });
-    for (let z = 10; z < L; z += 35) { add(new THREE.CylinderGeometry(1.5, 1.5, .1, 24), dark, g * (XD - .02), R + 2.2, z, { r: [0, 0, Math.PI / 2], cast: false }); add(new THREE.TorusGeometry(1.55, .16, 5, 18), steel, g * (XD - .08), R + 2.2, z, { r: [0, Math.PI / 2, 0], cast: false }); for (const q of [-.75, 0, .75]) add(box(.12, 2 * Math.sqrt(2.2 - q * q), .12), steel, g * (XD - .12), R + 2.2, z + q, { cast: false }); add(box(.3, 6, .3), dark, g * (XD - 1), R + 12, z + 12); add(box(2.4, .3, .5), cream, g * (XD - 2), R + 15, z + 12); add(box(1, .16, .36), bulb0, g * (XD - 2.6), R + 14.82, z + 12, { cast: false }); add(box(.8, .5, .8), steel, g * (XD - 1), R + 9.5, z + 12); add(box(.44, .6, .44), steel, g * (XD - 1), R + 14.9, z + 12); }
-  }
-  // rooftops beyond the walls
-  for (let i = 0; i < 40; i++) { const g = i % 2 ? 1 : -1, h = 8 + (i * 7) % 17; add(box(9 + (i * 5) % 6, h, 11), mat(['#c9796a', '#d79c78', '#b9727a', '#8f9ea0'][i % 4]), g * (34 + (i * 11) % 14), R + 6 + h / 2, i * 7, { cast: false }); }
-  // bridges
-  const spans = [140, 272].map(z => { const M = [mat('#b7a898').clone(), red.clone()]; add(box(2 * XD, 1.6, 5), M[0], 0, 17, z); add(box(2 * XD, .7, .4), M[1], 0, 18.1, z - 2.4); add(box(2 * XD, .7, .4), M[1], 0, 18.1, z + 2.4); for (let x = -18; x <= 18; x += 6) { add(box(.5, .9, 5.3), M[0], x, 15.9, z); for (const q of [-2.4, 2.4]) add(box(.24, 1.1, .5), M[1], x, 18.5, z + q); } for (const q of [-2.55, 2.55]) { add(box(2 * XD, .22, .2), M[0], 0, 17.5, z + q); add(box(2 * XD, .16, .16), M[1], 0, 19.05, z + q * .94); } return { z, M, k: 1 }; });
-  // stream down the middle
+  // water for the streams of the other places; the drain has its own, see drain-look.js
   const wtex = tex(128, 256, (g, w, h) => { g.fillStyle = '#4fc0bd'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d5f7ee'; g.lineWidth = 4; for (let i = 0; i < 9; i++) { g.beginPath(); const x = 8 + i * 14; g.moveTo(x, (i * 47) % h); g.lineTo(x, (i * 47) % h + 60); g.stroke(); } }, 1, 24);
-  add(new THREE.PlaneGeometry(2.2, L), new THREE.MeshBasicMaterial({ map: wtex }), -9.2, .03, L / 2, { r: [-Math.PI / 2, 0, 0], cast: false });
-  // ramps and boxes
-  for (const o of SOLIDS) {
-    const w = o.x1 - o.x0, d = o.z1 - o.z0;
-    if (o.wall) { // painted on both sides, with a cream edge
-      const xm = (o.x0 + o.x1) / 2, zm = (o.z0 + o.z1) / 2; add(box(w, o.h, d), mat('#b7a898'), xm, o.h / 2, zm);
-      for (const q of [-1, 1]) add(new THREE.PlaneGeometry(d - .2, o.h - .3), mat('#ffffff', { map: tex(1024, 176, (c, tw, th) => {
-        c.fillStyle = q > 0 ? '#0f8a8a' : '#e9674a'; c.fillRect(0, 0, tw, th); const cols = q > 0 ? ['#ffc21a', '#ee4b2b', '#fff0d2'] : ['#0f8a8a', '#ffc21a', '#fff0d2'];
-        for (let i = 0; i < 9; i++) { c.strokeStyle = cols[i % 3]; c.lineWidth = 16; c.beginPath(); c.arc(60 + i * 118, th + 30, 60 + (i * 37) % 90, Math.PI, TAU); c.stroke(); }
-        c.save(); c.translate(tw / 2, th * .66); c.rotate(-.03); c.textAlign = 'center'; c.font = '900 96px "Bowlby One","Arial Black",sans-serif'; c.lineJoin = 'round'; for (const [s, l] of [['#23202b', 24], ['#fff6e4', 11]]) { c.strokeStyle = s; c.lineWidth = l; c.strokeText('RIDE THE WALL', 0, 0); } c.fillStyle = '#ffc21a'; c.fillText('RIDE THE WALL', 0, 0); c.restore();
-      }) }), xm + q * (w / 2 + .012), o.h / 2 + .05, zm, { r: [0, q * Math.PI / 2, 0], cast: false });
-      add(box(w + .16, .16, d + .16), cream, xm, o.h - .02, zm); add(box(w + .1, .14, d + .1), cream, xm, .07, zm); continue;
-    }
-  } // ramps, boxes and rails are drawn by dressDrain, with everything else that has trims
-  add(box(12, .5, .8), dark, -5, 16.6, 114); add(box(12, .5, .8), dark, -5, 16.6, 140);
   // light posts: the post itself bends over into the wire, with a lamp out to each side
   const wireM = new THREE.MeshBasicMaterial({ color: '#23202b' }), glowM = new THREE.MeshBasicMaterial({ color: '#7fe9ff', transparent: true, opacity: .35, depthWrite: false }), bulb = new THREE.MeshBasicMaterial({ color: '#fff3b0' });
   const postOf = r => {
     const o = r.wire, n = r.pts.length, path = q => { const c = new THREE.CurvePath(); for (let i = 1; i < q.length; i++) c.add(new THREE.LineCurve3(new V(...q[i - 1]), new V(...q[i]))); return c; }, tube = (q, rad, m, seg) => add(new THREE.TubeGeometry(path(q), seg, rad, 8), m, 0, 0, 0);
-    tube(r.pts.slice(0, 18), .15, dark, 60); tube(r.pts.slice(n - 18), .15, dark, 60); const mid = r.pts.slice(17, n - 17); tube(mid, .055, wireM, 60); tube(mid, .13, glowM, 60).castShadow = false;
+    tube(r.pts.slice(0, 18), .15, red, 60); tube(r.pts.slice(n - 18), .15, red, 60); const mid = r.pts.slice(17, n - 17); tube(mid, .055, wireM, 60); tube(mid, .13, glowM, 60).castShadow = false;
     for (const z of [o.z0, o.z1]) {
-      add(new THREE.CylinderGeometry(.34, .5, .5, 10), red, o.x, o.y + .25, z); add(new THREE.CylinderGeometry(.62, .66, .12, 10), dark, o.x, o.y + .06, z); add(new THREE.CylinderGeometry(.22, .3, .22, 10), cream, o.x, o.y + .6, z); for (const a of [0, 1, 2, 3]) add(new THREE.CylinderGeometry(.05, .05, .1, 6), steel, o.x + Math.cos(a * 1.571 + .78) * .55, o.y + .15, z + Math.sin(a * 1.571 + .78) * .55); const ly = o.y + o.h - PR - .7;
+      add(new THREE.CylinderGeometry(.34, .5, .5, 10), dark, o.x, o.y + .25, z); add(new THREE.CylinderGeometry(.62, .66, .12, 10), dark, o.x, o.y + .06, z); add(new THREE.CylinderGeometry(.22, .3, .22, 10), cream, o.x, o.y + .6, z); for (const a of [0, 1, 2, 3]) add(new THREE.CylinderGeometry(.05, .05, .1, 6), steel, o.x + Math.cos(a * 1.571 + .78) * .55, o.y + .15, z + Math.sin(a * 1.571 + .78) * .55); const ly = o.y + o.h - PR - .7;
       add(box(3.4, .14, .14), dark, o.x, ly, z); 
-      for (const g of [-1, 1]) { add(new THREE.CylinderGeometry(.16, .46, .4, 12), red, o.x + g * 1.7, ly - .15, z); add(new THREE.SphereGeometry(.27, 12, 8), bulb, o.x + g * 1.7, ly - .4, z, { cast: false }); add(new THREE.CylinderGeometry(.13, .13, .3, 8), cream, o.x + g * .45, ly + .2, z); }
+      for (const g of [-1, 1]) { add(new THREE.CylinderGeometry(.16, .46, .4, 8), dark, o.x + g * 1.7, ly - .15, z); add(new THREE.SphereGeometry(.27, 12, 8), bulb, o.x + g * 1.7, ly - .4, z, { cast: false }); add(new THREE.CylinderGeometry(.13, .13, .3, 8), cream, o.x + g * .45, ly + .2, z); }
     }
   }
   for (const r of RAILS) if (r.wire) postOf(r);
-  // jet nozzles
-  for (const [x, y, z] of [[-5, .3, 73], [3, .3, 167]]) { add(new THREE.CylinderGeometry(.9, 1.1, 1.2, 14), dark, x, y, z); add(new THREE.TorusGeometry(.9, .16, 8, 18), red, x, y + .6, z, { r: [Math.PI / 2, 0, 0] }); }
   // fan housing
-  const ring = new THREE.Group(); add(new THREE.TorusGeometry(FAN.r + .4, .42, 12, 36), red, 0, FAN.y, 0, { to: ring }); for (const g of [-1, 1]) { add(box(.6, 4, .8), dark, g * 4.1, 2, 0, { to: ring }); add(box(.7, .22, .9), steel, g * 4.1, 3.3, 0, { to: ring }); for (const q of [-1, 1]) add(box(.22, 1.9, .22), dark, g * 4.1, .85, q * .62, { r: [q * -.42, 0, 0], to: ring }); } for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * TAU, e = add(box(1, .16, .9), i % 2 ? cream : dark, Math.cos(a) * (FAN.r + .4) * 1, FAN.y + Math.sin(a) * (FAN.r + .4), 0, { r: [0, 0, a + Math.PI / 2], to: ring }); e.scale.set(.34, 5.6, 1); }
+  const facets = g => { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); return q; }, slate = mat('#4c5068'), warn = mat('#ffc94d'); const ring = new THREE.Group(); add(facets(new THREE.TorusGeometry(FAN.r + .4, .42, 6, 24)), slate, 0, FAN.y, 0, { to: ring }); for (const g of [-1, 1]) { add(box(.6, 4, .8), dark, g * 4.1, 2, 0, { to: ring }); add(box(.7, .22, .9), steel, g * 4.1, 3.3, 0, { to: ring }); for (const q of [-1, 1]) add(box(.22, 1.9, .22), dark, g * 4.1, .85, q * .62, { r: [q * -.42, 0, 0], to: ring }); } for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * TAU, e = add(box(1, .16, .9), i % 2 ? warn : dark, Math.cos(a) * (FAN.r + .4) * 1, FAN.y + Math.sin(a) * (FAN.r + .4), 0, { r: [0, 0, a + Math.PI / 2], to: ring }); e.scale.set(.34, 5.6, 1); }
   melt(world, 95); melt(ring); for (const o of [-L, 0, L]) { const c = o ? world.clone() : world; c.position.z = o; drainG.add(c); }
 
   /* moving things: drawn at the copy nearest the camera */
@@ -2435,9 +2394,9 @@ function build(THREE) {
   // water jets
   const jets = RAILS.filter(r => r.jet).map(r => {
     const curve = new THREE.CatmullRomCurve3(r.pts.map(p => new V(p[0], p[1] - .5, p[2] - r.pts[0][2])));
-    const t = wtex.clone(); t.repeat.set(1, 1); t.needsUpdate = true; const tx = tex(256, 64, (g, w, h) => { g.fillStyle = '#58c9cf'; g.fillRect(0, 0, w, h); g.fillStyle = '#e4fffb'; for (let i = 0; i < 12; i++) g.fillRect((i * 67) % w, (i * 17) % h, 70, 4); }, 6, 2);
-    const m = new THREE.MeshStandardMaterial({ map: tx, transparent: true, opacity: .8, roughness: .1, emissive: '#1f8fff', emissiveIntensity: 0 });
-    const e = new THREE.Mesh(new THREE.TubeGeometry(curve, 50, .5, 10), m); e.castShadow = true; e.userData.own = 1; put(e, r.pts[0][2]); return { e, m, tx };
+    const tx = tex(512, 128, (g, w, h) => { g.fillStyle = '#55c3ca'; g.fillRect(0, 0, w, h); const P = (c, l) => { g.fillStyle = c; for (const ox of [-w, 0, w]) { g.beginPath(); l.forEach(v => g.lineTo(v[0] + ox, v[1])); g.fill(); } }; for (let i = 0; i < 9; i++) { const x = i * 57, y = (i * 47) % h; P(i % 2 ? '#41aebb' : '#78d6d6', [[x, y], [x + 90, y - 16], [x + 170, y + 4], [x + 70, y + 20]]); } for (let i = 0; i < 9; i++) { const x = (i * 131) % w, y = (i * 31 + 9) % h; P('#eafff8', [[x, y], [x + 46, y - 5], [x + 120, y + 1], [x + 40, y + 5]]); } }, 5, 1);
+    const m = mat('#ffffff', { map: tx, transparent: true, opacity: .8, emissive: '#1f8fff', emissiveIntensity: 0 });
+    const e = new THREE.Mesh(facets(new THREE.TubeGeometry(curve, 30, .5, 7)), m); e.castShadow = true; e.userData.own = 1; put(e, r.pts[0][2]); return { e, m, tx };
   });
   // robot cats
   const blk0 = mat('#23202b');
@@ -2610,7 +2569,7 @@ function build(THREE) {
       bx('plain', x0 - .35, x1 + .35, h - .2, h + .7, z0 - .35, z1 + .35, look === 'glass' ? '#4c6470' : '#a9977f', 1, 1, 'plain', '#77707f'); };
     return polish({ buf, bucket, tiny, turn, quad, geoIn, bx, pb, flatQ, speck, facade, M1, mats, wedge, pyr, pad, flush, wall, carAt, wireAt, towAt, tower, TINT });
   };
-//@include polish-drain.js
+//@include drain-look.js
   /* ---------- the city's picture, built the first time the story opens ---------- */
   let cityG = null, wheat = null, wizard = null, sliceM = [], copM = [], signs = [], flags = [], marker = null, boombox = [], paintM = [], lib0 = null;
   const buildCity = () => {
@@ -2712,11 +2671,15 @@ function build(THREE) {
   function fiveFx(n) { rig.five(n); const k = n === 5 ? 1 : n === 10 ? 2 : n === 20 ? 3 : 0; punch = .6 + k * .3; if (!calm && k) shake = Math.max(shake, .15 + k * .12); }
   /* ---------- the boss hill ---------- */
   let bossG = null, mitt = null, bossS = null, moodNow = '', bD = 12.5; const skyDay = sky.material.map, fogDay = scene.fog.color.clone(), fogDusk = new THREE.Color('#ee9a7c'), hemi = scene.children.find(e => e.isHemisphereLight), sunDay = sun.color.clone(); let skyDusk = null;
+  // the drain late in the afternoon: a warm sun, and cool light from the sky in the shadows
+  const DRAINSKY = { sky: [[0, '#3f93c4'], [.22, '#79bfd4'], [.38, '#c5e0d2'], [.47, '#ffe9bf'], [.52, '#f9d3ab'], [1, '#f0c4a0']], fog: '#f6d6b6', near: 55, far: 190, hemi: 1.45, hs: '#f0f1ff', hg: '#9a8fb4', si: 2.75, sun: '#ffe0b0' };
   function bossMood() {
     if (moodNow === MAP) return; moodNow = MAP; const b = inBoss(); if (b && !skyDusk) skyDusk = tex(8, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#2c2766'); q.addColorStop(.2, '#6b3f96'); q.addColorStop(.36, '#d85888'); q.addColorStop(.47, '#ffb070'); q.addColorStop(.53, '#ee9a7c'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
     sky.material.map = b ? skyDusk : skyDay; scene.fog.color.copy(b ? fogDusk : fogDay); scene.fog.near = b ? 70 : 60; scene.fog.far = b ? 175 : 165; hemi.intensity = b ? 1.6 : 1.5; sun.color.set(b ? '#ffd9b8' : '#ffe2b0'); if (bossG) bossG.visible = b;
-    const m = MAPS[MAP].mood; if (m) { sky.material.map = m.map ||= tex(8, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); for (const [t, c] of m.sky) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, w, h); }); scene.fog.color.set(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; hemi.intensity = m.hemi; sun.color.set(m.sun); }
+    const dr = MAP === 'drain'; hemi.color.set(dr ? DRAINSKY.hs : '#fff1d6'); hemi.groundColor.set(dr ? DRAINSKY.hg : '#9c7f86'); sun.intensity = dr ? DRAINSKY.si : 2.6; clouds.visible = dr;
+    const m = dr ? DRAINSKY : MAPS[MAP].mood; if (m) { sky.material.map = m.map ||= tex(8, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); for (const [t, c] of m.sky) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, w, h); }); scene.fog.color.set(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; hemi.intensity = m.hemi; sun.color.set(m.sun); }
   }
+  bossMood();
   const tiltM = new THREE.Matrix4(), tiltI = new THREE.Matrix4(), atV = new V();
   // the rules know a flat street; only the finished picture is slanted, uprights stay upright
   function tiltOn(z0) { const k = BSLOPE; tiltM.set(1, 0, 0, 0, 0, 1, -k, k * z0, 0, 0, 1, 0, 0, 0, 0, 1); tiltI.set(1, 0, 0, 0, 0, 1, k, -k * z0, 0, 0, 1, 0, 0, 0, 0, 1); scene.matrixAutoUpdate = false; scene.matrix.copy(tiltM); scene.matrixWorldNeedsUpdate = true; for (const o of [cam, sky]) { o.updateMatrix(); o.matrixAutoUpdate = false; o.matrix.premultiply(tiltI); o.matrixWorldNeedsUpdate = true; } }
@@ -2884,7 +2847,7 @@ function build(THREE) {
     sliceM.forEach((m, n) => { m.visible = !story.slices.includes(n); m.rotation.y = vis * 1.7 + n; m.position.y = SLICES[n].y + Math.sin(vis * 2.4 + n) * .14; }); }
     copM.forEach((c, n) => { const q = S.cops[n], up = !(q.down > 0), ch = q.st === 'chase', t = S.wt; c.g.visible = has('cats') && (up || !q.broke); c.g.position.set(q.x, q.y, q.z); c.g.rotation.y = q.a - Math.PI / 2; c.g.scale.y = up ? 1 : Math.max(.12, q.down < .5 ? 1 - q.down * 1.7 : .12); c.legs.forEach((l, j) => l.rotation.z = up ? Math.sin(t * (ch ? 24 : 9) + (j % 3 ? Math.PI : 0)) * (ch ? .85 : .5) : 0); c.key.rotation.y = t * (ch ? 14 : 5); const on = Math.floor(vis * 7) % 2; c.lamps[0].visible = !ch || !on; c.lamps[1].visible = !ch || !!on; });
     if (phase === 'play') for (const [x, z] of sets.city.steam) if (Math.random() < .22) steam(x, 2.6, z);
-    wtex.offset.y = -S.wt * .5;
+    wtex.offset.y = -S.wt * .5; flowT.offset.y = S.wt * .42;
   }
   // keep walls from coming between the camera and the rat
   function clearCam(px, py, pz) { const dx = camP.x - px, dy = camP.y - py, dzz = camP.z - pz; for (let i = 1; i <= 12; i++) { const u = i / 12, x = px + dx * u, z = pz + dzz * u; if (groundY(x, z) > py + dy * u - .25) { const v = Math.max(.12, (i - 1.3) / 12); camP.set(px + dx * v, py + Math.max(dy * v, .9 + (1 - v) * 1.6), pz + dzz * v); return; } } }
@@ -2930,7 +2893,7 @@ function build(THREE) {
     looseM.forEach((m, i) => { const g = S.loose[i]; m.visible = !!g && (g.t > 1.5 || Math.floor(vis * (gfx.flash ? 10 : 3)) % 2 === 0); if (g) { m.children.forEach(q => q.visible = q.name === g.type); m.position.set(g.x, g.y, nearZ(g.z, p.z)); faceCam(m, i); } });
     watch.visible = !done.watch && !duo; watch.rotation.y = vis * 1.6; fan.rotation.z = S.fan; fan.visible = ring.visible = has('fan') && !(S.fanDown > 0); fanBase.visible = has('fan');
     traps.forEach((q, i) => { const c = S.trap[i], off = c.t > 0; q.g.visible = has('traps') && (!off || c.how === 'shut'); q.bar.rotation.x = lerp(q.bar.rotation.x, off ? -Math.PI : -.12, 1 - Math.exp(-dw * 30)); });
-    const frozen = lasts('pause') > 0; jets.forEach(j => { j.tx.offset.x = -t * 2.2; j.m.opacity = frozen ? 1 : .72; j.m.emissiveIntensity = frozen ? .45 : 0; }); wtex.offset.y = -t * .5;
+    const frozen = lasts('pause') > 0; jets.forEach(j => { j.tx.offset.x = -t * 2.2; j.m.opacity = frozen ? 1 : .72; j.m.emissiveIntensity = frozen ? .45 : 0; }); wtex.offset.y = -t * .5; flowT.offset.y = t * .42;
     cats.forEach((c, i) => { const k = S.cat[i], up = !(k.down > 0); c.g.visible = has('cats') && !(k.down > 100) && (up || !k.broke); c.g.position.x = k.x; c.g.rotation.y = k.d > 0 ? 0 : Math.PI; c.g.scale.y = up ? 1 : Math.max(.12, k.down < .5 ? 1 - k.down * 1.7 : .12); c.legs.forEach((l, n) => l.rotation.z = up ? Math.sin(t * 9 + (n % 3 ? Math.PI : 0)) * .5 : 0); c.key.rotation.y = t * 5; });
     if (inCity()) drawCity(dw); if (inBoss()) drawBoss(dt); if (inPlace()) drawPlace(dw, frozen); drawPigeons(dw);
     if (dw > 0 && !frozen && phase === 'play' && Math.random() < .7) for (const r of RAILS) if (r.jet) { const z = nearZ(r.pts[0][2], p.z); if (Math.abs(z - p.z) < 70) { const e = r.pts[Math.floor(Math.random() * r.pts.length)]; puff(e[0], e[1] - .3, z + e[2] - r.pts[0][2], 1, '#dffcf6', 3, 2); } }
@@ -2948,7 +2911,7 @@ function build(THREE) {
     if (phase === 'rewind') tapeLines(dt); else speedLines(dt, k1);
     F.set(fx - dir.x * (menu ? mD : back), fy + (menu ? mY + .35 : 1.3 + rd * Math.sin(tl)), fz - dir.z * (menu ? mD : back)); F.x -= dir.z * sh; F.z += dir.x * sh; F.x = clamp(F.x, -XD + 1.2, XD - 1.2); { const gy = groundY(F.x, wrap(F.z)); F.y = Math.max(F.y, (inTown() && gy > fy + 3 ? fy : gy) + (low ? .75 : lerp(.7, 1.4, Math.min(near1, 1 + Math.min(0, view.t) * 2.5)))); }
     const npc = inCity() && talk && !menu ? talk.who === WIZ.name ? wizard?.g.position : talk.who === WHEAT && wheat?.g.visible ? wheat.g.position : null : null, chat = npc && Math.hypot(npc.x - fx, npc.z - fz) < 9; view.dw = menu ? 0 : lerp(view.dw || 0, view.dr && (phase === 'play' || phase === 'menu') && !rag ? 1 : 0, 1 - Math.exp(-dt * (view.dr ? 7 : 4))); const dw3 = view.dw, zd = clamp(zm, .7, 1.7);
-    if (inDrain()) for (const q of spans) { const k = 1 - .88 * clamp(dw3 * 1.6 - .02, 0, 1) * clamp((15 - Math.abs(nearZ(q.z, fz) - fz)) / 4, 0, 1); if (k !== q.k) { q.k = k; for (const m of q.M) { if (m.transparent !== k < 1) { m.transparent = k < 1; m.needsUpdate = true; } m.opacity = k; m.depthWrite = k >= 1; } } } // a bridge overhead turns to glass while it would hide the landing
+    if (inDrain()) for (const q of spans) { const k = 1 - .88 * clamp(dw3 * 1.6 - .02, 0, 1) * clamp((q.r - Math.abs(nearZ(q.z, fz) - fz)) / 4, 0, 1); if (k !== q.k) { q.k = k; for (const m of q.M) { if (m.transparent !== k < 1) { m.transparent = k < 1; m.needsUpdate = true; } m.opacity = k; m.depthWrite = k >= 1; } } } // a bridge overhead turns to glass while it would hide the landing
     if (dw3 > .002) { F.x = lerp(F.x, clamp(fx - dir.x * 3.2 * zd, -XD + 1.2, XD - 1.2), dw3); F.y = lerp(F.y, fy + .8 + 6.8 * zd, dw3); F.z = lerp(F.z, fz - dir.z * 3.2 * zd, dw3); if (fy < 15 && F.y > 15.4 && inCity() && fx < -18 && Math.abs(fz - 71) < 12) F.y = 15.4; /* stays under a bridge the rat has dropped below */ } // above and behind, looking down on the landing
     if (chat) { const a = Math.atan2(npc.x - fx, npc.z - fz), sx = Math.sin(a), sz = Math.cos(a); F.set(fx - sx * 2.6 - sz * 2.7, fy + 2.5, fz - sz * 2.6 + sx * 2.7); }
     const fast = chat ? 6 : low ? 16 : phase === 'rewind' ? 12 : 9; camP.lerp(F, 1 - Math.exp(-dt * fast)); if (menu) { U.set(fx + dir.z * side, fy + mY, fz - dir.x * side); F.x += dir.z * side; F.z -= dir.x * side; camP.lerp(F, 1 - Math.exp(-dt * 6)); } else U.set(fx + dir.x * (rag ? Math.min(1, ahead) : ahead) - dir.z * sh, fy + (low ? 1.45 : 1.3), fz + dir.z * (rag ? Math.min(1, ahead) : ahead) + dir.x * sh); if (dw3 > .002) { const air = p.st === 'air' && p.vert, h = air ? Math.max(0, fy - R) : 0; U.x = lerp(U.x, fx + dir.x * 1.6, dw3); U.y = lerp(U.y, fy - Math.min(h, 4) * .8, dw3); U.z = lerp(U.z, fz + dir.z * 1.6, dw3); } if (chat) U.set(lerp(fx, npc.x, .8), fy + .95, lerp(fz, npc.z, .8)); look.lerp(U, 1 - Math.exp(-dt * (chat ? 7 : 14)));

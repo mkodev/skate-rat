@@ -1,0 +1,8 @@
+// short rides through the storm drain, every second frame: [HTML=other build] node drclip.mjs <prefix> <ride>
+import { open } from './shot_out.mjs'; import { dlib } from './dlib.mjs';
+const R = { // a start, and where to steer
+  rail: [{ x: 0, z: 6, vz: 12 }, 210, `if(i===10)B(0,0,1);if(i===26)B(0,0,0)`], ledge: [{ x: 1.5, z: 62, vz: 15 }, 200, ``], air: [{ st: 'ground', x: 15.9, s: 18.55, y: 4.6, z: 96, vs: 15, vz: 9 }, 200, ``], fan: [{ x: -2.6, z: 148, vz: 16, fan: 1 }, 210, `if(i===34)B(0,0,1);if(i===50)B(0,0,0)`], deck: [{ st: 'ground', x: -20.4, s: -23.2, y: 5, z: 200, vz: 15, vs: 0 }, 180, ``] };
+const E = process.env, [pre, n] = process.argv.slice(2), [o, len, on] = R[n], { b, pg, errs } = await open({ width: +E.W || 960, height: +E.H || 540 }); await pg.evaluate(dlib); await pg.addStyleTag({ content: 'body>*:not(canvas){visibility:hidden!important}' });
+await pg.evaluate(([o]) => { __norender = true; for (let i = 0; i < 17; i++) B(0, i, 0); X(0, 0, 0); G.begin(); for (const k of ['cats', 'traps', 'fan']) G.setObst(k, k === 'fan' && o.fan ? 1 : 0); A(8); Object.assign(G.S.p, { st: 'ground', y: 0, s: o.x, vs: 0, vx: 0, vy: 0, air: 0 }, o); if (G.R3.react) G.R3.react({ type: 'place' }); A(1); }, [o]);
+let k = 0; for (let i = 0; i < len; i += 2) { await pg.evaluate(([i, on]) => { const f = new Function('i', on); f(i); A(1); f(i + 1); __norender = false; A(1); __norender = true; }, [i, on]); await pg.screenshot({ path: `${pre}-${n}-${String(k++).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 88 }); }
+console.log(n, k, await pg.evaluate(() => [G.S.p.st, G.S.p.x.toFixed(2), G.S.p.y.toFixed(2), G.S.p.z.toFixed(2), G.S.score].join()), errs.filter(e => !/GL|ERR_FAILED/.test(e)).slice(0, 3)); await b.close();

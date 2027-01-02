@@ -1,11 +1,11 @@
 # Skate Rat: full history and game documentation
 
-This document covers every version of the Skate Rat prototype up to **v60** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 to v60 changed only the picture, and v56 added saved characters.
+This document covers every version of the Skate Rat prototype up to **v61** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 to v61 changed only the picture, and v56 added saved characters.
 
 | | |
 |---|---|
 | Play | https://mkodev.github.io/skate-rat/ |
-| Source code | https://github.com/mkodev/skate-rat (versions v37 to v60) |
+| Source code | https://github.com/mkodev/skate-rat (versions v37 to v61) |
 | Design document | https://claude.ai/artifact/DwhVcEdJbGGp74RmgsszV7 |
 | Story and mechanic ideas, not built | https://claude.ai/artifact/QuYANn7RZJ95uPtuDhEbFx |
 | Made with | One web page, three.js 0.170.0, about 5,200 lines of source |
@@ -124,6 +124,7 @@ These were agreed before the first line of code:
 | v58 | Jan 1 | New animation for five moves, and a face that moves |
 | v59 | Jan 1 | New animation for every other trick, on the board and on rollerblades |
 | v60 | Jan 1 | New effects for sparks, dust, landings, speed, time powers and combos, and Graphics options |
+| v61 | Jan 1 | New look for the storm drain |
 
 ### Finding the feel (v1 to v10)
 
@@ -345,6 +346,15 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Options:** a "Graphics" button in both menus with Camera shake, Flashes, and High or Low quality.
 - **Claude's choices:** gems, cheese, pizza and frozen water keep their color in Pause; stars only from 10 tricks on; shake and flashes start off when the computer asks for reduced motion; Low has half the pieces, no small building details, a softer picture and smaller shadows.
 - **Unchanged:** controls, speeds, jumps, score and collisions. An identical run ends with the same score at the same place as in v59. Draw calls and triangles stay within 2 percent of v59.
+
+**v61, 11:31 PM on January 1: new look for the storm drain**
+- **Asked for:** step E of the plan above, storm drain first: big plain shapes, a few medium ones, small ones only beside the skating lines; a warm sun with cool shadows; the rat, rails and gems with the strongest contrast. Shown with before and after pictures and approved.
+- **Ground:** the floor is cut into concrete slabs with cracks, patches and skid marks, and has painted bands, circles and arrows near the ramps and rails. Pool tiles run along the edge of the half pipe.
+- **Walls:** eight sections on each side: paintings (SKATE RAT, NO CATS, LAND IT, BEND TIME, cheese), plain concrete with big pipes, brick with arches, and painted stripes.
+- **Overhead:** an arched road bridge with a sign, a steel bridge with a waiting train, and girders that now hold up the hanging pipe. They turn to glass when they would hide a landing.
+- **Around it:** trees, hanging plants, lamps, new buildings, a pale skyline and clouds. The stream and the water jets have angular highlights.
+- **Claude's choices:** everything you can grind is red (rails, ledge edges, the hanging pipe, light posts, the edge of the half pipe); the fan is dark and yellow because it is a danger; the paintings are paler than before.
+- **Unchanged:** layout, controls, speeds, jumps, score and collisions. An identical run ends with the same score at the same place as in v60. 12 percent fewer draw calls and 6 percent more triangles than v60.
 
 ## 3. Decisions that were later replaced
 
@@ -823,7 +833,7 @@ The 20 shared colors: Cheese, Orange, Red, Pink, Purple, Denim, Blue, Sky, Teal,
 
 - **Toon shading:** three brightness steps on every surface.
 - **Finish (v55):** angled edges on every box above a small size, slightly lighter than the sides in the built-up maps; soft darkening near the ground; boards, trims, bolts and joints from `polish.js`. Still parts are poured together by material, so the drain needs fewer draw calls than in v54 (413 instead of 609 at the start) although it has more triangles.
-- **Light:** one warm sun with soft shadows (2048 × 2048) plus a sky light. The sky fades from teal to cream, and peach fog `#f7c79a` hides the distance between 60 and 165 meters.
+- **Light:** one warm sun with soft shadows (2048 × 2048) plus a sky light. The sky fades from teal to cream, and peach fog `#f7c79a` hides the distance between 60 and 165 meters. The storm drain has a light of its own (`DRAINSKY` in `game.js`): a bluer sky, cooler shadows and a slightly stronger sun.
 - **No image files for the world:** concrete, brick, murals, signs, shirts and board graphics are painted in code as the game starts.
 - **Rats (v57):** built from rings of points joined into flat faces (`rat-model.js`), so every face is a deliberate plane. Worn items are merged by material when the rat is made. A soft light edge is added to the rats only.
 - **Shapes:** rats, cats, buildings, trains and pigeons are built in code from simple forms. No imported 3D models.
@@ -833,7 +843,7 @@ The 20 shared colors: Cheese, Orange, Red, Pink, Purple, Denim, Blue, Sky, Teal,
 
 **Effects:** dust from pushes and reverts, sparks on wires, splashes, debris from smashed things, speed lines, a colored glow at the screen edge for a running power, the spark that marks a Grind Hop, and growing combo bursts.
 
-**Level art:** murals in the drain ("SKATE RAT", "NO CATS", "LAND IT", "BEND TIME"); billboards, taxis, steam and a statue in the harbor in the city; fruit stands and a tiled vault in the market hall; rat versions of famous paintings at Wade Oval.
+**Level art:** wall paintings in the drain, cut out of flat polygons with letters built from strokes ("SKATE RAT", "NO CATS", "LAND IT", "BEND TIME"); billboards, taxis, steam and a statue in the harbor in the city; fruit stands and a tiled vault in the market hall; rat versions of famous paintings at Wade Oval.
 
 ## 15. Camera
 
@@ -923,14 +933,15 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 | File in `src/` | Lines | Contents |
 |---|---|---|
-| `game.js` | 2,975 | Rules, physics, levels, menus, sound, display, drawing |
+| `game.js` | 2,938 | Rules, physics, levels, menus, sound, display, drawing |
 | `rat.js` | 463 | Skateboarding rat, clothes, ragdoll, idle moves |
 | `rat-model.js` | 66 | The shapes of the rat and the board |
 | `rat-moves.js` | 187 | The moves on the skateboard and the face |
 | `film.js` | 395 | Recordings and clip editor |
 | `cleveland.js` | 287 | Layout of the three locations |
 | `index.html` | 210 | Page, menus, styles |
-| `polish.js`, `polish-drain.js` | 113 | The finish on objects: cut edges, boards, rails, cars, trees, buildings, and the storm drain's trims |
+| `polish.js` | 87 | The finish on objects: cut edges, boards, rails, cars, trees and buildings |
+| `drain-look.js` | 156 | How the storm drain looks: floor, walls, rails, water, bridges, city and clouds |
 | `effects.js` | 139 | Sparks, dust, broken parts, trails, ghosts and the gray world of Pause |
 | `blades.js` | 182 | Rollerblading rat |
 | `cleveland-look.js` | 143 | Shared drawing for the locations |
@@ -959,7 +970,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 ## 20. Testing, known issues and open questions
 
-**Testing.** Automated checks (the `tests/` folder holds 190 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
+**Testing.** Automated checks (the `tests/` folder holds 192 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
 
 **Known issues**
 - A full rush line is meant to double the length of a time power. That has never worked and was left alone because it would make the game easier.
