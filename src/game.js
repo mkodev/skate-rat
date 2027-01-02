@@ -1564,7 +1564,10 @@ function step(dt) {
   if (p.st !== 'bail') { for (const k of POWERS) if (took(k)) usePower(k); if (S.combo) { const c = S.combo; c.t += dt; if (p.st === 'grind') c.tg = (c.tg || 0) + dt; else if (p.manual && p.st === 'ground') c.tm = (c.tm || 0) + dt; else if (p.vert && p.st === 'air') c.hi = Math.max(c.hi || 0, p.y - R); } }
   if (storyOn() && tryTalk()) return;
   if (!down.jump && rel.jump === undefined && p.st !== 'air') p.charge = 0; // let go without a jump (a pause, a bump): stand up again
+  const st0 = p.st, vy0 = p.vy, air0 = p.air, ev0 = events.length;
   ({ ground: stepGround, air: stepAir, grind: stepGrind, lip: stepLip, wall: stepWall, bail: stepBail })[p.st](dt);
+  // only for the picture: how long ago the wheels touched and how hard, and whether the rat is up there because of a jump
+  p.ld = Math.min(1, (p.ld ?? 1) + dt); if (st0 === 'air' && (p.st === 'ground' || p.st === 'grind')) { p.ld = 0; p.lh = Math.max(0, -vy0); } if (p.st === 'air' && (st0 !== 'air' || p.air < air0)) p.oj = events.slice(ev0).some(e => e.type === 'ollie') ? 1 : 0;
   if (phase !== 'play') return;
   stepView(dt); stepWorld(dt); if (inCity()) { stepStory(dt); if (phase !== 'play') return; } if (inPlace()) stepPlace(dt); if (S.bs) { stepBoss(dt); if (phase !== 'play') return; } fives();
   if (rel.jump !== undefined && S.t - rel.jump > .12) delete rel.jump;

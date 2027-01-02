@@ -1,0 +1,10 @@
+// one move with the real camera, every frame of it: node clip.mjs <prefix> <move>   HTML=other build. Writes JPEGs, 60 a second
+import { open } from './shot_out.mjs'; import { dlib } from './dlib.mjs'; import fs from 'fs';
+const [,,pre,name]=process.argv, { b, pg, errs } = await open({ width: 540, height: 600 });
+await pg.evaluate(()=>{window.__manual=true;window.__norender=true}); await pg.evaluate(dlib); await pg.addStyleTag({content:'body>*:not(canvas){visibility:hidden!important}'});
+const J=f=>[0,-f,0], flat={x:0,s:0,z:+process.env.Z||204,vz:12}, rail={x:0,s:0,z:-8,vz:11};
+const M={ollie:{at:flat,on:[J(40)],a:-34,e:72},flip:{at:flat,on:[J(34),[2,5,8]],a:-24,e:68},grab:{at:flat,on:[J(46),[1,8,40]],a:-20,e:82},grind:{at:{x:0,s:0,z:3.2,vz:11},on:[J(25)],a:-14,e:100}}[name];
+await pg.evaluate(m=>{let r=7;Math.random=()=>(r=(r*16807)%2147483647)/2147483647;G.begin();A(20);for(const k of Object.keys(G.obst||{}))G.setObst(k,0);G.setRat(JSON.parse(JSON.stringify(G.RATS?.[0]||G.RAT)));for(let i=0;i<17;i++)B(0,i,0);X(0,0,0);G.begin();A(6);
+ const t0=Math.min(...m.on.map(o=>o[1]),m.a)-2; Object.assign(G.S.p,m.at,{y:0,z:m.at.z}); G.S.p.vz=.01; for(let i=0;i<50;i++){Object.assign(G.S.p,{z:m.at.z,x:m.at.x,s:m.at.s,vz:.5,vs:0});A(1)} Object.assign(G.S.p,m.at); window.__shotCam=cam=>{const r=G.R3.rigs[0].rat.position,v=r.clone();v.y+=1.15;cam.position.lerp(v,0.42)};window.go=i=>{for(const[bt,a,z]of m.on){if(i===a)B(0,bt,1);if(i===z)B(0,bt,0)}}; for(let i=t0;i<m.a;i++){go(i);A(1)}},M);
+let n=0; const t=Date.now(); for(let i=M.a;i<M.e;i+=6){ const out=await pg.evaluate(([i,e])=>{const o=[];for(let k=i;k<Math.min(e,i+6);k++){go(k);window.__norender=false;A(1);window.__norender=true;o.push(document.querySelector('canvas').toDataURL('image/jpeg',.9))}return o},[i,M.e]); for(const u of out)fs.writeFileSync(`${pre}-${name}-${String(n++).padStart(3,'0')}.jpg`,Buffer.from(u.split(',')[1],'base64')); }
+console.log(name,n,Date.now()-t,errs.filter(e=>!/GL|ERR_FAILED/.test(e)).slice(0,3)); await b.close();

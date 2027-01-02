@@ -1,11 +1,11 @@
 # Skate Rat: full history and game documentation
 
-This document covers every version of the Skate Rat prototype up to **v57** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 changed only the picture, and v56 added saved characters.
+This document covers every version of the Skate Rat prototype up to **v58** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55, v57 and v58 changed only the picture, and v56 added saved characters.
 
 | | |
 |---|---|
 | Play | https://mkodev.github.io/skate-rat/ |
-| Source code | https://github.com/mkodev/skate-rat (versions v37 to v57) |
+| Source code | https://github.com/mkodev/skate-rat (versions v37 to v58) |
 | Design document | https://claude.ai/artifact/DwhVcEdJbGGp74RmgsszV7 |
 | Story and mechanic ideas, not built | https://claude.ai/artifact/QuYANn7RZJ95uPtuDhEbFx |
 | Made with | One web page, three.js 0.170.0, about 5,200 lines of source |
@@ -121,6 +121,7 @@ These were agreed before the first line of code:
 | v55 | Jan 1 | Smaller rats, more finished objects |
 | v56 | Jan 1 | Create, name and save characters |
 | v57 | Jan 1 | A more defined rat and board |
+| v58 | Jan 1 | New animation for five moves, and a face that moves |
 
 ### Finding the feel (v1 to v10)
 
@@ -302,7 +303,7 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Asked for:** lip tricks on Y with a direction; wall riding with an ollie off the wall for even more height.
 - **What:** eight directions for eight lip tricks. Wall rides work on nearly every wall and tall building, and a full jump off a wall reaches about 26 feet against 12 from the ground. A "RIDE THE WALL" wall was added to the drain.
 
-### The finish and saved characters (v55 to v57)
+### The finish, saved characters and new animation (v55 to v58)
 
 **v55, 2:20 AM on January 1: smaller rats, more finished objects**
 - **Asked for:** a slightly smaller rat, and more detail and shape on the objects for a slightly finished, polished feel, while staying low poly.
@@ -319,6 +320,12 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **What:** the rat has a wedge-shaped snout, brows, cheek fur, a jaw, six whiskers, cupped ears with a rim, hands with a thumb and grouped fingers, elbows, hips, knees, and a tail in nine pieces. The hoodie has a hood, strings, cuffs, a hem and a pocket; shirts have sleeves with hems. Sneakers have soles, toe caps and laces, and the shafts of boots lean with the leg. The feet are held on the deck in every move, where they used to sink through it. The board has a curved nose and tail, visible wood layers, trucks that steer and wheels that spin with the speed. Rats have a thin light edge that lifts them off the background.
 - **Claude's choices:** which details were added, and that the rat stands a little taller, because its bent knees now show. Every hat and every other item was checked on the new shape.
 - **Unchanged:** controls, speeds, jumps, timing, score and collisions. The same blind 30-second run ends at the same spot with the same score as in v56. A fully dressed rat has about 10,600 triangles in 96 pieces, against about 17,800 in 160 before.
+
+**v58, 10:00 PM on January 1: new animation for five moves**
+- **Asked for:** step B of the plan above: the ollie, the kickflip, one grab, one grind and one landing, shown with before and after pictures and approved before the other moves follow.
+- **What:** in the ollie the nose comes up while the tail is still on the ground, the front foot drags up to the nose, the knees tuck, and the legs reach for the landing. Holding jump winds the body up with the back foot on the tail. In the kickflip the front foot flicks off the side, the board turns under both feet, and they come back onto it once it is flat. In a grab the board comes up to the hand, and the hand closes on the edge. In a 50-50 the rat sits low over both trucks with its arms out, and they swing harder the closer it is to falling. A harder landing bends the knees deeper. The eyes look at the next gem, rail or landing spot, brows and jaw move, and ears and tail trail behind.
+- **Claude's choices:** that the face moves, what the eyes look at, and that all five grabs share one pose until the next step.
+- **Unchanged:** controls, speeds, jumps, trick timing, score and collisions. An identical run ends with the same score at the same place as in v57. Everything is worked out from the state of the game, so the moves start in the same frame as the button and run backwards in a rewind. Older recordings still play.
 
 ## 3. Decisions that were later replaced
 
@@ -829,6 +836,8 @@ The 20 shared colors: Cheese, Orange, Red, Pink, Purple, Denim, Blue, Sky, Teal,
 Everything is calculated live. There are no recorded animation clips.
 
 - **Legs (v57):** in every move the last step finds the knees from the hips and the feet. While the board is under the rat, the soles are held on the deck through every tilt and turn.
+- **Moves from the state of the game (v58, `rat-moves.js`):** each pose is calculated from how long the rat has been in the air, how fast it goes up or down, how long ago the wheels touched and how hard. No pose is a clip that plays by itself. Blends take about a tenth of a second. Hips stay within reach of the board, so soles do not leave it unless the trick says so.
+- **Face (v58):** eyes look at the landing spot, the end of the rail, or the next gem or rail ahead. Brows and jaw react to big air, a shaky balance and falls.
 - **Push:** the foot steps off, plants, drives back and returns. The knees bend and the arms swing against the legs. Repeated pushes flow into one stride.
 - **Ragdoll:** joints fall and bounce freely while the board flies off on its own. A cat throws the rat backwards. The same fall looks the same in a recording.
 - **Bump:** nose against the wall, a stagger with flailing arms, a shake of the head, a rub of the nose, all within a second.
@@ -886,9 +895,10 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 | File in `src/` | Lines | Contents |
 |---|---|---|
-| `game.js` | 2,960 | Rules, physics, levels, menus, sound, display, drawing |
-| `rat.js` | 457 | Skateboarding rat, clothes, ragdoll, idle moves |
+| `game.js` | 2,963 | Rules, physics, levels, menus, sound, display, drawing |
+| `rat.js` | 462 | Skateboarding rat, clothes, ragdoll, idle moves |
 | `rat-model.js` | 66 | The shapes of the rat and the board |
+| `rat-moves.js` | 95 | The moves on the skateboard and the face |
 | `film.js` | 395 | Recordings and clip editor |
 | `cleveland.js` | 287 | Layout of the three locations |
 | `index.html` | 205 | Page, menus, styles |
@@ -920,7 +930,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 ## 20. Testing, known issues and open questions
 
-**Testing.** Automated checks (the `tests/` folder holds 171 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
+**Testing.** Automated checks (the `tests/` folder holds 183 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
 
 **Known issues**
 - A full rush line is meant to double the length of a time power. That has never worked and was left alone because it would make the game easier.
