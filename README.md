@@ -22,6 +22,7 @@ Then open `out/index.html` through a local web server, for example `npx serve ou
 - `src/rat-model.js`: the shapes of the rat and the board
 - `src/rat-moves.js`: the moves on the skateboard and the face
 - `src/blades.js`: the rollerblading rat
+- `src/effects.js`: sparks, dust, trails and the looks of the time powers
 - `src/duo.js`: two players
 - `src/film.js`: recordings and the clip editor
 - `src/cleveland.js`: the three Cleveland locations (streets, buildings, rails, ramps, goals)

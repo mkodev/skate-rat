@@ -9,11 +9,11 @@
     }
     for (const g of [-1, 1]) {
       // the edge of the half pipe: sleeves and brackets; a plinth, a ledge and pilasters on the painted wall
-      for (let z = 0; z < L; z += 7) { rod([g * XL, R, z - .16], [g * XL, R, z + .16], .195, '#b8351c', 8); pb(g * (XL + .34), R + .02, z, .5, .07, .5, '#8f9ba0'); }
+      kd.tiny(() => { for (let z = 0; z < L; z += 7) { rod([g * XL, R, z - .16], [g * XL, R, z + .16], .195, '#b8351c', 8); pb(g * (XL + .34), R + .02, z, .5, .07, .5, '#8f9ba0'); }
       for (let z = 0; z < L; z += 35) { pb(g * (XD - .12), R + 4.5, z, .5, 9, .9, '#f0dfc0'); pb(g * (XD - .16), R + .35, z, .7, .7, 1.2, '#d6c3a2'); pb(g * (XD - .16), R + 8.7, z, .7, .4, 1.2, '#fff0d2'); }
       for (let z = 0; z < L; z += 35) pb(g * (XD - .08), R + .16, z + 17.5, .36, .32, 34.4, '#b7a48c');
       // the stream runs between two rows of stones
-      for (let z = 0, i = 0; z < L; z += 2.5, i++) flatQ('plain', -9.2 + g * 1.1 - .17, -9.2 + g * 1.1 + .17, z + .03, z + 2.47, .045, ['#b9ab98', '#c9bba7', '#ada08e'][(i + (g > 0 ? 1 : 0)) % 3]);
+      for (let z = 0, i = 0; z < L; z += 2.5, i++) flatQ('plain', -9.2 + g * 1.1 - .17, -9.2 + g * 1.1 + .17, z + .03, z + 2.47, .045, ['#b9ab98', '#c9bba7', '#ada08e'][(i + (g > 0 ? 1 : 0)) % 3]); })();
     }
     // the city behind the walls: lit and dark windows on the sides that face the drain, a step round each roof, tanks and boxes on top
     for (let i = 0; i < 40; i++) {

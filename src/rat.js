@@ -341,12 +341,15 @@
 //@include blades.js
 //@include rat-moves.js
   /* ---------- combo bursts ---------- */
-  const fiveR = [0, 1, 2].map(() => { const e = new THREE.Mesh(new THREE.TorusGeometry(1, .07, 6, 40), new THREE.MeshBasicMaterial({ color: '#ffc21a', transparent: true, depthWrite: false })); e.rotation.x = Math.PI / 2; e.visible = false; scene.add(e); return e; }), fiveS = Array.from({ length: 10 }, (_, i) => { const e = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(starPts(.34).map(a => new THREE.Vector2(...a))), { depth: .1, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: '#ffc21a' })); const o = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(starPts(.45).map(a => new THREE.Vector2(...a))), { depth: .06, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: '#23202b' })); o.position.z = .02; e.add(o); e.visible = false; scene.add(e); return e; }); let fvT = 9, fvN = 0;
-  function five(n) { fvT = 0; fvN = n; const p = S.p, c = FIVEC[fiveK(n)]; for (const e of fiveR) e.material.color.set(c); for (const e of fiveS) e.material.color.set(c); for (let i = 0; i < 3; i++) puff(p.x, p.y + .4 + i * .6, p.z, 14 + Math.min(20, n), [c, '#ffffff', '#ffe45c'][i], 12, 9); }
+  const fiveS = Array.from({ length: 10 }, (_, i) => { const e = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(starPts(.34).map(a => new THREE.Vector2(...a))), { depth: .1, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: '#ffc21a' })); const o = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(starPts(.45).map(a => new THREE.Vector2(...a))), { depth: .06, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: '#23202b' })); o.position.z = .02; e.add(o); e.visible = false; scene.add(e); return e; }); let fvT = 9, fvN = 0, fvA = 0; const fvU = new V(0, 1, 0);
+  // the combo goes up a step at 5, 10 and 20: rings of shards run out over the ground, and from 10 on stars fly off to both sides. Every other fifth trick only gets a few shards
+  function five(n) {
+    const p = S.p, c = FIVEC[fiveK(n)], k = n === 5 ? 1 : n === 10 ? 2 : n === 20 ? 3 : 0, vx = p.st === 'ground' ? p.vs : p.vx; fvT = k > 1 ? 0 : 9; fvN = k; fvA = view.a; for (const e of fiveS) e.material.color.set(c);
+    for (let i = 0; i < Math.max(1, k); i++) ringOf(p.x, p.y, p.z, fvU, k ? 2.2 + k * .5 + i * 1.1 : 1.6, k ? 16 + i * 4 : 10, i % 2 ? '#ffffff' : c, c, k ? .17 + k * .03 : .12, vx, p.vz, .5 + i * .12, .8);
+  }
   function drawFive(dt) {
-    fvT += dt; const p = S.p, on = fvT < 1.1; fiveR.forEach((e, i) => { const u = (fvT - i * .11) / .6; e.visible = u > 0 && u < 1; if (!e.visible) return; e.position.set(p.x, p.y + .25 + i * .55, p.z); e.scale.setScalar(.6 + (1 - (1 - u) ** 2) * (3.4 + Math.min(3, fvN * .08)) * (1 - i * .18)); e.material.opacity = 1 - u * u; });
-    fiveS.forEach((e, i) => { e.visible = on && fvT < .95; if (!e.visible) return; const a = i / 10 * TAU + fvT * 2.4, r = .5 + 2.6 * (1 - Math.exp(-fvT * 5)); e.position.set(p.x + Math.cos(a) * r, p.y + 1 + fvT * 1.6 + Math.sin(i * 2.4) * .4, p.z + Math.sin(a) * r); e.lookAt(cam.position); e.rotateZ(fvT * 5 + i); e.scale.setScalar(Math.max(.01, 1.15 - fvT * 1.1)); });
-    const c = S.combo?.five; if (c && phase === 'play' && Math.random() < .25 + c * .12) puff(p.x + (Math.random() - .5) * .8, p.y + .15 + Math.random() * .5, p.z, 1, FIVEC[fiveK(c * 5)], 1.6, 2.6); // the board keeps burning while the combo lives
+    fvT += dt; const p = S.p, on = fvT < .75, m = fvN > 2 ? 10 : 6; // the stars stay low and beside the rat: never in front of it, never on the way ahead
+    fiveS.forEach((e, i) => { e.visible = on && i < m; if (!e.visible) return; const s = i % 2 ? 1 : -1, a = fvA + s * (Math.PI / 2 + .5 - (i >> 1) / (m / 2 - 1) * .7), r = 1.5 + (2.7 + (i * 7 % 5) * .35) * (1 - Math.exp(-fvT * 4)); e.position.set(p.x + Math.sin(a) * r, p.y + .5 + fvT * 3.2 - fvT * fvT * 3.4 + (i >> 1) * .22, p.z + Math.cos(a) * r); e.lookAt(cam.position); e.rotateZ(s * fvT * 6 + i); e.scale.setScalar(Math.max(.01, (.62 + fvN * .08) * Math.pow(1 - fvT / .75, .5))); });
   }
   let lastPz = 0, baseZ = 0, tz = 0;
   /* ---------- standing still: breathing, shifting the weight, and small things to do ----------
@@ -445,21 +448,16 @@
     if (bs > .001) { board.position.set(-1.15 * bs, 1.2 * bs, .1 * bs); board.rotation.set(-Math.PI / 2 * bs, 0, (tname === 'Wheels' ? vis * 1.1 % TAU : Math.sin(vis * .9) * .35) * bs); bodyG.position.y -= .3 * bs; }
     if (pick.back.Cape.visible) { const k = clamp(speedNow(p) / 20, 0, 1) * (rag ? .3 : 1); cape.forEach((n, i) => { n.rotation.x = i ? -.02 - k * .06 + Math.sin(vis * (5 + k * 7) - i * .9) * (.05 + k * .08) : .34 + k * .75; }); }
     if (pick.back.Wings.visible) pick.back.Wings.children.forEach(w => { w.rotation.y = w.userData.s * (.35 + Math.sin(vis * (p.st === 'air' && phase === 'play' ? 22 : 3)) * (p.st === 'air' && phase === 'play' ? .5 : .12)); });
-    if (pick.back['Rocket pack'].visible && phase === 'play' && (S.pw.forward > 0 || p.push > 0)) puff(p.x - (p.st === 'ground' ? p.vs : p.vx) * .04, p.y + .9, p.z - Math.sign(p.vz || 1) * .8, 2, '#ff8a1f', 3, .6);
     tailSeg.forEach((n, i) => { n.rotation.y = Math.sin(vis * 5 - i * .55) * .16; n.rotation.x = (pick.back.Cape.visible ? (i ? .03 : -.75) : i ? -.13 : .5) + drag.v * (i ? .1 - i * .004 : .26); });
-    rat.visible = !(p.safe > 0 && phase === 'play' && Math.floor(vis * 14) % 2);
-    hood.emissive.set('#ffb300'); hood.emissiveIntensity = S.big > 0 ? (S.big < 2.5 ? (Math.floor(vis * 8) % 2 ? .7 : 0) : .45 + .25 * Math.sin(vis * 9)) : 0; shirtM.emissive.copy(hood.emissive); shirtM.emissiveIntensity = hood.emissiveIntensity; prop.rotation.y += dt * (3 + speedNow(p) * 1.2); if (S.big > 0 && phase === 'play') puff(p.x, p.y + .9, p.z, 2, '#ffe45c', 4, 2.5);
-    if (S.pw.forward > 0 && phase === 'play') puff(p.x, p.y + .5, p.z, 2, '#ff8a1f', 2, 1);
-    if (p.skid > .1 && p.st === 'ground' && Math.hypot(p.vs, p.vz) > 1) puff(p.x, p.y + .1, p.z, 3, '#efe4d2', 5, 2.4);
-    if (tu >= 0 && tu < .5 && phase === 'play') puff(p.x, p.y + .1, p.z, 2, '#efe4d2', 4, 1.6);
-    if (p.slide > 0) puff(p.x, p.y + .1, p.z, 1, '#efe4d2', 4, 2);
-    if (p.st === 'grind' && phase === 'play') puff(p.x, p.y, p.z, 2, RAILS[p.rail].jet ? '#e4fffb' : RAILS[p.rail].wire && p.wired ? (Math.random() < .5 ? '#7fe9ff' : '#ffffff') : '#ffd95a', 5, 3);
-    if (p.st === 'wall' && phase === 'play') puff(p.x, p.y, p.z, 2, '#efe4d2', 4, 1.6);
+    rat.visible = !(p.safe > 0 && phase === 'play' && Math.floor(vis * (gfx.flash ? 14 : 4)) % 2);
+    hood.emissive.set('#ffb300'); hood.emissiveIntensity = S.big > 0 ? (S.big < 2.5 && gfx.flash ? (Math.floor(vis * 8) % 2 ? .7 : 0) : .45 + (gfx.flash ? .25 : .05) * Math.sin(vis * 9)) : 0; shirtM.emissive.copy(hood.emissive); shirtM.emissiveIntensity = hood.emissiveIntensity; prop.rotation.y += dt * (3 + speedNow(p) * 1.2);
+    turning = tu >= 0 && tu < .5; trail.live(dt, p);
     baseZ = rat.position.z;
   }
   // stand where the viewer sees this rat: the drain is a loop, so it may be one lap away
-  function at(p, z) { const o = nearZ(p.z, z) - p.z; rat.position.z = baseZ + o; for (const e of [...fiveR, ...fiveS]) if (e.visible) e.position.z += o - tz; tz = o; }
-  const calmDown = () => { fvT = 9; for (const e of [...fiveR, ...fiveS]) e.visible = false; };
-  const show = v => { rat.visible = v; if (!v) for (const e of [...fiveR, ...fiveS]) e.visible = false; };
-  return { rat, wear, pose, at, five, show, calmDown, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get idle() { return { w: dw, at: dAt, k: dAt < 0 ? '' : DO[dK][0], lid: lids.k, do(n) { dK = DO.findIndex(q => q[0] === n); dAt = 0; const v = dV.copy(cam.position).sub(rat.position); dQ.copy(rat.quaternion).invert(); v.applyQuaternion(dQ); dYaw = Math.atan2(v.x, v.z); }, lids }; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin, board, head, armL, armR, aq, get aw() { return aw; }, get hold() { return hold; }, sole: SOLE, hands: () => [[hl, hlw, armL.paw.getWorldPosition(new V())], [hr, hrw, armR.paw.getWorldPosition(new V())]] }; } };
+  function at(p, z) { const o = nearZ(p.z, z) - p.z; rat.position.z = baseZ + o; for (const e of fiveS) if (e.visible) e.position.z += o - tz; tz = o; trail.at(p.z, z); }
+  const calmDown = () => { fvT = 9; for (const e of fiveS) e.visible = false; trail.stop(); };
+  const show = v => { rat.visible = v; if (!v) { for (const e of fiveS) e.visible = false; trail.stop(); } };
+  let turning = false; const trail = trailOf({ rat, board, kick, hand: (i, to) => (i ? armR : armL).paw.getWorldPosition(to), get blade() { return blade; }, get rag() { return rag; }, get turning() { return turning; }, get rocket() { return pick.back['Rocket pack'].visible; } }); keepAll(rat, true); for (const e of fiveS) keepAll(e, true);
+  return { rat, fx: [trail.mesh, ...fiveS], wear, pose, at, five, show, calmDown, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get idle() { return { w: dw, at: dAt, k: dAt < 0 ? '' : DO[dK][0], lid: lids.k, do(n) { dK = DO.findIndex(q => q[0] === n); dAt = 0; const v = dV.copy(cam.position).sub(rat.position); dQ.copy(rat.quaternion).invert(); v.applyQuaternion(dQ); dYaw = Math.atan2(v.x, v.z); }, lids }; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin, board, head, armL, armR, aq, get aw() { return aw; }, get hold() { return hold; }, sole: SOLE, hands: () => [[hl, hlw, armL.paw.getWorldPosition(new V())], [hr, hrw, armR.paw.getWorldPosition(new V())]] }; } };
   }

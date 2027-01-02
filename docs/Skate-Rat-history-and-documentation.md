@@ -1,11 +1,11 @@
 # Skate Rat: full history and game documentation
 
-This document covers every version of the Skate Rat prototype up to **v59** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 to v59 changed only the picture, and v56 added saved characters.
+This document covers every version of the Skate Rat prototype up to **v60** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 to v60 changed only the picture, and v56 added saved characters.
 
 | | |
 |---|---|
 | Play | https://mkodev.github.io/skate-rat/ |
-| Source code | https://github.com/mkodev/skate-rat (versions v37 to v59) |
+| Source code | https://github.com/mkodev/skate-rat (versions v37 to v60) |
 | Design document | https://claude.ai/artifact/DwhVcEdJbGGp74RmgsszV7 |
 | Story and mechanic ideas, not built | https://claude.ai/artifact/QuYANn7RZJ95uPtuDhEbFx |
 | Made with | One web page, three.js 0.170.0, about 5,200 lines of source |
@@ -123,6 +123,7 @@ These were agreed before the first line of code:
 | v57 | Jan 1 | A more defined rat and board |
 | v58 | Jan 1 | New animation for five moves, and a face that moves |
 | v59 | Jan 1 | New animation for every other trick, on the board and on rollerblades |
+| v60 | Jan 1 | New effects for sparks, dust, landings, speed, time powers and combos, and Graphics options |
 
 ### Finding the feel (v1 to v10)
 
@@ -304,7 +305,7 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Asked for:** lip tricks on Y with a direction; wall riding with an ollie off the wall for even more height.
 - **What:** eight directions for eight lip tricks. Wall rides work on nearly every wall and tall building, and a full jump off a wall reaches about 26 feet against 12 from the ground. A "RIDE THE WALL" wall was added to the drain.
 
-### The finish, saved characters and new animation (v55 to v59)
+### The finish, saved characters and new animation (v55 to v60)
 
 **v55, 2:20 AM on January 1: smaller rats, more finished objects**
 - **Asked for:** a slightly smaller rat, and more detail and shape on the objects for a slightly finished, polished feel, while staying low poly.
@@ -335,6 +336,15 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Both:** landing backwards, and a revert on the ramp, turn the rat round in a short hop instead of in a single frame. Knees go out to the side when the belly is in the way.
 - **Claude's choices:** in a slide the rat looks along the rail; Melon is drawn tweaked like a method. The five upside-down stalls and the flips on rollerblades changed only a little.
 - **Unchanged:** controls, speeds, jumps, trick timing, score and collisions. An identical run ends with the same score at the same place as in v58.
+
+**v60, 11:05 PM on January 1: new effects**
+- **Asked for:** step D of the plan above: solid faceted pieces that shrink away instead of flat squares, effects that grow with speed and impact, a look of its own for each time power, combo steps at 5, 10 and 20, and options to turn off camera shake and flashes. Shown with before and after pictures and approved.
+- **Skating:** sparks fly to both sides of the rail, wheels and pushes raise dust, and a landing throws a ring of dust that grows with the height of the fall. Broken things and robot cats throw plates, cogs and bolts. Speed effects start at 35 mph and are strongest at 70.
+- **Time powers:** Rewind leaves ghost copies and tape lines. Slow draws long trails behind the board and the hands. Pause takes the color out of the world in a wave, but not out of the rat. Fast Forward draws orange streaks behind the board.
+- **Combos:** one, two and three rings at 5, 10 and 20 tricks, with a bigger combo display at each step. The old bursts covered the rat; the new ones stay around it.
+- **Options:** a "Graphics" button in both menus with Camera shake, Flashes, and High or Low quality.
+- **Claude's choices:** gems, cheese, pizza and frozen water keep their color in Pause; stars only from 10 tricks on; shake and flashes start off when the computer asks for reduced motion; Low has half the pieces, no small building details, a softer picture and smaller shadows.
+- **Unchanged:** controls, speeds, jumps, score and collisions. An identical run ends with the same score at the same place as in v59. Draw calls and triangles stay within 2 percent of v59.
 
 ## 3. Decisions that were later replaced
 
@@ -857,6 +867,14 @@ Everything is calculated live. There are no recorded animation clips.
 - **Accessories:** capes flap faster with speed, wings beat in the air, and the rocket pack fires on pushes and Fast Forward.
 - **Rollerblades:** a full skating stride, with the cuffs leaning at the ankle and a grinding gap between the middle wheels.
 
+### Effects (v60, `effects.js`)
+
+- **Pieces:** small solid shapes (shards, dust lumps, plates, wedges, cogs, bolts) from a fixed supply that is used again and again, so nothing new is made during play. They shrink to nothing instead of fading.
+- **Own dice:** effects use their own random numbers, so they never change a run. They are calculated from the state of the game and the events of the run, so recordings and two players show them too.
+- **Trails:** flat-sided bands behind the board, in the color of the active power or combo step.
+- **Pause:** every surface turns gray except materials marked to keep their color (the rats and the things to pick up).
+- **Never in the way:** a check measures how much of the rat and of the way ahead the effects cover (`tests/fxc.mjs`).
+
 ## 17. On-screen display and pop-up words
 
 | Place | What it shows |
@@ -905,14 +923,15 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 | File in `src/` | Lines | Contents |
 |---|---|---|
-| `game.js` | 2,959 | Rules, physics, levels, menus, sound, display, drawing |
-| `rat.js` | 465 | Skateboarding rat, clothes, ragdoll, idle moves |
+| `game.js` | 2,975 | Rules, physics, levels, menus, sound, display, drawing |
+| `rat.js` | 463 | Skateboarding rat, clothes, ragdoll, idle moves |
 | `rat-model.js` | 66 | The shapes of the rat and the board |
 | `rat-moves.js` | 187 | The moves on the skateboard and the face |
 | `film.js` | 395 | Recordings and clip editor |
 | `cleveland.js` | 287 | Layout of the three locations |
-| `index.html` | 205 | Page, menus, styles |
+| `index.html` | 210 | Page, menus, styles |
 | `polish.js`, `polish-drain.js` | 113 | The finish on objects: cut edges, boards, rails, cars, trees, buildings, and the storm drain's trims |
+| `effects.js` | 139 | Sparks, dust, broken parts, trails, ghosts and the gray world of Pause |
 | `blades.js` | 182 | Rollerblading rat |
 | `cleveland-look.js` | 143 | Shared drawing for the locations |
 | `duo.js` | 133 | Two players |
@@ -925,7 +944,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 **Rewind** keeps 30 snapshots a second of the whole game state for the last 7 seconds. In two players it only restores your own rat.
 
-**Saved in the browser:** both rats, chosen rat, best score, goals, lessons, buttons, camera, difficulty, obstacles, story, unlocks, Boss, two-player settings, location progress, and recordings. Nothing is sent anywhere. Each web address keeps its own saves, and clearing browser data deletes them.
+**Saved in the browser:** both rats, chosen rat, best score, goals, lessons, buttons, camera, graphics options, difficulty, obstacles, story, unlocks, Boss, two-player settings, location progress, and recordings. Nothing is sent anywhere. Each web address keeps its own saves, and clearing browser data deletes them.
 
 **Building** (Node.js and Python 3):
 
@@ -940,7 +959,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 ## 20. Testing, known issues and open questions
 
-**Testing.** Automated checks (the `tests/` folder holds 186 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
+**Testing.** Automated checks (the `tests/` folder holds 190 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
 
 **Known issues**
 - A full rush line is meant to double the length of a time power. That has never worked and was left alone because it would make the game easier.
