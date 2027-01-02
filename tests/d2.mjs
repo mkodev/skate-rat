@@ -10,7 +10,7 @@ await show(pg,()=>{const seat=()=>JSON.stringify(G.seats);
  T(1,0);ok('first press is player 1',seat()==='[1,null]',txt($('seats')));T(1,1);ok('B closes the card',!vis($('two'))&&document.activeElement.id==='duob',document.activeElement.id);
  T(1,0);ok('opening it with a controller keeps the seat',vis($('two'))&&seat()==='[1,null]',seat());
  const g=gps[1];navigator.getGamepads=()=>[gps[0],null];A(2);ok('unplugged controller loses its seat',seat()==='[null,null]',seat());navigator.getGamepads=()=>gps;A(2);
- T(0,0);T(1,0);ok('both in',seat()==='[0,1]',seat());$('dswap').click();ok('swap rats',G.duoSet.first===1&&/Player 1 ?Rollerblader/.test(txt($('seats'))),txt($('seats')));$('dswap').click();
+ T(0,0);T(1,0);ok('both in',seat()==='[0,1]',seat());$('dswap').click();ok('swap rats',G.duoSet.rats[0]===G.RATS[1]&&/Player 1 ?Rollerblader/.test(txt($('seats'))),txt($('seats')));$('dswap').click();
  [...$('dgame').children][1].click();ok('game choice is saved',JSON.parse(localStorage.getItem('skaterat.duo')).game==='battle'&&/Two minutes/.test(txt($('dhow'))));[...$('dgame').children][0].click();
  $('dgo').focus();T(0,0);ok('starts',!!G.duo&&G.phase==='play'&&P(1).p.st==='ground',document.body.className);
  A(5);ok('A from the menu is no jump',P(0).p.st==='ground'&&P(0).p.charge===0);

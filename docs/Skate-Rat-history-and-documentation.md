@@ -1,11 +1,11 @@
 # Skate Rat: full history and game documentation
 
-This document covers every version of the Skate Rat prototype up to **v55** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 changed only the picture.
+This document covers every version of the Skate Rat prototype up to **v56** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 changed only the picture, and v56 added saved characters.
 
 | | |
 |---|---|
 | Play | https://mkodev.github.io/skate-rat/ |
-| Source code | https://github.com/mkodev/skate-rat (versions v37 to v55) |
+| Source code | https://github.com/mkodev/skate-rat (versions v37 to v56) |
 | Design document | https://claude.ai/artifact/DwhVcEdJbGGp74RmgsszV7 |
 | Story and mechanic ideas, not built | https://claude.ai/artifact/QuYANn7RZJ95uPtuDhEbFx |
 | Made with | One web page, three.js 0.170.0, about 5,100 lines of source |
@@ -119,6 +119,7 @@ These were agreed before the first line of code:
 | v53 | Dec 31 | Leaving the half pipe, air camera, time sounds |
 | v54 | Dec 31 | Directional lip tricks, wall rides |
 | v55 | Jan 1 | Smaller rats, more finished objects |
+| v56 | Jan 1 | Create, name and save characters |
 
 ### Finding the feel (v1 to v10)
 
@@ -300,12 +301,17 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Asked for:** lip tricks on Y with a direction; wall riding with an ollie off the wall for even more height.
 - **What:** eight directions for eight lip tricks. Wall rides work on nearly every wall and tall building, and a full jump off a wall reaches about 26 feet against 12 from the ground. A "RIDE THE WALL" wall was added to the drain.
 
-### The finish (v55)
+### The finish and saved characters (v55, v56)
 
 **v55, 2:20 AM on January 1: smaller rats, more finished objects**
 - **Asked for:** a slightly smaller rat, and more detail and shape on the objects for a slightly finished, polished feel, while staying low poly.
 - **What:** both rats are 14% smaller. Edges are cut at an angle so they catch the light, and things get a little darker where they meet the ground. Ramps are made of boards with a steel plate to roll in on; rails have joints, end caps and bolted feet; ledges have steel edges; cars have wheel arches, windows with pillars, bumpers and mirrors; trees have faceted leaves and branches; buildings have window sills, cornices, awnings and things on the roof. The storm drain got lit windows behind the walls, pillars, grates, bridge beams and a real fan. Robot cats got a snout, whiskers, a collar and bolted plates.
 - **Claude's choices:** the 14%, and that the menus show the rat at the same size on screen as before. Only the picture changed: speed, jumps, reach and what the rat bumps into are exactly as in v54 (checked with an identical 30-second run in both versions).
+
+**v56, 8:45 PM on January 1: create, name and save characters**
+- **Asked for:** the ability to create, name and save customized characters.
+- **What:** until now there were two rats, and a new look always replaced an old one. Now there is a list of saved characters, each with its own name, look, and skateboard or rollerblades. New characters can be made from scratch or copied from another one, renamed, and deleted. The start screen and the pause menu step through them, and in Two players each player picks one. Undo brings back how a character looked when the screen was opened.
+- **Claude's choices:** up to 30 characters; the two original rats stay and can't be deleted; every change is saved at once, so nothing is lost by leaving the screen; deleting asks first; a character without a name is called "Rat 3" and so on. Starting the story over now takes the earned items off every character, not only the one on show.
 
 ## 3. Decisions that were later replaced
 
@@ -671,6 +677,8 @@ Map data © OpenStreetMap contributors and Overture Maps Foundation, under the O
 
 Split screen, one rat each, with two controllers or one controller and the keyboard. Skate freely, or battle for two minutes with up to 15 seconds extra to land a last combo. It works in the storm drain, the city and the three locations.
 
+Each player picks a character with the arrows on the card once there are more than two; the same one can't be picked twice.
+
 - Pause and Slow change the level for both players. Rewind only takes back your own rat.
 - Back or N drops you beside your partner at the cost of your combo.
 - If the computer cannot keep up with drawing everything twice, sharpness goes down first and shadows last.
@@ -699,13 +707,19 @@ Split screen, one rat each, with two controllers or one controller and the keybo
 
 ## 13. Customization and unlocks
 
-Each of the two rats has its own saved look. "Surprise me" picks a random one. Customization opens from the start screen or the pause menu, without ending the run.
+The game comes with two rats, and the player can add more characters, up to 30 in all. Each has its own saved name, look and ride. "Characters" on the start screen or in the pause menu opens the list, without ending the run.
+
+- **New character** starts a plain rat in random colors. **Copy this one** starts from the one on show. Both go straight to the name.
+- **Delete** asks first. The two original rats can't be deleted.
+- **Surprise me** picks a random look, **Undo** goes back to how the character was when the screen was opened, **Reset** goes back to the plain outfit and keeps the name.
+- Every change is saved at once, in the browser the game is played in. The web page, the zip and other computers each have their own list. If the browser refuses to store anything, the screen says so.
+- Stored under `skaterat.rat` and `skaterat.rat2` (the two original rats, as before v56) and `skaterat.chars` (the others). Saved looks are checked when they load, so unknown items fall back to the plain outfit.
 
 The default skateboarder is gray with a yellow hoodie and a red backwards cap. The default rollerblader is cinnamon with a teal T-shirt, a pink helmet and shades.
 
 | Tab | Setting | Choices |
 |---|---|---|
-| Name | Name | Up to 12 characters, typed or picked on screen. Can be printed on the shirt or board |
+| Characters | Name | Up to 12 characters, typed or picked on screen. Can be printed on the shirt or board |
 | Fur | Color | Gray, White, Black, Brown, Cinnamon, Cream, Blue gray, Pink, Purple, Teal, Green, Gold, Red, Orange, Mint, Lavender |
 | Fur | Markings: pick as many as you like | None, Light snout, Eye patch, Rosy cheeks, Stripe, Freckles, Buck teeth, Whisker tuft |
 | Fur | Ears, nose, paws and tail | Pink, Peach, Rose, Brown, Charcoal, Blue, Purple, Green, Gold, Cream |
@@ -871,7 +885,8 @@ There are no sound files and no music. Every sound is made live from tones and f
 | `polish.js`, `polish-drain.js` | 113 | The finish on objects: cut edges, boards, rails, cars, trees, buildings, and the storm drain's trims |
 | `blades.js` | 168 | Rollerblading rat |
 | `cleveland-look.js` | 143 | Shared drawing for the locations |
-| `duo.js` | 130 | Two players |
+| `duo.js` | 133 | Two players |
+| `chars.js` | 38 | The list of saved characters |
 | `places.js` | 101 | Location goals, finds, map |
 | `look-ohio.js`, `look-square.js`, `look-wade.js` | 203 | The look of each location |
 | `placepics.js` | 6 | Menu pictures |
@@ -895,7 +910,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 ## 20. Testing, known issues and open questions
 
-**Testing.** Automated checks (the `tests/` folder holds 169 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
+**Testing.** Automated checks (the `tests/` folder holds 171 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
 
 **Known issues**
 - A full rush line is meant to double the length of a time power. That has never worked and was left alone because it would make the game easier.

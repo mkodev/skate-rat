@@ -327,7 +327,7 @@ const SKINS = [['Pink', '#f39a9d'], ['Peach', '#f7c09a'], ['Rose', '#d9607a'], [
 const FURS = [['Gray', '#8b7f86'], ['White', '#f1ebe2'], ['Black', '#46404c'], ['Brown', '#8a5f42'], ['Cinnamon', '#c47a45'], ['Cream', '#e8cfa4'], ['Blue gray', '#6f8499'], ['Pink', '#f7a6c4'], ['Purple', '#9a7bd0'], ['Teal', '#4fb3a9'], ['Green', '#7cc47f'], ['Gold', '#eebb3c'], ['Red', '#c9483a'], ['Orange', '#e8893b'], ['Mint', '#a8dcc4'], ['Lavender', '#c3b2e6']];
 // each field: [key, label, choices]. A choice is a style name, or [name, color].
 const TABS = [
-  ['Name', []],
+  ['Characters', []],
   ['Fur', [['fur', 'Color', FURS], ['mark', 'Markings: pick as many as you like', ['None', 'Light snout', 'Eye patch', 'Rosy cheeks', 'Stripe', 'Freckles', 'Buck teeth', 'Whisker tuft'], 'many'], ['skin', 'Ears, nose, paws and tail', SKINS]]],
   ['Shirt', [['shirt', 'Style', ['Hoodie', 'T-shirt', 'Jersey', 'Tank top', 'Overalls', 'Varsity jacket', 'Puffer vest', 'No shirt']], ['shirtC', 'Color', COLS], ['print', 'Print', ['No print', 'Stripes', 'Plaid', 'Cheese', 'Bolt', 'Rat skull', 'Star', 'Heart', 'Paw', 'Rewind', 'Dots', 'Camo', 'Pizza', 'Flowers', 'Flames', 'Checkers', 'Name']], ['printC', 'Print and trim color', COLS]]],
   ['Pants', [['legs', 'Style', ['Long pants', 'Shorts', 'Track pants', 'Ripped jeans', 'Kilt']], ['pantsC', 'Pants', COLS], ['shoes', 'Shoe style', ['Sneakers', 'High tops', 'Rain boots', 'Bunny slippers', 'Wheat boots']], ['shoeC', 'Shoes', COLS]]],
@@ -345,12 +345,18 @@ const NAMEMAX = 12, cleanName = v => [...String(v).replace(/[^\p{L}\p{N} .'!-]/g
 const valOf = c => Array.isArray(c) ? c[1] : c;
 // markings are a list, because a rat can have several. Rats saved with a single marking still load.
 const marksOf = v => { const l = Array.isArray(v) ? v : [v]; return TABS[1][1][1][2].slice(1).filter(n => l.includes(n)); };
-const RATKEY = ['skaterat.rat', 'skaterat.rat2'], RATS = STOCK.map(r => ({ ...r, mark: [...r.mark] })); let who = 0;
-RATS.forEach((r, i) => { try { const v = JSON.parse(localStorage.getItem(RATKEY[i]) || 'null'); if (v) { r.name = cleanName(v.name || ''); for (const [, fs] of TABS) for (const [k, , opts, many] of fs) if (many) r[k] = marksOf(v[k]); else if (opts.some(c => valOf(c) === v[k])) r[k] = v[k]; } } catch {} });
-try { who = localStorage.getItem('skaterat.who') === '1' ? 1 : 0; } catch {}
-let RAT = RATS[who];
-const saveRat = () => { try { localStorage.setItem(RATKEY[RATS.indexOf(RAT)], JSON.stringify(RAT)); localStorage.setItem('skaterat.who', String(who)); } catch {} };
-const blades = () => RAT.ride === 'Rollerblades', ratName = r => r.name.trim() || (r.ride === 'Rollerblades' ? 'Rollerblader' : 'Skateboarder');
+// the characters: the two rats the game comes with, then the ones the player made. Each keeps its own name and look, and is saved in the browser.
+// A made character carries a number (`no`), which names it until the player does.
+const RATKEY = ['skaterat.rat', 'skaterat.rat2'], CHARKEY = 'skaterat.chars', RATMAX = 30, RATS = STOCK.map(r => ({ ...r, mark: [...r.mark] })); let who = 0;
+// a saved look is never trusted: only names and choices that exist in the closet are taken over
+const wearSaved = (r, v) => { r.name = cleanName(v.name || ''); for (const [, fs] of TABS) for (const [k, , opts, many] of fs) if (many) r[k] = marksOf(v[k]); else if (opts.some(c => valOf(c) === v[k])) r[k] = v[k]; return r; };
+const madeNo = n => { const used = RATS.map(r => r.no); if (Number.isInteger(n) && n > 2 && n < 1e6 && !used.includes(n)) return n; for (n = 3; used.includes(n);) n++; return n; };
+RATS.forEach((r, i) => { try { const v = JSON.parse(localStorage.getItem(RATKEY[i]) || 'null'); if (v) wearSaved(r, v); } catch {} });
+try { const l = JSON.parse(localStorage.getItem(CHARKEY) || '[]'); if (Array.isArray(l)) for (const v of l) if (v && typeof v === 'object' && RATS.length < RATMAX) RATS.push({ ...wearSaved({ ...RAT0, mark: [] }, v), no: madeNo(v.no) }); } catch {}
+try { const n = +localStorage.getItem('skaterat.who'); if (RATS[n]) who = n; } catch {}
+let RAT = RATS[who], ratsKept = true; // ratsKept: false when the browser refuses to store anything
+const saveRat = (r = RAT) => { const i = RATS.indexOf(r); try { if (i === 0 || i === 1) localStorage.setItem(RATKEY[i], JSON.stringify(r)); else localStorage.setItem(CHARKEY, JSON.stringify(RATS.slice(2))); localStorage.setItem('skaterat.who', String(who)); ratsKept = true; } catch { ratsKept = false; } };
+const blades = () => RAT.ride === 'Rollerblades', ratName = r => r.name.trim() || (r.no ? `Rat ${r.no}` : r.ride === 'Rollerblades' ? 'Rollerblader' : 'Skateboarder');
 // obstacles the player can switch off. Lessons always have them, because some lessons are about them.
 const OBST = [['cats', 'Robot cats and cops'], ['traps', 'Rat traps'], ['fan', 'The fan']], obst = { cats: 1, traps: 1, fan: 1 };
 try { const v = JSON.parse(localStorage.getItem('skaterat.obst') || 'null'); if (v) for (const [k] of OBST) if (v[k] === 0) obst[k] = 0; } catch {}
@@ -1599,14 +1605,10 @@ function goHome() {
 }
 /* the customize screen */
 const RNAMES = ['Gouda', 'Nibbles', 'Cheddar', 'Brie', 'Skidmark', 'Whiskers', 'Ratatat', 'Grindy', 'Squeak', 'Munster', 'Scurry', 'Kickrat', 'Ollie', 'Feta'];
-function setRat(o) { Object.assign(RAT, o); RAT.mark = marksOf(RAT.mark); saveRat(); R3?.wear(RAT); drawWho(); $('tag').textContent = RAT.name; $('tag').hidden = !RAT.name; }
-// the two rats, side by side on the start screen and above the wardrobe
-function pickRat(i) { if (i === who) return; who = i; RAT = RATS[i]; setRat({}); shown[1] = atHome() ? homeText() : shown[1]; if (atHome()) $('ml').textContent = shown[1]; if (card === 'custom') drawTab(); }
-function drawWho() { document.querySelectorAll('.who').forEach(w => { w.innerHTML = RATS.map((r, i) => `<button data-i="${i}" aria-pressed="${i === who}">${esc(ratName(r))}</button>`).join(''); [...w.children].forEach(b => b.onclick = () => { audio(); const at = w.id; pickRat(+b.dataset.i); $(at).children[+b.dataset.i].focus(); }); }); }
-drawWho();
+//@include chars.js
 let fit = null;
 function openCustom() {
-  audio(); turn = 0; if (!atHome()) { fit = { S, hist, a: view.a, map: MAP, duo }; if (duo) { duo.ps[0] = mine(); quitDuo(); } setMap('drain'); S = fresh(); hist = []; view.a = 0; view.free = 0; emit('place'); }
+  audio(); turn = 0; asking = false; before.clear(); if (!atHome()) { fit = { S, hist, a: view.a, map: MAP, duo }; if (duo) { duo.ps[0] = mine(); quitDuo(); } setMap('drain'); S = fresh(); hist = []; view.a = 0; view.free = 0; emit('place'); }
   showCard('custom'); setTab(0);
 }
 function drawObst(keep) {
@@ -1625,16 +1627,19 @@ $('camb').onclick = () => { audio(); setCam(camV ? 0 : 1); }; setCam(camV);
 function openObst() { audio(); if (card === 'obst') return void showCard(atHome() ? '' : 'controls'); showCard('obst'); $('olist').querySelector('button').focus(); }
 const closeCard = () => { if (card === 'custom') return closeCustom(); const b = $(card === 'lessons' ? 'tutb' : card === 'obst' ? 'obsb' : card === 'two' ? 'duob' : card === 'tapes' ? 'tapb' : card === 'moves' ? 'movb' : card === 'places' ? 'locb' : 'ctlb'); showCard(atHome() ? '' : 'controls'); b.focus(); };
 function closeCustom() {
+  if (asking) { asking = false; drawTab(); return void $('cdel').focus(); } // going back from "Delete?" only keeps the character
   RAT.name = RAT.name.trim(); setRat({}); if (fit?.duo) { setMap(fit.map); duo = fit.duo; fit = null; take(duo.ps[0]); duoOn(); for (const i of [1, 0]) as(i, () => emit('place')); showCard('controls'); return void $('custb').focus(); } if (fit) { S = fit.S; hist = fit.hist; view.a = fit.a; setMap(fit.map); fit = null; emit('place'); showCard('controls'); return void $('custb').focus(); }
   shown[1] = homeText(); $('ml').textContent = shown[1]; showCard(''); $('custb').focus();
 }
-function setTab(i) { tab = (i + TABS.length) % TABS.length; turn = 0; drawTab(); $('tabs').children[tab].focus(); }
+function setTab(i) { tab = (i + TABS.length) % TABS.length; turn = 0; asking = false; drawTab(); $('tabs').children[tab].focus(); }
 function drawTab(keep) {
+  $('who2').hidden = tab === 0; // the list of characters is right there
   $('tabs').innerHTML = TABS.map(([n], i) => `<button class="${i === tab ? 'on' : ''}" aria-pressed="${i === tab}">${n === 'Board' && blades() ? 'Blades' : n}</button>`).join(''); [...$('tabs').children].forEach((b, i) => b.onclick = () => setTab(i));
   const hide = k => (blades() ? boardOnly : bladeOnly).includes(k) || (k === 'hatC' && ['No hat', 'Police cap'].includes(RAT.hat)) || (k === 'tailC' && !['Bow', 'Stripes'].includes(RAT.tail)) || (k === 'print' && RAT.shirt === 'Puffer vest') || (k === 'specsC' && RAT.specs === 'No glasses') || (k === 'artC' && ['Plain', 'Rainbow', 'Taxi', 'Subway', 'Pizza', 'Skyline'].includes(RAT.art)) || (k === 'backC' && RAT.back === 'Nothing') || (k === 'neckC' && ['Nothing', 'Gold rope', 'Hourglass'].includes(RAT.neck)) || (k === 'gloveC' && RAT.glove === 'Bare paws') || (k === 'shoeC' && RAT.shoes === 'Wheat boots') || (RAT.shirt === 'No shirt' && ['shirtC', 'print', 'printC'].includes(k)) || (k === 'printC' && RAT.print === 'No print' && !['Jersey', 'Varsity jacket', 'Puffer vest'].includes(RAT.shirt));
   const box = $('opts');
   if (tab === 0) {
-    box.innerHTML = `<label for="nmi">Your rat's name</label><div class="row"><input id="nmi" maxlength="${NAMEMAX}" autocomplete="off" spellcheck="false" placeholder="Type a name"><button id="rnm">Random name</button></div><div id="osk">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].map(c => `<button data-c="${c}">${c}</button>`).join('')}<button data-c=" " class="w">Space</button><button data-c="del" class="w">Delete</button></div>`;
+    box.innerHTML = charsHtml() + `<label for="nmi">Name</label><div class="row"><input id="nmi" maxlength="${NAMEMAX}" autocomplete="off" spellcheck="false" placeholder="Type a name"><button id="rnm">Random name</button></div><div id="osk">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].map(c => `<button data-c="${c}">${c}</button>`).join('')}<button data-c=" " class="w">Space</button><button data-c="del" class="w">Backspace</button></div>`;
+    wireChars();
     const inp = $('nmi'), put = v => { inp.value = cleanName(v); setRat({ name: inp.value }); }; inp.value = RAT.name; inp.oninput = () => { const v = cleanName(inp.value); if (v !== inp.value) inp.value = v; setRat({ name: v }); };
     $('rnm').onclick = () => { let n; do n = RNAMES[Math.floor(Math.random() * RNAMES.length)]; while (n === RAT.name); put(n); };
     $('osk').querySelectorAll('button').forEach(b => b.onclick = () => { const c = b.dataset.c, v = [...inp.value]; put(c === 'del' ? v.slice(0, -1).join('') : inp.value + (v.length && v.at(-1) !== ' ' ? c.toLowerCase() : c)); });
@@ -1662,9 +1667,9 @@ function finish() {
 }
 $('play').onclick = () => { audio(); if (tut || $('play').textContent === 'Keep skating') resume(); else if (duo) beginDuo(); else if (inBoss()) beginBoss(); else begin(); };
 $('bossb').onclick = () => { audio(); beginBoss(); };
-$('duob').onclick = openDuo; $('dgo').onclick = beginDuo; $('dswap').onclick = () => { audio(); duoSet.first = 1 - duoSet.first; drawDuo(); }; $('dseat').onclick = () => { audio(); seats = [null, null]; drawDuo(); };
+$('duob').onclick = openDuo; $('dgo').onclick = beginDuo; $('dswap').onclick = () => { audio(); duoSet.rats = duoRats().reverse(); drawDuo(); }; $('dseat').onclick = () => { audio(); seats = [null, null]; drawDuo(); };
 $('storyb').onclick = () => { audio(); beginStory(); }; $('again').onclick = () => duo ? beginDuo() : inBoss() ? beginBoss() : inPlace() ? beginPlace(MAP) : begin(); $('homeb').onclick = goHome; $('custb').onclick = openCustom; $('obsb').onclick = openObst; $('ctlb').onclick = () => showCard(card === 'controls' ? '' : 'controls');
-$('cdone').onclick = closeCustom; $('crand').onclick = surprise; $('creset').onclick = () => { setRat({ ...STOCK[who], name: RAT.name }); drawTab(); }; $('cturn').onclick = () => { turn += Math.PI / 2; };
+$('cdone').onclick = () => { asking = false; closeCustom(); }; $('cundo').onclick = undoRat; $('crand').onclick = surprise; $('creset').onclick = () => { setRat({ ...(STOCK[who] || { ...STOCK[+blades()] }), name: RAT.name }); drawTab(); }; $('cturn').onclick = () => { turn += Math.PI / 2; };
 { let px = null; $('menu').addEventListener('pointerdown', e => { if (card === 'custom' && !e.target.closest('#custom')) px = e.clientX; }); addEventListener('pointermove', e => { if (px !== null) { turn -= (e.clientX - px) * .01; px = e.clientX; } }); addEventListener('pointerup', () => { px = null; }); }
 showCard(''); $('ml').textContent = shown[1]; $('tutb').onclick = () => { audio(); lessonList($('lessons').hidden); }; $('skip').onclick = () => { resume(); skipLesson(); }; $('leave').onclick = () => leaveTut();
 $('padreset').onclick = $('rstc').onclick = resetControls;
@@ -1993,7 +1998,7 @@ function askReplay(b) {
 }
 function drawReplay() { const b = $('replay'); clearTimeout(sureT); if (b.dataset.sure && phase === 'menu') $('ml').textContent = inCity() ? pauseLead() : shown[1]; delete b.dataset.sure; b.textContent = 'Start story over'; b.hidden = !storyStarted() || !!tut || !!duo || !(atHome() || inCity()); }
 $('replay').onclick = () => { audio(); askReplay($('replay')); }; storyUp = true; drawReplay();
-function resetStory() { earned = { slices: 0, wiz: 0, boots: 0 }; try { localStorage.removeItem('skaterat.earned'); } catch {} story = STORY0(); saveStory(); for (const u of [...UNLOCKS, ['shoes', 'Wheat boots']]) if (RAT[u[0]] === u[1]) RAT[u[0]] = RAT0[u[0]]; }
+function resetStory() { earned = { slices: 0, wiz: 0, boots: 0 }; try { localStorage.removeItem('skaterat.earned'); } catch {} story = STORY0(); saveStory(); for (const u of [...UNLOCKS, ['shoes', 'Wheat boots'], ['neck', 'Hourglass']]) for (const r of RATS) if (r[u[0]] === u[1]) r[u[0]] = RAT0[u[0]]; for (const r of RATS.slice(0, 3)) saveRat(r); }
 /* what the story puts on the screen */
 let mapBase = null, mapKey = ''; const MW = 104, MH = 214, mpx = x => (97 - x) / 194 * MW, mpz = z => (CZ1 - z) / (CZ1 - CZ0) * MH;
 const targetNow = () => warm ? warm.i : S.bt ? S.bt.i : owned() && !story.wiz ? 'wiz' : TURFS.findIndex(t => !story.own[t.id]);
@@ -2264,7 +2269,7 @@ async function boot() {
     if (roll) { const [v, f] = rollOf(S.p); roll.gain.value = phase === 'play' && sound && !still ? v : 0; const k = bent(); roll.freq.value = f * (PITCH[k] || 1); tape?.(sound && !still ? k : ''); }
     if (!window.__quiet) { hud(dt); R3.draw(still ? 0 : dt); recPic(); }
   };
-  window.__game = { beginPlace, REAL, MAPS, inSolid, roofAt, moveNames: () => [...FLIPS, ...GRABS, ...GRINDS, ...LIPS].map(q => q[0]).concat(GRINDS.map((_, i) => gname({ gk: i, dark: 1 }))), bladeName: n => BLADE[n] || n, words: { WORDS, HUGE, POWERW, comic, five: fiveShow, comboWord, get pop() { return popv; } }, get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
+  window.__game = { beginPlace, REAL, MAPS, inSolid, roofAt, moveNames: () => [...FLIPS, ...GRABS, ...GRINDS, ...LIPS].map(q => q[0]).concat(GRINDS.map((_, i) => gname({ gk: i, dark: 1 }))), bladeName: n => BLADE[n] || n, words: { WORDS, HUGE, POWERW, comic, five: fiveShow, comboWord, get pop() { return popv; } }, get film() { return film; }, get rec() { return rec; }, shelf, openTapes, openFilm, closeFilm, recToggle, filmGo, filmPut, setMode, setAngle, addShot, lookOf, lineX, bodyOf, filmOut, get R3() { return R3; }, get frozen() { return frozen; }, get down() { return down; }, canUse, chargeCount, sparkOn: () => R3?.hopRing.visible, stepPigeons, birdPose, flocks, findHop, obst, setObst, setEasy, get view() { return view; }, get duo() { return duo; }, as, sw, beginDuo, get seats() { return seats; }, takeSeat, duoSet, reunite, stick(x, y) { stickX = x; stickY = y; }, get S() { return S; }, get phase() { return phase; }, step, press, release, advance, begin, done, get RAILS() { return RAILS; }, get SOLIDS() { return SOLIDS; }, solidH, groundY, get story() { return story; }, WIZ, meetWiz, get talk() { return talk; }, nextTalk, get warm() { return warm; }, set warm(v) { warm = v; }, startBattle, startWarm, meet, beginStory, replayStory, get earned() { return earned; }, goHome, SLICES, TURFS, COPS, CLINES, get MAP() { return MAP; }, resetStory, saveStory, lockOf, get wheat() { return R3?.wheat; }, info: () => R3.info(), get hist() { return hist; }, get LINES() { return LINES; }, get CHEESE() { return CHEESE; }, get GEMS() { return GEMS; }, get tut() { return tut; }, LESSONS, startLesson, setRat, setCam, get camV() { return camV; }, get camPos() { return R3.camPos; }, get TRAPS() { return TRAPS; }, get RAT() { return RAT; }, RATS, get who() { return who; }, pickRat, newRat, dropRat, TABS, get card() { return card; }, get PAD() { return PAD; }, get KEYS() { return KEYS; }, get bind() { return bind; }, get fx() { return R3?.fx; }, beginBoss, BOBS, BWARN, BFIN, BK, bossGap, get bossed() { return bossed; }, set bossed(v) { bossed = v; }, turnIn, pitchIn, get rag() { return R3?.rag; }, comic };
   requestAnimationFrame(frame);
 }
 function react(e) {
@@ -2896,7 +2901,7 @@ function build(THREE) {
   function mate() { const c = views[duo.i].cam, o = duo.ps[1 - duo.i].S.p, p = S.p, z = nearZ(o.z, p.z), h = Math.tan(c.fov * Math.PI / 360); mateV.set(o.x, o.y + 2.55, z).applyMatrix4(c.matrixWorldInverse); const k = 1 / Math.max(.5, Math.abs(mateV.z)); return [.5 + mateV.x * k / h / c.aspect / 2, .5 - mateV.y * k / h / 2, mateV.z < -.5, Math.hypot(o.x - p.x, o.y - p.y, z - p.z)]; }
   function split(on) {
     if (on) { if (rigs.length < 2) rigs.push(makeRat()); if (views.length < 2) newView(newCam()); } two = on; eased(0); if (on) lagN = -90; if (rigs[1]) rigs[1].show(on); for (const v of views) v.mesh.visible = false;
-    if (on) duo.rats.forEach((n, i) => rigs[i].wear(RATS[n])); else { eye(0); rig.wear(RAT); }
+    if (on) duo.rats.forEach((n, i) => rigs[i].wear(n)); else { eye(0); rig.wear(RAT); }
   }
   // everything one player sees: the world around their rat, then their camera. dw moves the world and is 0 for the second player, who shares it
   function view1(dt, dw = dt) {
