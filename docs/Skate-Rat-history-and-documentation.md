@@ -1,11 +1,11 @@
 # Skate Rat: full history and game documentation
 
-This document covers every version of the Skate Rat prototype up to **v61** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 to v61 changed only the picture, and v56 added saved characters.
+This document covers every version of the Skate Rat prototype up to **v62** (January 2, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 to v62 changed only the picture, and v56 added saved characters.
 
 | | |
 |---|---|
 | Play | https://mkodev.github.io/skate-rat/ |
-| Source code | https://github.com/mkodev/skate-rat (versions v37 to v61) |
+| Source code | https://github.com/mkodev/skate-rat (versions v37 to v62) |
 | Design document | https://claude.ai/artifact/DwhVcEdJbGGp74RmgsszV7 |
 | Story and mechanic ideas, not built | https://claude.ai/artifact/QuYANn7RZJ95uPtuDhEbFx |
 | Made with | One web page, three.js 0.170.0, about 5,200 lines of source |
@@ -125,6 +125,7 @@ These were agreed before the first line of code:
 | v59 | Jan 1 | New animation for every other trick, on the board and on rollerblades |
 | v60 | Jan 1 | New effects for sparks, dust, landings, speed, time powers and combos, and Graphics options |
 | v61 | Jan 1 | New look for the storm drain |
+| v62 | Jan 2 | New look for New Rat City |
 
 ### Finding the feel (v1 to v10)
 
@@ -355,6 +356,14 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Around it:** trees, hanging plants, lamps, new buildings, a pale skyline and clouds. The stream and the water jets have angular highlights.
 - **Claude's choices:** everything you can grind is red (rails, ledge edges, the hanging pipe, light posts, the edge of the half pipe); the fan is dark and yellow because it is a danger; the paintings are paler than before.
 - **Unchanged:** layout, controls, speeds, jumps, score and collisions. An identical run ends with the same score at the same place as in v60. 12 percent fewer draw calls and 6 percent more triangles than v60.
+
+**v62, 12:08 AM on January 2: new look for New Rat City**
+- **Asked for:** step E of the plan above, the second place: the same finish as the storm drain. Shown with before and after pictures and a clip, and approved.
+- **Streets:** asphalt and paving cut into large plain shapes, a painted skate lane, street names and signs on the road, and painted circles on the crossings. The lines of a turf are slanted dashes in the color of its owner.
+- **Buildings:** brownstones with stoops, stone, brick and glass fronts, 14 kinds of shops with windows of their own, fire escapes, water towers, wall paintings and new billboards. The bridge has stone piers with pointed arches.
+- **Parks and river:** lawns with flower beds, a stone fountain, rat heads on the arch, and waves and large words on the river wall. Behind them stand a pale skyline, sailing boats, clouds and cool shadows.
+- **Claude's choices:** everything you can grind is red (round rails, ledges, and the first and last light post of every row; yellow and green before); the steps of Crumbs Square are pink so nobody takes them for rails.
+- **Unchanged:** layout, controls, speeds, jumps, score and collisions. An identical run of 100 seconds ends with the same score at the same places as in v61. 9 percent fewer triangles than v61 in High and 5 percent more in Low; opening the city takes about 0.4 seconds longer.
 
 ## 3. Decisions that were later replaced
 
@@ -833,7 +842,7 @@ The 20 shared colors: Cheese, Orange, Red, Pink, Purple, Denim, Blue, Sky, Teal,
 
 - **Toon shading:** three brightness steps on every surface.
 - **Finish (v55):** angled edges on every box above a small size, slightly lighter than the sides in the built-up maps; soft darkening near the ground; boards, trims, bolts and joints from `polish.js`. Still parts are poured together by material, so the drain needs fewer draw calls than in v54 (413 instead of 609 at the start) although it has more triangles.
-- **Light:** one warm sun with soft shadows (2048 × 2048) plus a sky light. The sky fades from teal to cream, and peach fog `#f7c79a` hides the distance between 60 and 165 meters. The storm drain has a light of its own (`DRAINSKY` in `game.js`): a bluer sky, cooler shadows and a slightly stronger sun.
+- **Light:** one warm sun with soft shadows (2048 × 2048) plus a sky light. The sky fades from teal to cream, and peach fog `#f7c79a` hides the distance between 60 and 165 meters. The storm drain has a light of its own (`DRAINSKY` in `game.js`): a bluer sky, cooler shadows and a slightly stronger sun. New Rat City has one too (`CITYSKY`), where the haze starts at 48 and ends at 215 meters; parts of the city that the haze hides completely are not drawn.
 - **No image files for the world:** concrete, brick, murals, signs, shirts and board graphics are painted in code as the game starts.
 - **Rats (v57):** built from rings of points joined into flat faces (`rat-model.js`), so every face is a deliberate plane. Worn items are merged by material when the rat is made. A soft light edge is added to the rats only.
 - **Shapes:** rats, cats, buildings, trains and pigeons are built in code from simple forms. No imported 3D models.
@@ -843,7 +852,7 @@ The 20 shared colors: Cheese, Orange, Red, Pink, Purple, Denim, Blue, Sky, Teal,
 
 **Effects:** dust from pushes and reverts, sparks on wires, splashes, debris from smashed things, speed lines, a colored glow at the screen edge for a running power, the spark that marks a Grind Hop, and growing combo bursts.
 
-**Level art:** wall paintings in the drain, cut out of flat polygons with letters built from strokes ("SKATE RAT", "NO CATS", "LAND IT", "BEND TIME"); billboards, taxis, steam and a statue in the harbor in the city; fruit stands and a tiled vault in the market hall; rat versions of famous paintings at Wade Oval.
+**Level art:** wall paintings in the drain, cut out of flat polygons with letters built from strokes ("SKATE RAT", "NO CATS", "LAND IT", "BEND TIME"); billboards, shop windows, wall paintings, words on the road and the river wall, taxis, steam and a statue in the harbor in the city; fruit stands and a tiled vault in the market hall; rat versions of famous paintings at Wade Oval.
 
 ## 15. Camera
 
@@ -933,7 +942,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 | File in `src/` | Lines | Contents |
 |---|---|---|
-| `game.js` | 2,938 | Rules, physics, levels, menus, sound, display, drawing |
+| `game.js` | 2,887 | Rules, physics, levels, menus, sound, display, drawing |
 | `rat.js` | 463 | Skateboarding rat, clothes, ragdoll, idle moves |
 | `rat-model.js` | 66 | The shapes of the rat and the board |
 | `rat-moves.js` | 187 | The moves on the skateboard and the face |
@@ -941,7 +950,9 @@ There are no sound files and no music. Every sound is made live from tones and f
 | `cleveland.js` | 287 | Layout of the three locations |
 | `index.html` | 210 | Page, menus, styles |
 | `polish.js` | 87 | The finish on objects: cut edges, boards, rails, cars, trees and buildings |
-| `drain-look.js` | 156 | How the storm drain looks: floor, walls, rails, water, bridges, city and clouds |
+| `paint.js` | 34 | Painting with flat polygons: letters, rat and cat heads, and shapes cut into a floor |
+| `drain-look.js` | 134 | How the storm drain looks: floor, walls, rails, water, bridges, city and clouds |
+| `city-look.js` | 231 | How New Rat City looks: streets, buildings, shops, signs, parks, river wall and skyline |
 | `effects.js` | 139 | Sparks, dust, broken parts, trails, ghosts and the gray world of Pause |
 | `blades.js` | 182 | Rollerblading rat |
 | `cleveland-look.js` | 143 | Shared drawing for the locations |
@@ -970,7 +981,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 ## 20. Testing, known issues and open questions
 
-**Testing.** Automated checks (the `tests/` folder holds 192 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
+**Testing.** Automated checks (the `tests/` folder holds 197 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
 
 **Known issues**
 - A full rush line is meant to double the length of a time power. That has never worked and was left alone because it would make the game easier.

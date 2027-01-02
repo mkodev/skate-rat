@@ -1,0 +1,6 @@
+// New Rat City from any point: [HTML=…] [LOW=1] node cyfree.mjs <prefix> name=x,y,z,tx,ty,tz …   (camera at x y z, looking at tx ty tz)
+import { open } from './shot_out.mjs'; import { dlib } from './dlib.mjs';
+const E = process.env, [pre, ...list] = process.argv.slice(2), { b, pg, errs } = await open({ width: +E.W || 1280, height: +E.H || 720 }); await pg.evaluate(dlib); if (E.LOW) await pg.evaluate(() => G.setGfx('low', 1)); await pg.addStyleTag({ content: 'body>*:not(canvas){visibility:hidden!important}' });
+await pg.evaluate(() => { __norender = true; G.beginStory(); A(8); const c = G.R3.views[0].cam, up = Object.getPrototypeOf(c).updateMatrixWorld; c.updateMatrixWorld = function (f) { if (window.__free) { const q = __free; this.position.set(q[0], q[1], q[2]); this.up.set(0, 1, 0); this.lookAt(q[3], q[4], q[5]); } up.call(this, f); }; });
+for (const s of list) { const [n, v] = s.split('='); await pg.evaluate(q => { const p = G.S.p; Object.assign(p, { st: 'ground', x: q[3], s: q[3], z: q[5], y: 0, vz: 0, vs: 0, vx: 0, vy: 0, safe: 9 }); __free = q; __norender = false; A(2); __norender = true; }, v.split(',').map(Number)); await pg.screenshot({ path: `${pre}-${n}.jpg`, type: 'jpeg', quality: 92 }); }
+console.log(pre, errs.filter(e => !/GL|ERR_FAILED/.test(e)).slice(0, 4)); await b.close();
