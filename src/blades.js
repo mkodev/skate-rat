@@ -2,7 +2,7 @@
      The blader faces the way he goes, feet side by side, on the two legs with knees. A pose is a row of numbers the body eases towards:
      height, across, along, lean, tilt, twist, head turn, head nod, then left and right ankle (across, up, along, turn, nod, roll) and left and right hand, seen from the shoulder. */
   const shellBM = mat('#fff6e4'), trimBM = mat('#ff7fb0'), frameM = mat('#2b2833'), WZ = [-.24, -.075, .175, .34], WR = .08, BH = .34; // wheels along the foot, how big they are, how far the ankle is above the ground
-  const fuse = l => { const P = [], N = []; for (const [g0, x, y, z, r, s] of l) { const g = g0.index ? g0.toNonIndexed() : g0.clone(); g.applyMatrix4(new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(r || [0, 0, 0]))), new V(...(s || [1, 1, 1])))); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return o; };
+  const fuse = l => { const P = [], N = []; for (const [g1, x, y, z, r, s] of l) { const g0 = facet(g1), g = g0.index ? g0.toNonIndexed() : g0.clone(); g.applyMatrix4(new THREE.Matrix4().compose(new V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(r || [0, 0, 0]))), new V(...(s || [1, 1, 1])))); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return o; };
   const skates = kick.map((k, n) => {
     const g = new THREE.Group(), out = n ? -1 : 1; k.foot.add(g); k.foot.rotation.order = 'YXZ';
     // two side rails with a gap between the middle wheels: that gap is what sits on a rail
@@ -14,7 +14,7 @@
     mk(cuff, fuse([[new THREE.TorusGeometry(.136, .034, 8, 20), 0, .28, 0, [Math.PI / 2, 0, 0]], [box(.15, .2, .05), 0, .22, .125, [-.06, 0, 0]], [cyl(.162, .16, .045, 20), 0, .2, 0]]), trimBM, 0, 0, 0); mk(cuff, box(.03, .06, .085), steelM, out * .16, .2, .05);
     mk(g, fuse([[box(.272, .05, .07), 0, .05, .165, [.45, 0, 0]], [new THREE.SphereGeometry(.126, 14, 8, 0, TAU, 0, 1.1), 0, -.03, .185, [Math.PI / 2, 0, 0], [1.06, 1.02, 1.03]]]), trimBM, 0, 0, 0);
     mk(g, box(.03, .05, .07), steelM, out * .135, .055, .155);
-    const wheels = WZ.map(z => { const w = new THREE.Group(); w.position.set(0, -BH + WR, z); g.add(w); mk(w, cyl(WR, WR, .058, 18), wheelM, 0, 0, 0, [0, 0, Math.PI / 2]); mk(w, cyl(.036, .036, .066, 5), steelM, 0, 0, 0, [0, 0, Math.PI / 2]); return w; });
+    const wheels = WZ.map(z => { const w = new THREE.Group(); w.position.set(0, -BH + WR, z); g.add(w); mk(w, cyl(WR, WR, .058, 11), wheelM, 0, 0, 0, [0, 0, Math.PI / 2]); mk(w, cyl(.036, .036, .066, 5), steelM, 0, 0, 0, [0, 0, Math.PI / 2]); return w; });
     g.visible = false; return { g, wheels, cuff };
   });
   const cuffTo = () => kick.forEach((k, i) => { iQ.copy(k.foot.quaternion).invert(); iC.subVectors(k.knee.position, k.foot.position).applyQuaternion(iQ).normalize(); if (iC.y < .45) { iC.y = .45; iC.normalize(); } skates[i].cuff.quaternion.setFromUnitVectors(kY, iC); });
@@ -153,9 +153,8 @@
     freeArm(armL, bc[20], bc[21], bc[22]); freeArm(armR, bc[23], bc[24], bc[25]);
     if (LH) hl = LH; if (RH) hr = RH; hlw = clamp(hlw + (LH ? dt * 9 : -dt * 7), 0, 1); hrw = clamp(hrw + (RH ? dt * 9 : -dt * 7), 0, 1);
     wheelA = (wheelA + (p.st === 'ground' || p.st === 'air' || p.st === 'wall' ? v : 0) * dt / WR) % TAU; for (const s of skates) for (const w of s.wheels) w.rotation.x = wheelA;
-    legF.g.visible = legB.g.visible = false;
   }
-  const freeArm = (l, x, y, z) => { iC.set(x, y, z).normalize(); l.g.quaternion.setFromUnitVectors(iDown, iC); l.g.scale.y = 1; l.g.children[1].scale.y = 1; };
+  const freeArm = (l, x, y, z) => { iC.set(x, y, z).normalize(); l.g.quaternion.setFromUnitVectors(iDown, iC); l.g.scale.y = 1; l.paw.scale.y = 1; };
   // the last step of a pose: legs from the hips to the skates, and any hand that holds a skate
   function bladeLegs(p) {
     const phi = p.st === 'ground' ? brl + br : 0, sn = Math.sin(phi), cs = Math.cos(phi), tw = torso.rotation.y * .4;

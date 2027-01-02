@@ -19,6 +19,7 @@ Then open `out/index.html` through a local web server, for example `npx serve ou
 
 - `src/game.js`: the game itself. It pulls in the other files in `src/` with `//@include` lines.
 - `src/rat.js`: the rat and its animations
+- `src/rat-model.js`: the shapes of the rat and the board
 - `src/blades.js`: the rollerblading rat
 - `src/duo.js`: two players
 - `src/film.js`: recordings and the clip editor

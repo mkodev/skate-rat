@@ -2516,6 +2516,7 @@ function build(THREE) {
   // what the start screen is showing: the camera and the rat both follow it
   const stage = () => { const menu = phase === 'menu' && S.t === 0, cus = menu && card === 'custom', tname = TABS[tab][0]; return { menu, cus, tname, onB: cus && (tname === 'Board' || tname === 'Wheels') }; }; // the ride itself is on show
   const RS = .86; // the size of the rats (v55): only the picture, they jump, reach and bump as before
+//@include rat-model.js
 //@include rat.js
   let rig = makeRat(); const rigs = [rig]; rig.wear(RAT); document.fonts?.load('40px "Bowlby One"').then(() => rig.wear(RAT)).catch(() => {});
   /* the painter's kit, shared by every built-up place: everything that never moves is poured into a few big meshes, one per picture and per stretch of street */

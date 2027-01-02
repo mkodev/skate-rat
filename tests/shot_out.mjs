@@ -2,7 +2,7 @@ import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import fs from 'fs';
 export async function open(size={width:1280,height:760}){
  const b=await chromium.launch({...(process.env.SB?{ignoreDefaultArgs:['--hide-scrollbars']}:{}),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const pg=await b.newPage({viewport:size}); const errs=[];
+ const pg=await b.newPage({viewport:size,deviceScaleFactor:+(process.env.DPR||1)}); const errs=[];
  pg.on('pageerror',e=>errs.push(String(e))); pg.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errs.push(m.text().slice(0,300))});
  if(process.env.WHO)await pg.addInitScript(w=>{if(!localStorage.getItem('skaterat.who'))localStorage.setItem('skaterat.who',w)},process.env.WHO); const H={'access-control-allow-origin':'*'};
  await pg.route('**/*',r=>{const u=r.request().url();

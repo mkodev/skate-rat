@@ -1,14 +1,14 @@
 # Skate Rat: full history and game documentation
 
-This document covers every version of the Skate Rat prototype up to **v56** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 changed only the picture, and v56 added saved characters.
+This document covers every version of the Skate Rat prototype up to **v57** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 changed only the picture, and v56 added saved characters.
 
 | | |
 |---|---|
 | Play | https://mkodev.github.io/skate-rat/ |
-| Source code | https://github.com/mkodev/skate-rat (versions v37 to v56) |
+| Source code | https://github.com/mkodev/skate-rat (versions v37 to v57) |
 | Design document | https://claude.ai/artifact/DwhVcEdJbGGp74RmgsszV7 |
 | Story and mechanic ideas, not built | https://claude.ai/artifact/QuYANn7RZJ95uPtuDhEbFx |
-| Made with | One web page, three.js 0.170.0, about 5,100 lines of source |
+| Made with | One web page, three.js 0.170.0, about 5,200 lines of source |
 | Headed for | Unreal Engine, played on a controller |
 
 All dates and times are New York time. "Claude's choice" marks a detail that the request left open and that was never explicitly confirmed, so it is the first place to look when something should feel different.
@@ -120,6 +120,7 @@ These were agreed before the first line of code:
 | v54 | Dec 31 | Directional lip tricks, wall rides |
 | v55 | Jan 1 | Smaller rats, more finished objects |
 | v56 | Jan 1 | Create, name and save characters |
+| v57 | Jan 1 | A more defined rat and board |
 
 ### Finding the feel (v1 to v10)
 
@@ -301,7 +302,7 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Asked for:** lip tricks on Y with a direction; wall riding with an ollie off the wall for even more height.
 - **What:** eight directions for eight lip tricks. Wall rides work on nearly every wall and tall building, and a full jump off a wall reaches about 26 feet against 12 from the ground. A "RIDE THE WALL" wall was added to the drain.
 
-### The finish and saved characters (v55, v56)
+### The finish and saved characters (v55 to v57)
 
 **v55, 2:20 AM on January 1: smaller rats, more finished objects**
 - **Asked for:** a slightly smaller rat, and more detail and shape on the objects for a slightly finished, polished feel, while staying low poly.
@@ -312,6 +313,12 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Asked for:** the ability to create, name and save customized characters.
 - **What:** until now there were two rats, and a new look always replaced an old one. Now there is a list of saved characters, each with its own name, look, and skateboard or rollerblades. New characters can be made from scratch or copied from another one, renamed, and deleted. The start screen and the pause menu step through them, and in Two players each player picks one. Undo brings back how a character looked when the screen was opened.
 - **Claude's choices:** up to 30 characters; the two original rats stay and can't be deleted; every change is saved at once, so nothing is lost by leaving the screen; deleting asks first; a character without a name is called "Rat 3" and so on. Starting the story over now takes the earned items off every character, not only the one on show.
+
+**v57, 9:30 PM on January 1: a more defined rat and board**
+- **Asked for:** keep the polygon look, but more defined, with better animation and better effects. This became a written plan in five steps, each shown before the next one starts: (A) rat and board, (B) ollie, kickflip, one grab, one grind and one landing, (C) the other moves, then the rollerblades, (D) effects, (E) the storm drain, then the other levels, the cats and the bosses. v57 is step A.
+- **What:** the rat has a wedge-shaped snout, brows, cheek fur, a jaw, six whiskers, cupped ears with a rim, hands with a thumb and grouped fingers, elbows, hips, knees, and a tail in nine pieces. The hoodie has a hood, strings, cuffs, a hem and a pocket; shirts have sleeves with hems. Sneakers have soles, toe caps and laces, and the shafts of boots lean with the leg. The feet are held on the deck in every move, where they used to sink through it. The board has a curved nose and tail, visible wood layers, trucks that steer and wheels that spin with the speed. Rats have a thin light edge that lifts them off the background.
+- **Claude's choices:** which details were added, and that the rat stands a little taller, because its bent knees now show. Every hat and every other item was checked on the new shape.
+- **Unchanged:** controls, speeds, jumps, timing, score and collisions. The same blind 30-second run ends at the same spot with the same score as in v56. A fully dressed rat has about 10,600 triangles in 96 pieces, against about 17,800 in 160 before.
 
 ## 3. Decisions that were later replaced
 
@@ -792,6 +799,7 @@ The 20 shared colors: Cheese, Orange, Red, Pink, Purple, Denim, Blue, Sky, Teal,
 - **Finish (v55):** angled edges on every box above a small size, slightly lighter than the sides in the built-up maps; soft darkening near the ground; boards, trims, bolts and joints from `polish.js`. Still parts are poured together by material, so the drain needs fewer draw calls than in v54 (413 instead of 609 at the start) although it has more triangles.
 - **Light:** one warm sun with soft shadows (2048 × 2048) plus a sky light. The sky fades from teal to cream, and peach fog `#f7c79a` hides the distance between 60 and 165 meters.
 - **No image files for the world:** concrete, brick, murals, signs, shirts and board graphics are painted in code as the game starts.
+- **Rats (v57):** built from rings of points joined into flat faces (`rat-model.js`), so every face is a deliberate plane. Worn items are merged by material when the rat is made. A soft light edge is added to the rats only.
 - **Shapes:** rats, cats, buildings, trains and pigeons are built in code from simple forms. No imported 3D models.
 - **Gems:** thick 3D symbols with black edges and a white outer shell. They face the camera and sway a little.
 - **Speed:** each level's fixed parts are merged into a few large pieces, pigeons are drawn together, and a place is only built the first time it opens.
@@ -820,6 +828,7 @@ The 20 shared colors: Cheese, Orange, Red, Pink, Purple, Denim, Blue, Sky, Teal,
 
 Everything is calculated live. There are no recorded animation clips.
 
+- **Legs (v57):** in every move the last step finds the knees from the hips and the feet. While the board is under the rat, the soles are held on the deck through every tilt and turn.
 - **Push:** the foot steps off, plants, drives back and returns. The knees bend and the arms swing against the legs. Repeated pushes flow into one stride.
 - **Ragdoll:** joints fall and bounce freely while the board flies off on its own. A cat throws the rat backwards. The same fall looks the same in a recording.
 - **Bump:** nose against the wall, a stagger with flailing arms, a shake of the head, a rub of the nose, all within a second.
@@ -877,8 +886,9 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 | File in `src/` | Lines | Contents |
 |---|---|---|
-| `game.js` | 2,958 | Rules, physics, levels, menus, sound, display, drawing |
-| `rat.js` | 417 | Skateboarding rat, ragdoll, idle moves |
+| `game.js` | 2,960 | Rules, physics, levels, menus, sound, display, drawing |
+| `rat.js` | 457 | Skateboarding rat, clothes, ragdoll, idle moves |
+| `rat-model.js` | 66 | The shapes of the rat and the board |
 | `film.js` | 395 | Recordings and clip editor |
 | `cleveland.js` | 287 | Layout of the three locations |
 | `index.html` | 205 | Page, menus, styles |
