@@ -1,11 +1,11 @@
 # Skate Rat: full history and game documentation
 
-This document covers every version of the Skate Rat prototype up to **v58** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55, v57 and v58 changed only the picture, and v56 added saved characters.
+This document covers every version of the Skate Rat prototype up to **v59** (January 1, 2027): what was asked for, why, what changed, and how the finished game works. Numbers in the reference half were read from the v54 source code; v55 and v57 to v59 changed only the picture, and v56 added saved characters.
 
 | | |
 |---|---|
 | Play | https://mkodev.github.io/skate-rat/ |
-| Source code | https://github.com/mkodev/skate-rat (versions v37 to v58) |
+| Source code | https://github.com/mkodev/skate-rat (versions v37 to v59) |
 | Design document | https://claude.ai/artifact/DwhVcEdJbGGp74RmgsszV7 |
 | Story and mechanic ideas, not built | https://claude.ai/artifact/QuYANn7RZJ95uPtuDhEbFx |
 | Made with | One web page, three.js 0.170.0, about 5,200 lines of source |
@@ -122,6 +122,7 @@ These were agreed before the first line of code:
 | v56 | Jan 1 | Create, name and save characters |
 | v57 | Jan 1 | A more defined rat and board |
 | v58 | Jan 1 | New animation for five moves, and a face that moves |
+| v59 | Jan 1 | New animation for every other trick, on the board and on rollerblades |
 
 ### Finding the feel (v1 to v10)
 
@@ -303,7 +304,7 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **Asked for:** lip tricks on Y with a direction; wall riding with an ollie off the wall for even more height.
 - **What:** eight directions for eight lip tricks. Wall rides work on nearly every wall and tall building, and a full jump off a wall reaches about 26 feet against 12 from the ground. A "RIDE THE WALL" wall was added to the drain.
 
-### The finish, saved characters and new animation (v55 to v58)
+### The finish, saved characters and new animation (v55 to v59)
 
 **v55, 2:20 AM on January 1: smaller rats, more finished objects**
 - **Asked for:** a slightly smaller rat, and more detail and shape on the objects for a slightly finished, polished feel, while staying low poly.
@@ -326,6 +327,14 @@ Between v49 and v50, story and mechanic ideas were written up but not built. The
 - **What:** in the ollie the nose comes up while the tail is still on the ground, the front foot drags up to the nose, the knees tuck, and the legs reach for the landing. Holding jump winds the body up with the back foot on the tail. In the kickflip the front foot flicks off the side, the board turns under both feet, and they come back onto it once it is flat. In a grab the board comes up to the hand, and the hand closes on the edge. In a 50-50 the rat sits low over both trucks with its arms out, and they swing harder the closer it is to falling. A harder landing bends the knees deeper. The eyes look at the next gem, rail or landing spot, brows and jaw move, and ears and tail trail behind.
 - **Claude's choices:** that the face moves, what the eyes look at, and that all five grabs share one pose until the next step.
 - **Unchanged:** controls, speeds, jumps, trick timing, score and collisions. An identical run ends with the same score at the same place as in v57. Everything is worked out from the state of the game, so the moves start in the same frame as the button and run backwards in a rewind. Older recordings still play.
+
+**v59, 10:35 PM on January 1: new animation for all the other tricks**
+- **Asked for:** step C of the plan above: the remaining skateboard tricks, then the rollerblades, in the style of the five moves of v58, shown with before and after pictures and approved.
+- **Skateboard:** every flip has its own kick, and the feet come back onto the board when it is flat. Each of the five grabs has its own hand and its own shape. In the grinds and slides the wheels, trucks or deck really touch the rail, the rat sits lower, and the arms work for the balance. Manuals, the reverts, the skid, wall rides, airs and the tricks on the edge of the half pipe got the same treatment.
+- **Rollerblades:** jumps stretch off the toes, tuck and reach for the ground. Grabs hold the skate they are named for. The eighteen grinds sit lower and wider, with the arms spread across the rail so they can be told apart from behind.
+- **Both:** landing backwards, and a revert on the ramp, turn the rat round in a short hop instead of in a single frame. Knees go out to the side when the belly is in the way.
+- **Claude's choices:** in a slide the rat looks along the rail; Melon is drawn tweaked like a method. The five upside-down stalls and the flips on rollerblades changed only a little.
+- **Unchanged:** controls, speeds, jumps, trick timing, score and collisions. An identical run ends with the same score at the same place as in v58.
 
 ## 3. Decisions that were later replaced
 
@@ -837,6 +846,7 @@ Everything is calculated live. There are no recorded animation clips.
 
 - **Legs (v57):** in every move the last step finds the knees from the hips and the feet. While the board is under the rat, the soles are held on the deck through every tilt and turn.
 - **Moves from the state of the game (v58, `rat-moves.js`):** each pose is calculated from how long the rat has been in the air, how fast it goes up or down, how long ago the wheels touched and how hard. No pose is a clip that plays by itself. Blends take about a tenth of a second. Hips stay within reach of the board, so soles do not leave it unless the trick says so.
+- **Grabs, grinds and edge tricks (v59):** tables in `rat-moves.js` and `blades.js` hold one pose for each trick. Hands are led to a point on the board or the skate, feet to a point on the deck or the rail, and knees and elbows follow from that.
 - **Face (v58):** eyes look at the landing spot, the end of the rail, or the next gem or rail ahead. Brows and jaw react to big air, a shaky balance and falls.
 - **Push:** the foot steps off, plants, drives back and returns. The knees bend and the arms swing against the legs. Repeated pushes flow into one stride.
 - **Ragdoll:** joints fall and bounce freely while the board flies off on its own. A cat throws the rat backwards. The same fall looks the same in a recording.
@@ -895,15 +905,15 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 | File in `src/` | Lines | Contents |
 |---|---|---|
-| `game.js` | 2,963 | Rules, physics, levels, menus, sound, display, drawing |
-| `rat.js` | 462 | Skateboarding rat, clothes, ragdoll, idle moves |
+| `game.js` | 2,959 | Rules, physics, levels, menus, sound, display, drawing |
+| `rat.js` | 465 | Skateboarding rat, clothes, ragdoll, idle moves |
 | `rat-model.js` | 66 | The shapes of the rat and the board |
-| `rat-moves.js` | 95 | The moves on the skateboard and the face |
+| `rat-moves.js` | 187 | The moves on the skateboard and the face |
 | `film.js` | 395 | Recordings and clip editor |
 | `cleveland.js` | 287 | Layout of the three locations |
 | `index.html` | 205 | Page, menus, styles |
 | `polish.js`, `polish-drain.js` | 113 | The finish on objects: cut edges, boards, rails, cars, trees, buildings, and the storm drain's trims |
-| `blades.js` | 168 | Rollerblading rat |
+| `blades.js` | 182 | Rollerblading rat |
 | `cleveland-look.js` | 143 | Shared drawing for the locations |
 | `duo.js` | 133 | Two players |
 | `chars.js` | 38 | The list of saved characters |
@@ -930,7 +940,7 @@ There are no sound files and no music. Every sound is made live from tones and f
 
 ## 20. Testing, known issues and open questions
 
-**Testing.** Automated checks (the `tests/` folder holds 183 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
+**Testing.** Automated checks (the `tests/` folder holds 186 files) play the game with simulated input, try every rail, wire and wall, finish every lesson, and take pictures for review. Claude only ever tested with simulated controllers. Real 8BitDo testing was done by the game's owner.
 
 **Known issues**
 - A full rush line is meant to double the length of a time power. That has never worked and was left alone because it would make the game easier.

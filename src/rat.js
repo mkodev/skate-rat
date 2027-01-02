@@ -170,7 +170,7 @@
       artT.t.needsUpdate = true; }
   }
   const tailSeg = []; { let to = new THREE.Group(); to.position.set(0, .15, -.36); torso.add(to); for (let i = 0; i < 9; i++) { const n = new THREE.Group(); n.position.z = i ? -.17 : 0; const r = .068 - i * .0062; mk(n, tube([[.03, r * .8], [.012, r * 1.1], [-.03, r * 1.02], [-.1, r * .94], [-.168, r * .93], [-.19, i === 8 ? .004 : r * .7]], 7), pink, 0, 0, 0, [Math.PI / 2, 0, 0]); to.add(n); to = n; tailSeg.push(n); } }
-  let fr = 0, fu = 0, fgz = 0, rag = null; const rA = new V(), rB = new V(), rC = new V(), rq = new THREE.Quaternion(), DOWN = new V(0, -1, 0);
+  let rag = null; const rA = new V(), rB = new V(), rC = new V(), rq = new THREE.Quaternion(), DOWN = new V(0, -1, 0);
   rat.scale.setScalar(RS);
   const RREST = [[0, .05, 0], [.36, .68, 0], [-.36, .68, 0], [0, 1.2, .04]], RRAD = [.36, .26, .26, .33, .12, .12, .15, .15].map(v => v * RS);
   // [a, b, shortest, longest]: equal lengths are bones, a range is a loose joint
@@ -210,7 +210,7 @@
     board.position.copy(rag.b).sub(rat.position).divideScalar(RS); board.quaternion.copy(rag.bq);
   }
   function ragEnd() { rag = null; torso.position.set(0, .3, 0); torso.rotation.set(.9, .35, 0); head.rotation.set(0, 0, 0); armL.g.rotation.set(0, 0, 0); armR.g.rotation.set(0, 0, 0); legF.g.position.set(.05, .84, .3); legB.g.position.set(-.05, .84, -.3); legF.g.rotation.set(0, 0, 0); legB.g.rotation.set(0, 0, 0); board.position.set(0, 0, 0); board.rotation.set(0, 0, 0); if (blade) { bc.splice(0, NB, ...BP.low); bq.identity(); by = br = brl = bup = over = twB = 0; } }
-  let tuckS = 0, vfl = 0, flipZ = 0, tx = 0, bs = 0, fv = 0, fb = 0, wasSt = '', px0 = 0, py0 = 0, pz0 = 0; const slip = new V(), gv = [0, 0, 0, 0], lv = [0, 0, 0, 0], qT = new THREE.Quaternion(), qU = new THREE.Quaternion();
+  let tuckS = 0, skid0 = false, spin0 = 0, spunK = 0, sr = 0, loose = 0, turnWas = [0, 0, 0], vfl = 0, flipZ = 0, tx = 0, bs = 0, fv = 0, fb = 0, wasSt = '', px0 = 0, py0 = 0, pz0 = 0; const slip = new V(), gv = [0, 0, 0, 0], lv = [0, 0, 0, 0], qT = new THREE.Quaternion(), qU = new THREE.Quaternion();
   /* ---------- the kick push ----------
      These two legs have knees and stand in for the plain ones while the rat pushes. The left foot stays on the board in front and the right foot does the work, on the right side of the board.
      t is seconds since the kick. Another kick that comes in while the foot is still behind goes straight into the next stride. */
@@ -270,6 +270,15 @@
     const d = Math.max(.05, hip.distanceTo(foot)), L1 = Math.max(d / 2 + .001, lerp(d / 2, len, w)), h = Math.sqrt(Math.max(0, L1 * L1 - d * d / 4));
     kC.subVectors(foot, hip).divideScalar(d); if (pole) kD.copy(pole); else kD.set(Math.sin(yaw * .55), .1, Math.cos(yaw * .55)); kD.addScaledVector(kC, -kD.dot(kC)).normalize(); kB.copy(hip).add(foot).multiplyScalar(.5).addScaledVector(kD, h);
     k.knee.position.copy(kB); bone(k.th, hip, kB, .58); bone(k.sh, kB, foot, .53); k.cuff.position.copy(hip).lerp(kB, .4); k.cuff.quaternion.copy(k.th.quaternion); k.foot.position.copy(foot); k.foot.rotation.set(pitch, yaw, roll); }
+  // where the belly is in the way of a bent knee, the knee goes out to its own side, just far enough to clear the clothes
+  const kOut = new V(), kPole = new V(), kIn = new V(), kE0 = new V(), tI = new THREE.Matrix4(), wideAt = y => { let i = 1; while (i < TORSO.length - 1 && y > TORSO[i][0]) i++; const a = TORSO[i - 1], b = TORSO[i], u = clamp((y - a[0]) / (b[0] - a[0]), 0, 1); return [lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
+  const inBelly = q => { kIn.copy(q).applyMatrix4(tI); if (kIn.y < -.1 || kIn.y > .8) return 1; const [a, b] = wideAt(kIn.y), low = clamp((.02 - kIn.y) / .12, 0, 1); return lerp(Math.hypot(kIn.x / (a + .13), kIn.z / (b + .13)), 1, low); };
+  function kneeOut(hip, foot, yaw, len, side) {
+    const d = Math.max(.05, hip.distanceTo(foot)), h = Math.sqrt(Math.max(0, Math.max(d / 2 + .001, len) ** 2 - d * d / 4)); kC.subVectors(foot, hip).divideScalar(d); let was = 0;
+    for (let i = 0; i <= 12; i++) { const t = i * .3; kPole.set(Math.sin(yaw * .55), .1, Math.cos(yaw * .55)).addScaledVector(side, t); kOut.copy(kPole).addScaledVector(kC, -kPole.dot(kC)).normalize(); kB.copy(hip).add(foot).multiplyScalar(.5).addScaledVector(kOut, h); const c = Math.min(inBelly(kB), inBelly(kE0.copy(kB).lerp(hip, .25)) + .12); if (c >= 1) { if (i) kPole.set(Math.sin(yaw * .55), .1, Math.cos(yaw * .55)).addScaledVector(side, t - .3 * (c - 1) / Math.max(.001, c - was)); return kPole; } was = c; }
+    return kPole; }
+  // the way each knee points, eased so that it never flicks over
+  const kWay = [new V(), new V()], kneeTo = (i, yaw, pole, dt) => { const w = kWay[i], q = pole ? kPole : kPole.set(Math.sin(yaw * .55), .1, Math.cos(yaw * .55)); q.normalize(); if (w.lengthSq() < .01 || w.dot(q) < -.98) w.copy(q); else w.lerp(q, 1 - Math.exp(-dt * 30)); return w; };
   function drawKick(dt, p) {
     const can = p.st === 'ground' && !p.manual && !(p.skid > 0) && !(p.gt > 0) && !(p.ff > 0) && !rag, live2 = phase === 'play';
     if (live2) { if (can && p.push > kp0 + .1) { kFrom.splice(0, 4, ...(kt >= 0 && kw > .5 ? kFoot : [kRest[1].x, kRest[1].y, kRest[1].z, 0])); kt = 0; } else if (kt >= 0) { kt += dt; if (kt > KEND) kt = -1; } } else if (phase === 'rewind') kt = p.push > 0 ? T.pushCd - p.push : -1;
@@ -283,19 +292,20 @@
   }
   /* ---------- the legs, as the last step of every pose ----------
      legF and legB say where a foot wants to be. While the board is under the rat its soles are held on the deck, so they follow every tilt and turn of the board; the hips follow the body and the knees take up what is left. */
-  const kNow = { f: null, e: 0, w: 0, dust: false }, STANCE = [[.02, .33, .5], [-.035, -.33, 1.05]], SOLE = .462, sQ = new THREE.Quaternion(), sQ2 = new THREE.Quaternion(), sQ3 = new THREE.Quaternion(), sQ4 = new THREE.Quaternion(), kX = new V(1, 0, 0), sE = new THREE.Euler(), sV = new V(), sM = new THREE.Matrix4(); let hold = 1, wheelB = 0;
+  const kNow = { f: null, e: 0, w: 0, dust: false }, STANCE = [[.02, .33, .5], [-.035, -.33, 1.05]], SOLE = .462, sQ = new THREE.Quaternion(), sQ2 = new THREE.Quaternion(), sQ3 = new THREE.Quaternion(), sQ4 = new THREE.Quaternion(), kX = new V(1, 0, 0), sE = new THREE.Euler(), sV = new V(), sM = new THREE.Matrix4(), sMi = new THREE.Matrix4(), kSide = new V(); const F0 = new V(0, 0, 1); let hold = 1, wheelB = 0;
   function standLegs(dt, p) {
-    const on = !rag && (!(p.flip > 0) || (aw > .3 && p.flipKind === 0 && p.fn < .45)) && iw <= 0 && lv[2] < .2 && bs < .01 && Math.abs(fb - fv) < .3; hold = dt > 0 ? lerp(hold, on ? 1 : 0, 1 - Math.exp(-dt * (on ? 24 : 40))) : hold; if (rag) hold = 0;
+    const on = !rag && (!(p.flip > 0) || aw > .3) && iw <= 0 && bs < .01 && Math.abs(fb - fv) < .3; hold = dt > 0 ? lerp(hold, on ? 1 : 0, 1 - Math.exp(-dt * (on ? 24 : 40))) : hold; if (rag) hold = 0;
     if (!rag) { dSave.push([torso, torso.position.clone(), torso.quaternion.clone(), torso.scale.clone(), null]); const low = Math.max(0, .74 - torso.position.y) * (1 - iw); torso.position.y = lerp(torso.position.y + .13 * (1 - iw) + low * .45, aq.y, aw); torso.position.z = lerp(torso.position.z - Math.min(.17, low * .9), aq.z, aw); torso.position.x = lerp(torso.position.x, aq.x, aw); } // room for the knees
-    board.updateMatrix(); bodyG.updateMatrix(); sM.copy(bodyG.matrix).invert().multiply(board.matrix); if (aw > 0 && !rag) actReach(); sQ3.copy(bodyG.quaternion).invert().multiply(board.quaternion); const ty = torso.rotation.y, K = kNow.f;
+    torso.updateMatrix(); tI.copy(torso.matrix).invert(); board.updateMatrix(); bodyG.updateMatrix(); sM.copy(bodyG.matrix).invert().multiply(board.matrix); const half = p.flip > 0 && !rag && Math.round(turnWas[1] / Math.PI) % 2; if (half) sM.multiply(iM.makeRotationY(Math.PI)); if (aw > 0 && !rag) actReach(); sMi.copy(sM).invert(); sQ3.copy(bodyG.quaternion).invert().multiply(board.quaternion); if (half) sQ3.multiply(sQ4.setFromAxisAngle(kY, Math.PI)); const ty = torso.rotation.y, K = kNow.f;
     [legF, legB].forEach((l, i) => {
       const k = kick[i], n = i ? 'b' : 'f', x = lerp(STANCE[i][0], aq[n + 'x'], aw), z = lerp(STANCE[i][1], aq[n + 'z'], aw), yaw = lerp(STANCE[i][2], aq[n + 'a'], aw), foot = sV.set(0, -.55 * l.g.scale.y, 0).applyQuaternion(l.g.quaternion).add(l.g.position); k.g.visible = true;
       if (rag) { legTo(k, l.g.position, foot, 0, .5, 0, 0, F, .32); k.foot.quaternion.copy(l.g.quaternion); return; }
-      foot.y += lerp(.16, .03, lv[2]); sQ.setFromAxisAngle(kY, yaw); if (hold > .001) { kA.set(x, SOLE + dY(z), z).applyMatrix4(sM); sQ2.setFromAxisAngle(kX, -Math.sign(z) * (dY(Math.abs(z) + .04) - dY(Math.abs(z) - .04)) / .08 + aq[n + 't'] * aw).multiply(sQ); const fr2 = aq.free * aw; // on the nose and the tail the sole follows the curve
-        foot.lerp(kA, hold); sQ.slerp(sQ2.premultiply(sQ3), hold); if (fr2 > .002) { foot.lerp(kA.set(x, SOLE + aq[n + 'l'], z), fr2); sQ.slerp(sQ2.setFromAxisAngle(kY, yaw).multiply(sQ4.setFromAxisAngle(kX, .18 + aq[n + 't'])), fr2); } } kRest[i].copy(foot);
+      foot.y += lerp(.16, .03, lv[2]); sQ.setFromAxisAngle(kY, yaw); if (hold > .001) { kA.set(x, SOLE + dY(z), z).applyMatrix4(sM); sQ2.setFromAxisAngle(kX, -Math.sign(z) * (dY(Math.abs(z) + .04) - dY(Math.abs(z) - .04)) / .08 + aq[n + 't'] * aw).multiply(sQ); const dk = lv[2], fr2 = Math.max(aq.free * aw, up1(dk, .03, .2)); // on the nose and the tail the sole follows the curve
+        foot.lerp(kA, hold); sQ.slerp(sQ2.premultiply(sQ3), hold); if (fr2 > .002) { foot.lerp(kA.set(x, SOLE + aq[n + 'l'] + .3 * Math.sin(Math.PI * clamp(dk, 0, 1)), z), fr2); sQ.slerp(sQ2.setFromAxisAngle(kY, yaw).multiply(sQ4.setFromAxisAngle(kX, (.18 + aq[n + 't']) * (1 - dk))), fr2); if (dk > .6) { const u = up1(dk, .7, .98); foot.lerp(kA.set(-x, .25 - SOLE + .32, clamp(z, -.25, .25)).applyMatrix4(sM), u); sQ.slerp(sQ2.copy(sQ3).multiply(sQ4.setFromAxisAngle(F0, -Math.PI)).multiply(sQ4.setFromAxisAngle(kY, yaw)), u); } } }
+      if (!K && !(p.flip > 0) && lv[2] < .03 && iw <= 0) { kA.copy(foot).applyMatrix4(sMi); if (Math.abs(kA.x) < .3 && Math.abs(kA.z) < 1 && kA.y < SOLE + dY(kA.z) + .02) { kA.y = SOLE + dY(kA.z) + (hold < .9 ? .02 : 0); foot.copy(kA.applyMatrix4(sM)); } } kRest[i].copy(foot); // turned over: between the trucks, on the underside. Stepping round: never through the deck
       const s = i ? -1 : 1, sn = Math.sin(ty), cs = Math.cos(ty), hip = kA.set(torso.position.x + s * (.05 * cs + .12 * sn), torso.position.y + .01, torso.position.z + s * (.12 * cs - .05 * sn)); let pitch = 0, turn = yaw, W = 1;
       if (K) { const e = kNow.e; hip.set(lerp(hip.x, i ? -.15 : .09, e), hip.y, lerp(hip.z, i ? .06 : .16, e)); if (i) { foot.set(lerp(foot.x, K[0], kNow.w), lerp(foot.y, K[1], kNow.w), lerp(foot.z, K[2], kNow.w)); pitch = K[3] * kNow.w; turn = yaw * (1 - kNow.w * Math.min(1, e * 1.6)); sQ.setFromEuler(sE.set(pitch, turn, 0, 'YXZ')); } }
-      const d = foot.distanceTo(hip); const far = .74 + .11 * aw; if (d > far) foot.sub(hip).multiplyScalar(far / d).add(hip); legTo(k, hip, foot, 0, W, turn, 0, null, .315); k.foot.quaternion.copy(sQ);
+      const d = foot.distanceTo(hip); const far = .74 + .11 * aw; if (d > far) foot.sub(hip).multiplyScalar(far / d).add(hip); legTo(k, hip, foot, 0, W, turn, 0, kneeTo(i, turn, aw > .01 && !K && iw <= 0 ? kneeOut(hip, foot, turn, .315, kSide.set(s * (.05 * cs + .12 * sn), 0, s * (.12 * cs - .05 * sn)).normalize().multiplyScalar(aw)) : null, dt), .315); k.foot.quaternion.copy(sQ);
       if (i && kNow.dust && K && (kDust += dt) > .025) { kDust = 0; const o = bodyG.localToWorld(kC.set(foot.x, .05, foot.z - .12)); puff(o.x, o.y, o.z, 1, inTown() ? '#d9cdbb' : '#efe0c2', 1.3, .8); }
     });
     shaftTo(); if (phase !== 'menu' || film) wheelB = (wheelB + speedNow(p) * dt / .1) % TAU; const st2 = p.st === 'ground' && !rag ? turnIn() * .2 : 0; for (const t of trucks) { t.w.rotation.x = wheelB; t.t.rotation.y = st2 * t.s; }
@@ -396,27 +406,26 @@
     wasSt = p.st; px0 = p.x; py0 = p.y; pz0 = p.z; slip.multiplyScalar(Math.exp(-dt * 14)); rat.position.add(slip);
     // pose
     const tu = p.st === 'ground' && p.gt > 0 ? 1 - p.gt / T.turnTime : -1;
-    if (blade) { if (rag) { fallOn(dt, p); invert(dt, p); } else { bladePose(dt, p); invert(dt, p); bladeLegs(p); } }
+    if (blade) { if (rag) { fallOn(dt, p); invert(dt, p); } else { bladePose(dt, p); invert(dt, p); bladeLegs(dt, p); } }
     else {
       const crouch = clamp(p.charge / T.chargeTime, 0, 1) * .75 + (p.grab > 0 ? .6 : 0) + (p.st === 'air' ? .25 : p.st === 'wall' ? .45 : 0) + (p.gt > 0 ? (p.gm ? .2 : .55) * Math.sin(Math.PI * clamp(p.gt / T.turnTime, 0, 1)) : 0), ease = 1 - Math.exp(-dt * 16), B = p.st === 'bail';
-      const eas = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, near = a => Math.atan2(Math.sin(a), Math.cos(a)), step2 = tu >= 0 ? clamp((tu - .42) / .58, 0, 1) : 0;
+      const eas = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, near = a => Math.atan2(Math.sin(a), Math.cos(a)), tt = tu >= 0 ? tu : p.st === 'ground' && p.revT > 0 ? 1 - p.revT / .35 : -1, ts = tu >= 0 ? p.tc : 1, step2 = tt >= 0 ? clamp((tt - .42) / .58, 0, 1) : 0;
       const flow = tu >= 0 && p.gm, s2 = flow ? eas((tu - .3) / .7) : eas(step2); // in a manual the slide and the step round are one long turn
-      if (tu >= 0) { const k = flow ? eas(tu / .7) : 1 - (1 - clamp(tu / .5, 0, 1)) ** 2; fv = p.tc * Math.PI * k; fb = p.tc * Math.PI * (k + s2); }
+      // touching down after a spin: the board lines up from where it was, and a rat that faces backwards hops round on it
+      const ds = spunK - p.spin; spunK = p.spin; if (phase === 'play' && p.spin === 0 && Math.abs(ds) > .3) { const h = Math.round(ds / Math.PI); if (!(p.skid > .1)) sr += ds - h * Math.PI; if (h % 2) fb += Math.PI * Math.sign(ds); } sr *= Math.exp(-dt * 16);
+      if (tt >= 0) { const k = flow ? eas(tu / .7) : 1 - (1 - clamp(tt / .5, 0, 1)) ** 2; fv = ts * Math.PI * k; fb = ts * Math.PI * (k + s2); }
       else { const half = Math.round(fv / Math.PI), h = fv - half * Math.PI; if (half % 2) board.rotation.x *= -1; // turned end for end: same picture, tilt named from the other end
-        fb = near(fb) * Math.exp(-dt * 16); fv = h * Math.exp(-dt * 16); } // cut short by a jump: settle the short way
-      spin.rotation.set(0, fv + p.spin + (p.revT > 0 ? p.revT / .35 * Math.PI : 0), 0); const lp = p.st === 'lip' ? LPOSE[p.lk] : null, gp = p.st === 'grind' ? GPOSE[p.gk] : lp ? [lp[0] + (p.lk === 3 ? Math.sin(p.lt * 6) * .3 : 0), lp[1], 0, lp[3]] : GPOSE[0]; lv[0] = lerp(lv[0], lp ? lp[2] : 0, 1 - Math.exp(-dt * 18)); lv[1] = lerp(lv[1], lp ? lp[4] : 0, 1 - Math.exp(-dt * 18));
-      lv[2] = lerp(lv[2], p.st === 'grind' && p.dark ? 1 : 0, 1 - Math.exp(-dt * 13)); lv[3] = lerp(lv[3], p.st === 'ground' && p.skid > .1 ? p.skA : 0, 1 - Math.exp(-dt * 16));
-      const ge = 1 - Math.exp(-dt * 20); gv.forEach((v, i) => { gv[i] = lerp(v, gp[i], ge); }); spin.rotation.y += gv[0] + lv[3]; spin.position.x = gv[2]; spin.position.z = lv[0]; spin.position.y = gv[3] + ((p.st === 'grind' || p.st === 'lip') && p.sw > 0 ? Math.sin(p.sw / T.grindSwitch * Math.PI) * .22 : 0);
+        fb = near(fb); fb -= Math.sign(fb) * Math.min(Math.abs(fb) * (1 - Math.exp(-dt * 16)), dt * 15); fv = h * Math.exp(-dt * 16); } // cut short by a jump: settle the short way
+      spin.rotation.set(0, fv + p.spin + sr, 0); const gp = boardOn(p); lv[0] = lerp(lv[0], gp[4], 1 - Math.exp(-dt * 18));
+      lv[2] = lerp(lv[2], p.st === 'grind' && p.dark ? 1 : 0, 1 - Math.exp(-dt * 13)); const skids = p.st === 'ground' && p.skid > .1; if (skids && !skid0 && phase === 'play') lv[3] = p.skA + near(spin0 - p.skA); skid0 = skids; spin0 = p.spin; lv[3] = lerp(lv[3], skids ? p.skA : 0, 1 - Math.exp(-dt * 16));
+      const ge = 1 - Math.exp(-dt * 20), short = gp[0] - gv[0]; if (Math.abs(short) > Math.PI) gv[0] += Math.sign(short) * TAU; gv.forEach((v, i) => { gv[i] = lerp(v, gp[i], ge); }); spin.rotation.y += gv[0] + lv[3]; spin.position.x = gv[2]; spin.position.z = lv[0]; spin.position.y = gv[3] + ((p.st === 'grind' || p.st === 'lip') && p.sw > 0 ? Math.sin(p.sw / T.grindSwitch * Math.PI) * .22 : 0);
       // a flip cut short by a landing finishes the short way round instead of unwinding
-      const near0 = a => Math.atan2(Math.sin(a), Math.cos(a)); if (vfl && !(p.flip > 0)) { vfl = 0; if (Math.abs(board.rotation.y) > Math.PI / 2) { board.rotation.y -= Math.PI; board.rotation.x *= -1; } } // half a turn on, the board looks the same: settle from there
-      if (!(p.flip > 0)) { board.rotation.x = near0(board.rotation.x); board.rotation.y = near0(board.rotation.y); flipZ *= Math.exp(-dt * 22); }
-      const twist = 0, tip = p.manual && p.st === 'ground' ? (p.nose ? .34 : -.34) * (tu >= 0 ? -1 : 1) : gv[1];
-      board.rotation.set(lerp(board.rotation.x, tip, ease), lerp(board.rotation.y, twist, ease), lv[2] * Math.PI + flipZ); board.position.y = .25 * (1 - Math.cos(lv[2] * Math.PI)); bodyG.rotation.y = 0;
-      if (p.flip > 0) { const k = (1 - p.flip / .42) * TAU, d = p.flipKind; board.position.y = Math.sin(clamp(1 - p.flip / .42, 0, 1) * Math.PI) * .25; if (d === 7) { // Pop Shove-it: the tail snaps down, the nose comes up, and the board swings half way round, flat, under the feet
-          const q = 1 - p.flip / p.fd, w = clamp((q - .06) / .74, 0, 1), e = w * w * (3 - 2 * w); board.rotation.y = (p.fs || 1) * e * Math.PI; vfl = 1; fgz = 0; board.rotation.x = -.5 * Math.sin(clamp(q / .4, 0, 1) * Math.PI) * (1 - q * .4); board.rotation.z = -(p.fs || 1) * .16 * Math.sin(w * Math.PI); board.position.y = .1 * Math.sin(q * Math.PI);
-        } else if (d >= 5) { const q = 1 - p.flip / p.fd, e = q * q * (3 - 2 * q); if (d === 6) { board.rotation.y = e * Math.PI; vfl = 1; } fgz = -e * TAU; board.rotation.z = fgz; board.rotation.x = -.22 * Math.sin(Math.min(1, q * 1.6) * Math.PI); board.position.y = .3 - .3 * Math.cos(fgz) + .12 * Math.sin(q * Math.PI); } if (d === 0) board.rotation.z = p.fn < .45 ? kfRoll(1 - p.flip / p.fn) : k; if (d === 3) board.rotation.z = -k; if (d === 1) board.rotation.x = k; if (d === 2) board.rotation.y = k; if (d === 4) { board.rotation.z = k; board.rotation.y = k; } flipZ = near0(board.rotation.z); if (d < 5 && p.flip > .42) bodyG.rotation.y = k; }
-      // fingerflip pose: fold down to the nose, let go halfway round, stay tucked above the board, then stand
-      const fq = p.st === 'air' && p.flip > 0 && p.flipKind >= 5 ? 1 - p.flip / p.fd : -1, reach = fq >= 0 ? (p.flipKind === 7 ? 0 : 1 - clamp((fq - .4) / .25, 0, 1)) : p.st === 'ground' && p.ff > 0 ? 1 : 0; fr = lerp(fr, reach, 1 - Math.exp(-dt * 30)); fu = lerp(fu, fq >= 0 ? (p.flipKind === 7 ? .74 : 1) * Math.sin(clamp(fq * 1.15, 0, 1) * Math.PI) : 0, 1 - Math.exp(-dt * 30));
+      const near0 = a => Math.atan2(Math.sin(a), Math.cos(a)); if (vfl && !(p.flip > 0)) { vfl = 0; const [x, y] = turnWas, half = Math.round(y / Math.PI) % 2; board.rotation.set(half ? -x : x, y - half * Math.PI, 0); } // half a turn on, the board looks the same: settle from there
+      if (!(p.flip > 0)) { board.rotation.x = near0(board.rotation.x); board.rotation.y = near0(board.rotation.y); flipZ *= Math.exp(-dt * 22); loose *= Math.exp(-dt * 20); }
+      const tip = p.manual && p.st === 'ground' ? (p.nose ? .34 : -.34) * (tu >= 0 ? -1 : 1) : gv[1];
+      board.rotation.set(lerp(board.rotation.x, tip, ease), lerp(board.rotation.y, 0, ease), lv[2] * Math.PI + flipZ); board.position.set(.25 * Math.sin(lv[2] * Math.PI), .25 * (1 - Math.cos(lv[2] * Math.PI)), 0); bodyG.rotation.y = 0;
+      if (p.flip > 0) { const d = flipOf(p), q = flipAt(p); turnWas = flipTurn(p, d, q); board.rotation.set(...turnWas); flipZ = near0(board.rotation.z); loose = vfl = 1; if (d === 8) bodyG.rotation.y = TAU * eas((q - .04) / .84); }
+      if (loose > .002 && !rag) { sV.set(0, .27, 0).applyEuler(board.rotation); board.position.x = lerp(board.position.x, -sV.x, loose); board.position.y = lerp(board.position.y, .27 - sV.y, loose); board.position.z = lerp(board.position.z, -sV.z, loose); } // it rolls round its own middle
       const lean = (p.st === 'ground' ? turnIn() * -.2 : 0) - (p.st === 'grind' || p.st === 'lip' ? p.b * .55 : 0) - lv[3] * .3;
       torso.position.y -= kq[0]; torso.rotation.x -= kq[1]; torso.rotation.y -= kq[2]; kq.fill(0);
       torso.position.y = lerp(torso.position.y, .8 - crouch * .42, ease); torso.rotation.set(lerp(torso.rotation.x, .15 + crouch * .5 + (p.manual ? (flow ? lerp(p.nose ? -.25 : .3, p.nose ? .3 : -.25, s2) : p.nose ? .3 : -.25) + p.b * .5 : 0), ease), lerp(torso.rotation.y, .35, ease), lerp(torso.rotation.z, lean, ease));
@@ -424,15 +433,9 @@
       tuckS = lerp(tuckS, p.push > 0 ? 0 : tucked(p), 1 - Math.exp(-dt * 10)); const ab = tuckS * .85; // in a crouch the arms go back, out of the wind
       const out = p.st === 'grind' || p.st === 'lip' || p.st === 'wall' || p.manual || p.skid > 0 || p.gt > 0 ? 1.45 : p.st === 'air' ? 1.1 : .35; armL.g.rotation.set(ab, 0, lerp(armL.g.rotation.z, p.grab > 0 ? .25 : out + p.b * .5, ease)); armR.g.rotation.set(p.grab > 0 ? -.6 : ab, 0, lerp(armR.g.rotation.z, p.grab > 0 ? -.05 : -out + p.b * .5, ease));
       for (const [l, s] of [[legF, 1], [legB, -1]]) { l.g.position.y = .84 - crouch * .28; l.g.scale.y = 1 - crouch * .42; l.g.rotation.x = s * -.12; l.g.rotation.z = s * .08; }
-      if (fr > .01 || fu > .01) {
-        torso.position.y = lerp(torso.position.y, .42, fr); torso.rotation.x = lerp(torso.rotation.x, .95, fr); torso.rotation.y = lerp(torso.rotation.y, .1, fr); head.rotation.x = -torso.rotation.x * .6;
-        armR.g.rotation.x = lerp(armR.g.rotation.x, -1.75, fr); armR.g.rotation.z = lerp(armR.g.rotation.z, .5, fr); armL.g.rotation.z = lerp(armL.g.rotation.z, 1.9, Math.max(fr, fu) * .8);
-        for (const [l, s] of [[legF, 1], [legB, -1]]) { const k = Math.max(fr * .8, fu); l.g.scale.y = lerp(l.g.scale.y, .55, k); l.g.position.y = lerp(l.g.position.y, .56, k); }
-      }
       drawKick(dt, p);
-      if (p.slide > 0) board.rotation.y = lerp(board.rotation.y, 1.3, ease * 1.5);
-      bodyG.position.y = fu * .42 + (p.flip > 0 && fq < 0 && p.flipKind ? .14 : 0) + lv[2] * .08 + (p.st === 'ground' && p.manual ? .06 : 0); bodyG.rotation.x = lv[1]; bodyG.rotation.z = 0; if (Math.abs(fb - fv) > .001) { bodyG.rotation.y += fb - fv; bodyG.position.y += (flow ? .07 : .16) * Math.sin(s2 * Math.PI); }
-      if (rag) fallOn(dt, p); else { board.position.x = .25 * Math.sin(lv[2] * Math.PI) + (fq >= 0 ? .3 * Math.sin(fgz) : 0); if (fq < 0 && (!(p.flip > 0) || (p.flipKind === 0 && p.fn < .45))) { const z = p.flip > 0 ? board.rotation.z : flipZ; board.position.x += .27 * Math.sin(z); board.position.y = (p.flip > 0 ? 0 : board.position.y) + .27 * (1 - Math.cos(z)); } } // it rolls round its own middle
+      bodyG.position.y = 0; bodyG.rotation.x = 0; bodyG.rotation.z = 0; if (Math.abs(fb - fv) > .001) { bodyG.rotation.y += fb - fv; bodyG.position.y += tt >= 0 ? (flow ? .07 : .16) * Math.sin(s2 * Math.PI) : .1 * Math.sin(Math.min(Math.PI, Math.abs(fb - fv))); }
+      if (rag) fallOn(dt, p);
       act(dt, p);
       invert(dt, p);
     }
@@ -443,7 +446,7 @@
     if (pick.back.Cape.visible) { const k = clamp(speedNow(p) / 20, 0, 1) * (rag ? .3 : 1); cape.forEach((n, i) => { n.rotation.x = i ? -.02 - k * .06 + Math.sin(vis * (5 + k * 7) - i * .9) * (.05 + k * .08) : .34 + k * .75; }); }
     if (pick.back.Wings.visible) pick.back.Wings.children.forEach(w => { w.rotation.y = w.userData.s * (.35 + Math.sin(vis * (p.st === 'air' && phase === 'play' ? 22 : 3)) * (p.st === 'air' && phase === 'play' ? .5 : .12)); });
     if (pick.back['Rocket pack'].visible && phase === 'play' && (S.pw.forward > 0 || p.push > 0)) puff(p.x - (p.st === 'ground' ? p.vs : p.vx) * .04, p.y + .9, p.z - Math.sign(p.vz || 1) * .8, 2, '#ff8a1f', 3, .6);
-    tailSeg.forEach((n, i) => { n.rotation.y = Math.sin(vis * 5 - i * .55) * .16; n.rotation.x = (pick.back.Cape.visible ? (i ? .03 : -.75) : i ? -.13 : .5) + (blade ? 0 : drag.v * (i ? .1 - i * .004 : .26)); });
+    tailSeg.forEach((n, i) => { n.rotation.y = Math.sin(vis * 5 - i * .55) * .16; n.rotation.x = (pick.back.Cape.visible ? (i ? .03 : -.75) : i ? -.13 : .5) + drag.v * (i ? .1 - i * .004 : .26); });
     rat.visible = !(p.safe > 0 && phase === 'play' && Math.floor(vis * 14) % 2);
     hood.emissive.set('#ffb300'); hood.emissiveIntensity = S.big > 0 ? (S.big < 2.5 ? (Math.floor(vis * 8) % 2 ? .7 : 0) : .45 + .25 * Math.sin(vis * 9)) : 0; shirtM.emissive.copy(hood.emissive); shirtM.emissiveIntensity = hood.emissiveIntensity; prop.rotation.y += dt * (3 + speedNow(p) * 1.2); if (S.big > 0 && phase === 'play') puff(p.x, p.y + .9, p.z, 2, '#ffe45c', 4, 2.5);
     if (S.pw.forward > 0 && phase === 'play') puff(p.x, p.y + .5, p.z, 2, '#ff8a1f', 2, 1);
@@ -458,5 +461,5 @@
   function at(p, z) { const o = nearZ(p.z, z) - p.z; rat.position.z = baseZ + o; for (const e of [...fiveR, ...fiveS]) if (e.visible) e.position.z += o - tz; tz = o; }
   const calmDown = () => { fvT = 9; for (const e of [...fiveR, ...fiveS]) e.visible = false; };
   const show = v => { rat.visible = v; if (!v) for (const e of [...fiveR, ...fiveS]) e.visible = false; };
-  return { rat, wear, pose, at, five, show, calmDown, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get idle() { return { w: dw, at: dAt, k: dAt < 0 ? '' : DO[dK][0], lid: lids.k, do(n) { dK = DO.findIndex(q => q[0] === n); dAt = 0; const v = dV.copy(cam.position).sub(rat.position); dQ.copy(rat.quaternion).invert(); v.applyQuaternion(dQ); dYaw = Math.atan2(v.x, v.z); }, lids }; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin, board, head, armL, armR, aq, get aw() { return aw; }, get hold() { return hold; }, sole: SOLE }; } };
+  return { rat, wear, pose, at, five, show, calmDown, settle: p => { wasSt = p.st; spun = p.spin; over = 0; }, get rag() { return rag; }, get blade() { return blade; }, get idle() { return { w: dw, at: dAt, k: dAt < 0 ? '' : DO[dK][0], lid: lids.k, do(n) { dK = DO.findIndex(q => q[0] === n); dAt = 0; const v = dV.copy(cam.position).sub(rat.position); dQ.copy(rat.quaternion).invert(); v.applyQuaternion(dQ); dYaw = Math.atan2(v.x, v.z); }, lids }; }, get dbg() { return { bc, bt, by, over, torso, kick, bodyG, spin, board, head, armL, armR, aq, get aw() { return aw; }, get hold() { return hold; }, sole: SOLE, hands: () => [[hl, hlw, armL.paw.getWorldPosition(new V())], [hr, hrw, armR.paw.getWorldPosition(new V())]] }; } };
   }

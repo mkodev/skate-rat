@@ -646,12 +646,8 @@ const LIPS = [['Rock to Fakie', 200], ['Tail Stall', 250], ['Axle Stall', 250], 
 const LDIR = { '0,0': 0, '1,0': 0, '-1,0': 1, '0,-1': 4, '0,1': 2, '1,-1': 3, '1,1': 5, '-1,-1': 6, '-1,1': 7 }, lipDir = () => LDIR[`${(down.up ? 1 : 0) - (down.down ? 1 : 0)},${(down.right ? 1 : 0) - (down.left ? 1 : 0)}`];
 // upside down on the edge: grab and ground revert together on the way up. They follow the ordinary edge tricks in the list.
 const NLIP = LIPS.length, INV = [['Headplant', 500], ['Handplant', 450], ['Sad Plant', 500], ['Eggplant', 550], ['Andrecht', 600]]; LIPS.push(...INV);
-// pose on the edge: [turn, nose down, towards the deck, up, body tilt]
-const LPOSE = [[0, .1, .05, .02, 0], [Math.PI, -.12, .78, .06, 0], [Math.PI / 2, 0, 0, .02, 0], [.3, -.34, .1, .12, -.1], [0, .16, -.78, .08, 0], [Math.PI, .36, .1, .1, .1], [Math.PI / 2 + .45, .34, -.12, .1, .1], [0, -1.05, .42, .5, -.45], ...INV.map(() => [0, 0, 0, 0, 0])];
 const gname = p => p.dark ? (p.gk === 5 ? 'Darkslide' : `Dark ${GRINDS[p.gk][0]}`) : GRINDS[p.gk][0];
 const GNEXT = [2, 3, 1, 4, 5, 6, 7, 8, 0]; // order the trick button steps through
-// how each grind sits on the rail: [turn, nose down, sideways, up]
-const GPOSE = [[0, 0, 0, 0], [0, .34, 0, .13], [0, -.34, 0, .13], [.42, .2, -.12, .07], [-.42, -.2, .12, .07], [1.57, 0, 0, .02], [1.57, 0, -.42, .02], [1.57, 0, .42, .02], [-.5, .32, .1, .13]];
 // The same buttons do the same kind of trick on rollerblades. Each skateboard trick has its rollerblade twin, worth the same.
 const BLADE = {
   Wallride: 'Wall Roll', 'Wallie Jump': 'Wall Kick',

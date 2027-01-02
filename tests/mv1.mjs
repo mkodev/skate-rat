@@ -2,7 +2,7 @@
 import { open } from './shot_out.mjs'; import { dlib, show } from './dlib.mjs'; import { rlib2 } from './rlib.mjs';
 const { b, pg, errs } = await open({ width: 640, height: 360 }); await pg.evaluate(dlib); await pg.evaluate(rlib2);
 await pg.evaluate(()=>{window.__norender=true;let r=7;Math.random=()=>(r=(r*16807)%2147483647)/2147483647;window.rig=i=>G.R3.rigs[i||0];window.pitch=i=>rig(i).dbg.board.rotation.x;
- window.seen=()=>({up:0,hand:0,low:9,roll:0,bad:0});window.look=(o,i)=>{const d=rig(i).dbg;o.up=Math.min(o.up,pitch(i));o.hand=Math.max(o.hand,d.aq.grab*d.aw);o.low=Math.min(o.low,d.torso.position.y);o.roll=Math.max(o.roll,d.board.rotation.z);for(const v of [d.torso.position.y,d.kick[0].foot.position.y,d.kick[1].foot.position.z,d.armR.g.scale.y,d.head.rotation.x])if(!Number.isFinite(v))o.bad++};
+ window.seen=()=>({up:0,hand:0,low:9,roll:0,rz:null,ra:0,bad:0});window.look=(o,i)=>{const d=rig(i).dbg;o.up=Math.min(o.up,pitch(i));o.hand=Math.max(o.hand,d.aq.grab*d.aw);o.low=Math.min(o.low,d.torso.position.y);{const z=d.board.rotation.z;if(o.rz!==null){const q=z-o.rz;o.ra+=Math.atan2(Math.sin(q),Math.cos(q))}o.rz=z;o.roll=Math.max(o.roll,Math.abs(o.ra))}for(const v of [d.torso.position.y,d.kick[0].foot.position.y,d.kick[1].foot.position.z,d.armR.g.scale.y,d.head.rotation.x])if(!Number.isFinite(v))o.bad++};
  window.flat=()=>{G.begin();A(20);for(const k of Object.keys(G.obst||{}))G.setObst(k,0);Object.assign(G.S.p,{x:-2,s:-2,z:108,y:0,vz:12,vs:0})};
  window.combo=f=>{B(0,0,1);for(let i=0;i<40;i++){A(1);f()}B(0,0,0);for(let i=0;i<4;i++){A(1);f()}B(0,2,1);for(let i=0;i<3;i++){A(1);f()}B(0,2,0);for(let i=0;i<24;i++){A(1);f()}B(0,1,1);for(let i=0;i<14;i++){A(1);f()}B(0,1,0);for(let i=0;i<50;i++){A(1);f()}}});
 await show(pg,async()=>{
